@@ -1,8 +1,65 @@
 tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
+0,17,rocketlab,HITL Engineer I,"Long Beach, CA",,2026-11-30,0,https://job-boards.greenhouse.io/rocketlab/jobs/8219680003,greenhouse,2026-11-30
+0,15,esri,Accessibility Web Developer II – ArcGIS Enterprise,"Redlands, CA",,2026-11-30,2,https://www.esri.com/careers/5307670007?gh_jid=5307670007,greenhouse,2026-11-30
+0,11,uniswap,Application Security Engineer,New York remote,$138.4K – $198K • Addiontal,2026-11-30,0,https://jobs.ashbyhq.com/uniswap/1862042f-2773-4b07-a38a-5228e942ace8,ashby,2026-11-30
+0,10,andurilindustries,"Forward Deployed Engineer, Production Technology","Raleigh, North Carolina, United States",,2026-11-30,3,https://boards.greenhouse.io/andurilindustries/jobs/5309459007?gh_jid=5309459007,greenhouse,2026-11-30
+0,10,elastic,Site Reliability Engineer - Platform Infrastructure,United States,,2026-11-30,3,https://jobs.elastic.co/jobs?gh_jid=8412096&gh_jid=8412096,greenhouse,2026-11-30
+0,9,andurilindustries,2027 New Grad Optical Engineer,"Waltham, Massachusetts, United States",,2026-11-30,0,https://boards.greenhouse.io/andurilindustries/jobs/5289997007?gh_jid=5289997007,greenhouse,2026-11-30
+0,8,honeycomb,Forward Deployed Engineer ,Remote - United States,,2026-11-30,3,https://job-boards.greenhouse.io/honeycomb/jobs/5492289008,greenhouse,2026-11-30
+0,8,inngest,Systems Engineer - Distributed Systems (Golang),US/San Francisco remote,$170K – $245K • 0.05% – 0.2% • Multiple Ranges,2026-11-30,0,https://jobs.ashbyhq.com/inngest/37d1d560-465b-40eb-8add-493894ab268d,ashby,2026-11-30
+0,7,andurilindustries,"Material Planner, Intelligence Systems","Ashville, Ohio, United States",,2026-11-30,3,https://boards.greenhouse.io/andurilindustries/jobs/5311949007?gh_jid=5311949007,greenhouse,2026-11-30
+0,7,echo,Incoming Quality Assurance (IQA) Inspector,"San Francisco, CA",,2026-11-30,2,https://job-boards.greenhouse.io/echo/jobs/4523309009,greenhouse,2026-11-30
+0,7,whoop,"Business Analyst II, Commercial Analytics (Wholesale)","Boston, MA","$100,000 - $125,000",2026-11-30,2,https://jobs.ashbyhq.com/whoop/66384960-0795-4311-a805-c5cc17c1280c,ashby,2026-11-30
+0,6,carvana,Security Guard II - ADESA Mercer,"Mercer, PA",,2026-11-30,3,https://www.carvana.com/careers/apply?gh_jid=8429870,greenhouse,2026-11-30
+0,4,axon,Technical Software Support Engineer I,"Scottsdale, Arizona, United States",,2026-11-30,3,https://job-boards.greenhouse.io/axon/jobs/7822062003,greenhouse,2026-11-30
+0,4,voltus,Energy Markets Analyst,Remote remote,,2026-11-30,0,https://jobs.lever.co/voltus/2e47d374-cce3-460f-b107-bb42e0e82f4e,lever,2026-11-30
+0,3,hearst,"Implementation Consultant, Integrations","Atlanta, GA, United States",,2026-11-30,3,https://job-boards.greenhouse.io/hearst/jobs/4522622009,greenhouse,2026-11-30
+0,2,saucelabs,Data Center Engineer,"Santa Clara, CA",,2026-11-30,2,https://job-boards.greenhouse.io/saucelabs/jobs/8429925,greenhouse,2026-11-30
+0,2,fastly,"Executive Assistant, Engineering","Denver, CO",,2026-11-30,3,https://www.fastly.com/about/jobs/apply?gh_jid=8430271,greenhouse,2026-11-30
+0,2,esri,"Product Engineer II – Observability, ArcGIS Enterprise","Redlands, CA",,2026-11-30,2,https://www.esri.com/careers/5304463007?gh_jid=5304463007,greenhouse,2026-11-30
+0,0,aledade,"Financial Analyst, Remote","Remote, United States remote",,2026-11-30,2,https://jobs.lever.co/aledade/7cf26e09-ef2c-4c14-aac1-1129bd8bd453,lever,2026-11-30
 0,14,togetherai,GTM Data Analytics Engineer ,San Francisco,,2026-11-29,3,https://job-boards.greenhouse.io/togetherai/jobs/5309022007,greenhouse,2026-11-30
-1,14,spacex,Forward Deployed Engineer,"Remote, United States","$235,000 - $320,000",2026-11-29,2,https://boards.greenhouse.io/spacex/jobs/8953004002?gh_jid=8953004002,greenhouse,2026-11-30
-1,14,spacex,Forward Deployed Engineer,"New York City, NY","$235,000 - $320,000",2026-11-29,2,https://boards.greenhouse.io/spacex/jobs/8953001002?gh_jid=8953001002,greenhouse,2026-11-30
-1,14,spacex,GTM Applications Engineer,"San Francisco, CA","$240,000 - $325,000",2026-11-29,1,https://boards.greenhouse.io/spacex/jobs/8946160002?gh_jid=8946160002,greenhouse,2026-11-30
-1,14,spacex,GTM Applications Engineer,"New York City, NY","$240,000 - $325,000",2026-11-29,1,https://boards.greenhouse.io/spacex/jobs/8954905002?gh_jid=8954905002,greenhouse,2026-11-30
-1,11,spacex,Forward Deployed Engineer,"San Francisco, CA","$235,000 - $320,000",2026-11-29,2,https://boards.greenhouse.io/spacex/jobs/8946141002?gh_jid=8946141002,greenhouse,2026-11-30
-1,11,spacex,Forward Deployed Engineer - Public Sector,"San Francisco, CA","$235,000 - $320,000",2026-11-29,2,https://boards.greenhouse.io/spacex/jobs/8957186002?gh_jid=8957186002,greenhouse,2026-11-30
+0,7,veeva,Software Engineer in Test,California - Pleasanton remote,"$75,000 - $150,000",2026-11-24,0,https://jobs.lever.co/veeva/48dd28f0-4bb2-4c20-bab5-d5e1ba61ef22,lever,2026-11-30
+0,9,coreweave,Technical Support Engineer (Bare Metal) ,"Sunnyvale, CA","$98,000 to $130,000",2026-11-13,0,https://coreweave.com/careers/job?4729442006&board=coreweave&gh_jid=4729442006,greenhouse,2026-11-30
+1,22,spacex,"Software Engineer, Ads Product ","Palo Alto, CA","$140,000 - $225,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8946067002?gh_jid=8946067002,greenhouse,2026-11-30
+1,21,spacex,"Model Engineer, RL Training Framework","Palo Alto, CA","$160,000 - $250,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946298002?gh_jid=8946298002,greenhouse,2026-11-30
+1,19,spacex,"Model Engineer, Post-Training & RL","Palo Alto, CA","$160,000 - $250,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946304002?gh_jid=8946304002,greenhouse,2026-11-30
+1,18,spacex,"Application Security Engineer, X Money","Austin, TX",,2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8946183002?gh_jid=8946183002,greenhouse,2026-11-30
+1,17,spacex,"Model Engineer, Voice","Palo Alto, CA","$160,000 - $250,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946307002?gh_jid=8946307002,greenhouse,2026-11-30
+1,16,spacex,"Model Engineer, RL Inference","Palo Alto, CA","$160,000 - $250,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946296002?gh_jid=8946296002,greenhouse,2026-11-30
+1,16,spacex,"Software Engineer, Observability (Supercompute) ","Memphis, TN",,2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8962672002?gh_jid=8962672002,greenhouse,2026-11-30
+1,16,spacex,"Software Engineer, Platform Security","Palo Alto, CA","$100,000 - $198,000",2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8946195002?gh_jid=8946195002,greenhouse,2026-11-30
+1,16,spacex,Vulnerabilty Analyst ,"Austin, TX",,2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8946216002?gh_jid=8946216002,greenhouse,2026-11-30
+1,16,spacex,Vulnerabilty Analyst ,"Washington, DC",,2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8957048002?gh_jid=8957048002,greenhouse,2026-11-30
+1,16,spacex,Vulnerabilty Analyst ,"New York City, NY",,2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8957042002?gh_jid=8957042002,greenhouse,2026-11-30
+1,16,spacex,Vulnerabilty Analyst ,"Palo Alto, CA",,2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8957046002?gh_jid=8957046002,greenhouse,2026-11-30
+1,15,spacex,Wireless Firmware Engineer (Starlink Mobile),"Redmond, WA",,2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8965841002?gh_jid=8965841002,greenhouse,2026-11-30
+1,15,spacex,Wireless Firmware Engineer (Starlink Mobile),"Palo Alto, CA",,2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8965830002?gh_jid=8965830002,greenhouse,2026-11-30
+1,15,nuro,"Machine Learning Engineer, Sensor Simulation","Mountain View, California (HQ)",,2026-11-30,0,https://nuro.ai/careersitem?gh_jid=8430558,greenhouse,2026-11-30
+1,14,spacex,Analytics Engineer (X),"Palo Alto, CA","$140,000 - $225,000",2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8946059002?gh_jid=8946059002,greenhouse,2026-11-30
+1,14,spacex,"Software Engineer, Data Center - Memphis","Memphis, TN",,2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8962670002?gh_jid=8962670002,greenhouse,2026-11-30
+1,14,spacex,"Software Engineer, Evaluation Infrastructure","Palo Alto, CA","$140,000 - $225,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946075002?gh_jid=8946075002,greenhouse,2026-11-30
+1,14,spacex,"Software Engineer, Training/Inference (C++)","Palo Alto, CA","$160,000 - $250,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8946228002?gh_jid=8946228002,greenhouse,2026-11-30
+1,14,spacex,"Software Engineer, Training/Inference (C++)","Seattle, WA","$160,000 - $250,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8955832002?gh_jid=8955832002,greenhouse,2026-11-30
+1,13,spacex,Power Generation Engineer - Memphis,"Memphis, TN",,2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8962660002?gh_jid=8962660002,greenhouse,2026-11-30
+1,12,spacex,Mobile iOS Engineer,"Palo Alto, CA","$140,000 - $225,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946350002?gh_jid=8946350002,greenhouse,2026-11-30
+1,12,spacex,Mobile iOS Engineer,"New York City, NY","$140,000 - $225,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8955932002?gh_jid=8955932002,greenhouse,2026-11-30
+1,12,spacex,"Security Engineer, Kubernetes","Austin, TX",,2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8946200002?gh_jid=8946200002,greenhouse,2026-11-30
+1,10,spacex,"Application Security Engineer, X Money","New York City, NY","$100,000 - $198,000",2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8957003002?gh_jid=8957003002,greenhouse,2026-11-30
+1,10,spacex,"Application Security Engineer, X Money","Palo Alto, CA","$100,000 - $198,000",2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8957005002?gh_jid=8957005002,greenhouse,2026-11-30
+1,10,spacex,"Application Security Engineer, X Money","Washington, DC","$100,000 - $198,000",2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8957009002?gh_jid=8957009002,greenhouse,2026-11-30
+1,10,spacex,Mobile Android Engineer,"Palo Alto, CA","$140,000 - $225,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946348002?gh_jid=8946348002,greenhouse,2026-11-30
+1,10,spacex,Mobile Android Engineer,"New York City, NY","$140,000 - $225,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8955937002?gh_jid=8955937002,greenhouse,2026-11-30
+1,10,spacex,"Operations Engineer, Construction & Site Efficiency - Memphis","Memphis, TN",,2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8962649002?gh_jid=8962649002,greenhouse,2026-11-30
+1,10,spacex,"Operations Engineer, Facilities & Physical Infrastructure - Memphis","Memphis, TN",,2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8962651002?gh_jid=8962651002,greenhouse,2026-11-30
+1,10,spacex,"Site Reliability Engineer, Observability (Starlink)","Bastrop, TX",,2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8959038002?gh_jid=8959038002,greenhouse,2026-11-30
+1,10,spacex,"Software Engineer, Kernels/CUDA (C++)","Palo Alto, CA","$160,000 - $250,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8946226002?gh_jid=8946226002,greenhouse,2026-11-30
+1,10,spacex,"Software Engineer, Kernels/CUDA (C++)","Seattle, WA","$160,000 - $250,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8955830002?gh_jid=8955830002,greenhouse,2026-11-30
+1,10,spacex,"Software Engineer, Super Intelligence","Palo Alto, CA","$140,000 - $225,000",2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8959567002?gh_jid=8959567002,greenhouse,2026-11-30
+1,9,spacex,"Software Engineer, Data Engineering (X)","Palo Alto, CA","$140,000 - $225,000",2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8946069002?gh_jid=8946069002,greenhouse,2026-11-30
+1,8,spacex,"Power System Engineer, Transmission & Distribution - Memphis","Memphis, TN",,2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8962662002?gh_jid=8962662002,greenhouse,2026-11-30
+1,8,spacex,"Reliability Engineer, Data Center Infrastructure - Memphis","Memphis, TN",,2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8962644002?gh_jid=8962644002,greenhouse,2026-11-30
+1,8,spacex,"Software Engineer, Linux Kernel","Palo Alto, CA","$140,000 - $225,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8966030002?gh_jid=8966030002,greenhouse,2026-11-30
+1,8,spacex,"Software Engineer, Linux Kernel","Seattle, WA","$140,000 - $225,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8946077002?gh_jid=8946077002,greenhouse,2026-11-30
+1,7,jumptrading,HPC Operations Engineer,Chicago,,2026-11-30,2,https://www.jumptrading.com/hr/job?gh_jid=8429873,greenhouse,2026-11-30
+1,6,spacex,Network Operations Engineer (SpaceXSI/Starlink),"Palo Alto, CA","$127,000 - $152,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8959339002?gh_jid=8959339002,greenhouse,2026-11-30
