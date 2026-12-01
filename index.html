@@ -316,9 +316,11 @@ html{touch-action:manipulation}
   /* a desktop monitor next to a phone is redundant on a phone: keep the phone */
   #revelation .split.with-phone{flex-direction:column}
   #revelation .monitor{margin-top:16px}
-  /* Hugo: keyboard legend and floor plan are desktop affordances */
+  /* Hugo: keyboard legend is desktop; dorm + hall pics side by side to cut scroll */
   #hugo .keys{display:none}
-  #hugo .aside figure{margin-top:12px}
+  #hugo .aside{grid-template-columns:1fr 1fr}
+  #hugo .aside figure{margin-top:0}
+  #hugo .aside .spec{grid-column:1/-1}
   /* card grids become side-swipe rows */
   .caps,.wgrid{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding-bottom:8px;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-top:0}
   .caps::-webkit-scrollbar,.wgrid::-webkit-scrollbar{display:none}
@@ -388,8 +390,10 @@ html{touch-action:manipulation}
   #hugo .stage{aspect-ratio:16/10;height:auto;max-height:none}
   #hugo .stage iframe{width:1440px;height:calc(100% / var(--k,1));transform:scale(var(--k,1));transform-origin:0 0}
   .msheet #hugo .split{display:flex;flex-direction:column;gap:10px}
-  .msheet #hugo .aside figure{margin:0 0 12px}
+  .msheet #hugo .aside{grid-template-columns:1fr 1fr}
+  .msheet #hugo .aside figure{margin:0}
   .msheet #hugo .aside figure img{max-height:38vh;width:auto;max-width:100%;display:block;margin:0 auto}
+  .msheet #hugo .aside .spec{grid-column:1/-1}
   .msheet .stage.desk{max-height:40vh}
   .msheet .split.with-phone{display:flex;flex-direction:column;align-items:center;gap:12px}
   .msheet .split.with-phone>*{width:100%}
@@ -501,8 +505,8 @@ body.simple>section,body.simple>footer,body.simple>.mindex{display:none!importan
   <button class="mrow" type="button" data-open="ezer"><img class="th dv" loading="lazy" src="realms/thumbs/dev-ezer.webp" alt="" width="60" height="60"><span class="tx"><span class="k">Live on Google Play · fintech</span><span class="n">EZER</span><span class="sp">Fastify + Prisma (19 models), double-entry ledger, Plaid Transfer ACH.</span><span class="l">Subscriptions become decisions.</span></span><svg class="ch" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   <button class="mrow" type="button" data-open="hugo"><img class="th dv" loading="lazy" src="realms/thumbs/dev-hugo.png" alt="" width="60" height="60"><span class="tx"><span class="k">Walkable · in dev</span><span class="n">Hugo</span><span class="sp">Three.js, 120 Hz fixed-step physics, MuJoCo skeleton over WebSocket.</span></span><svg class="ch" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   <button class="mrow" type="button" data-open="trading"><img class="th dv" loading="lazy" src="realms/thumbs/dev-morgan.png" alt="" width="60" height="60"><span class="tx"><span class="k">Live bot · mobile</span><span class="n">Morgan Futures</span><span class="sp">Python + Flask on Railway, Kraken data, Claude API gate, Rithmic execution.</span></span><svg class="ch" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-  <button class="mrow" type="button" data-open="revelation"><img class="th dv" loading="lazy" src="realms/thumbs/dev-revelation.png" alt="" width="60" height="60"><span class="tx"><span class="k">Live site</span><span class="n">Revelation</span><span class="sp">Node + Express, live counts over SSE, failover across 3 storage backends.</span><span class="l">Publishing that survives losing its database.</span></span><svg class="ch" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   <button class="mrow" type="button" data-open="impact"><img class="th dv" loading="lazy" src="realms/thumbs/dev-maren.png" alt="" width="60" height="60"><span class="tx"><span class="k">Three live stores</span><span class="n">Stores</span><span class="sp">Headless Shopify Storefront API, Astro static site, Express backend.</span><span class="l">Impact Threads, MAREN and Sly Sculpted.</span></span><svg class="ch" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  <button class="mrow" type="button" data-open="revelation"><img class="th dv" loading="lazy" src="realms/thumbs/dev-revelation.png" alt="" width="60" height="60"><span class="tx"><span class="k">Live site</span><span class="n">Revelation</span><span class="sp">Node + Express, live counts over SSE, failover across 3 storage backends.</span><span class="l">Publishing that survives losing its database.</span></span><svg class="ch" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   <button class="mrow" type="button" data-open="frame"><span class="ic">AI</span><span class="tx"><span class="k">Architecture</span><span class="n">Mortal Agent Frame</span><span class="l">Mortality-gated agent runtime. Hugo's dorm is its first substrate.</span></span><svg class="ch" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   <button class="mrow" type="button" data-open="work"><span class="ic">W</span><span class="tx"><span class="k">What I do</span><span class="n">What I've shipped</span><span class="l">Fintech backends, real-time 3D, live media, resilient services.</span></span><svg class="ch" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   <button class="mrow" type="button" data-open="concepts"><span class="ic">D</span><span class="tx"><span class="k">Designed</span><span class="n">Concepts</span><span class="l">SCION AI, THE PHXNE, glasses, Price Action and more.</span></span><svg class="ch" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -595,35 +599,6 @@ body.simple>section,body.simple>footer,body.simple>.mindex{display:none!importan
   </div>
 </div></section>
 
-<!-- REVELATION -->
-<section class="realm" id="revelation"><div class="wrap">
-  <div class="top">
-    <div><div class="kicker"><span class="st live">Live site</span><span class="st">Publishing</span></div><h2>Revelation</h2></div>
-    <div><p class="about">A single-author publishing site with comments, threaded replies, reactions and live view counts over Server-Sent Events. The storage layer degrades across three backends while keeping transactional integrity, so the site keeps serving and accepting comments even if the database disappears. Desktop and phone, live.</p><p class="how"><a href="https://revelati6n.com">revelati6n.com</a></p></div>
-  </div>
-  <div class="split with-phone">
-    <div>
-      <div class="monitor tiMonitor">
-        <div class="stage desk" data-src="https://revelati6n.com" data-allow="">
-          <img class="poster" loading="lazy" src="realms/posters/revelation.jpg" alt="">
-          <button class="enter" type="button"><span>Open Revelation · desktop</span></button>
-          <div class="tools"><a href="https://revelati6n.com" target="_blank" rel="noopener">Open full</a></div>
-        </div>
-        <div class="chin tiChin"><i></i></div>
-      </div><div class="foot tiFoot"></div>
-      <div class="spec" style="margin-top:24px">
-      <div><b>Stack</b><span>Node · Express · SSE · vanilla front end</span></div>
-      <div><b>Realtime</b><span>View counts and reactions stream over Server-Sent Events; no websocket dependency, reconnects for free.</span></div>
-      <div><b>Storage</b><span>Three backends behind one interface. If the database is gone the site keeps serving and accepting comments, then reconciles.</span></div>
-      <div><b>Threads</b><span>Comments, nested replies, reactions, single-author publishing with drafts shown as "in progress".</span></div>
-      </div>
-    </div>
-    <div class="phone-wrap"><div class="phone tiPhone"><i class="tiBtn b1"></i><i class="tiBtn b2"></i><i class="tiBtn b3"></i><i class="tiBtn b4"></i><i class="home"></i><div class="island"></div><div class="screen tiScreen stage scrollpage" data-src="https://revelati6n.com" data-allow="">
-      <button class="enter" type="button"><span>Open Revelation · phone</span></button>
-    </div></div></div>
-  </div>
-</div></section>
-
 <!-- STORES -->
 <section class="realm" id="impact"><div class="wrap">
   <div class="top">
@@ -658,6 +633,35 @@ body.simple>section,body.simple>footer,body.simple>.mindex{display:none!importan
       <div class="screen tiScreen stage scrollpage" data-tab="sly" data-src="https://www.slysculpted.com/" data-allow="" hidden><button class="enter" type="button"><span>Open Sly Sculpted · phone</span></button></div>
       <div class="screen tiScreen stage scrollpage" data-tab="impact" data-src="https://impact-threads.com/" data-allow="" hidden><button class="enter" type="button"><span>Open Impact Threads · phone</span></button></div>
     </div></div>
+  </div>
+</div></section>
+
+<!-- REVELATION -->
+<section class="realm" id="revelation"><div class="wrap">
+  <div class="top">
+    <div><div class="kicker"><span class="st live">Live site</span><span class="st">Publishing</span></div><h2>Revelation</h2></div>
+    <div><p class="about">A single-author publishing site with comments, threaded replies, reactions and live view counts over Server-Sent Events. The storage layer degrades across three backends while keeping transactional integrity, so the site keeps serving and accepting comments even if the database disappears. Desktop and phone, live.</p><p class="how"><a href="https://revelati6n.com">revelati6n.com</a></p></div>
+  </div>
+  <div class="split with-phone">
+    <div>
+      <div class="monitor tiMonitor">
+        <div class="stage desk" data-src="https://revelati6n.com" data-allow="">
+          <img class="poster" loading="lazy" src="realms/posters/revelation.jpg" alt="">
+          <button class="enter" type="button"><span>Open Revelation · desktop</span></button>
+          <div class="tools"><a href="https://revelati6n.com" target="_blank" rel="noopener">Open full</a></div>
+        </div>
+        <div class="chin tiChin"><i></i></div>
+      </div><div class="foot tiFoot"></div>
+      <div class="spec" style="margin-top:24px">
+      <div><b>Stack</b><span>Node · Express · SSE · vanilla front end</span></div>
+      <div><b>Realtime</b><span>View counts and reactions stream over Server-Sent Events; no websocket dependency, reconnects for free.</span></div>
+      <div><b>Storage</b><span>Three backends behind one interface. If the database is gone the site keeps serving and accepting comments, then reconciles.</span></div>
+      <div><b>Threads</b><span>Comments, nested replies, reactions, single-author publishing with drafts shown as "in progress".</span></div>
+      </div>
+    </div>
+    <div class="phone-wrap"><div class="phone tiPhone"><i class="tiBtn b1"></i><i class="tiBtn b2"></i><i class="tiBtn b3"></i><i class="tiBtn b4"></i><i class="home"></i><div class="island"></div><div class="screen tiScreen stage scrollpage" data-src="https://revelati6n.com" data-allow="">
+      <button class="enter" type="button"><span>Open Revelation · phone</span></button>
+    </div></div></div>
   </div>
 </div></section>
 
