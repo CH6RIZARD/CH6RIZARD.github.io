@@ -7,6 +7,7 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,9,andurilindustries,2027 New Grad Optical Engineer,"Waltham, Massachusetts, United States",,2026-11-30,0,https://boards.greenhouse.io/andurilindustries/jobs/5289997007?gh_jid=5289997007,greenhouse,2026-11-30
 0,8,honeycomb,Forward Deployed Engineer ,Remote - United States,,2026-11-30,3,https://job-boards.greenhouse.io/honeycomb/jobs/5492289008,greenhouse,2026-11-30
 0,8,inngest,Systems Engineer - Distributed Systems (Golang),US/San Francisco remote,$170K – $245K • 0.05% – 0.2% • Multiple Ranges,2026-11-30,0,https://jobs.ashbyhq.com/inngest/37d1d560-465b-40eb-8add-493894ab268d,ashby,2026-11-30
+0,7,rocketlab,DSP Algorithms Engineer II,"Long Beach, CA",,2026-11-30,2,https://job-boards.greenhouse.io/rocketlab/jobs/8004031003,greenhouse,2026-12-01
 0,7,andurilindustries,"Material Planner, Intelligence Systems","Ashville, Ohio, United States",,2026-11-30,3,https://boards.greenhouse.io/andurilindustries/jobs/5311949007?gh_jid=5311949007,greenhouse,2026-11-30
 0,7,echo,Incoming Quality Assurance (IQA) Inspector,"San Francisco, CA",,2026-11-30,2,https://job-boards.greenhouse.io/echo/jobs/4523309009,greenhouse,2026-11-30
 0,7,whoop,"Business Analyst II, Commercial Analytics (Wholesale)","Boston, MA","$100,000 - $125,000",2026-11-30,2,https://jobs.ashbyhq.com/whoop/66384960-0795-4311-a805-c5cc17c1280c,ashby,2026-11-30
@@ -15,8 +16,10 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,4,voltus,Energy Markets Analyst,Remote remote,,2026-11-30,0,https://jobs.lever.co/voltus/2e47d374-cce3-460f-b107-bb42e0e82f4e,lever,2026-11-30
 0,3,hearst,"Implementation Consultant, Integrations","Atlanta, GA, United States",,2026-11-30,3,https://job-boards.greenhouse.io/hearst/jobs/4522622009,greenhouse,2026-11-30
 0,2,saucelabs,Data Center Engineer,"Santa Clara, CA",,2026-11-30,2,https://job-boards.greenhouse.io/saucelabs/jobs/8429925,greenhouse,2026-11-30
-0,2,fastly,"Executive Assistant, Engineering","Denver, CO",,2026-11-30,3,https://www.fastly.com/about/jobs/apply?gh_jid=8430271,greenhouse,2026-11-30
 0,2,esri,"Product Engineer II – Observability, ArcGIS Enterprise","Redlands, CA",,2026-11-30,2,https://www.esri.com/careers/5304463007?gh_jid=5304463007,greenhouse,2026-11-30
+0,2,fastly,"Executive Assistant, Engineering","Denver, CO",,2026-11-30,3,https://www.fastly.com/about/jobs/apply?gh_jid=8430271,greenhouse,2026-11-30
+0,2,meow,Operations Analyst,New York City,,2026-11-30,1,https://jobs.ashbyhq.com/meow/8595a838-6191-4415-a299-c77a7cd6fc15,ashby,2026-12-01
+0,0,vast,"Propulsion Engineer, GSE","Mojave, California, United States",,2026-11-30,2,https://boards.greenhouse.io/vast/jobs/4732943006?gh_jid=4732943006,greenhouse,2026-12-01
 0,0,aledade,"Financial Analyst, Remote","Remote, United States remote",,2026-11-30,2,https://jobs.lever.co/aledade/7cf26e09-ef2c-4c14-aac1-1129bd8bd453,lever,2026-11-30
 0,14,togetherai,GTM Data Analytics Engineer ,San Francisco,,2026-11-29,3,https://job-boards.greenhouse.io/togetherai/jobs/5309022007,greenhouse,2026-11-30
 0,11,spin,IC2 - Data Engineer,"Ciudad de México, MX",,2026-11-27,2,https://job-boards.greenhouse.io/spin/jobs/4758404005,greenhouse,2026-11-27
@@ -32,8 +35,8 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,2,wayflyer,Graduate Credit Analyst,"Charlotte, North Carolina remote",,2026-11-26,0,https://jobs.ashbyhq.com/wayflyer/39556af7-07f0-40ac-9d1b-ca141beace27,ashby,2026-11-26
 0,15,reddit,"Software Engineer, Ads","San Francisco, CA",,2026-11-25,0,https://job-boards.greenhouse.io/reddit/jobs/8415553,greenhouse,2026-11-25
 0,13,render,"Software Engineer, Cloud Infrastructure",Remote: United States remote,$230K – $290K • Offers Equity,2026-11-25,0,https://jobs.ashbyhq.com/render/a22230e6-803d-4e2e-82f8-ff5f500cdc3d,ashby,2026-11-11
-0,12,discord,Data Engineer,San Francisco Bay Area,,2026-11-25,2,https://job-boards.greenhouse.io/discord/jobs/8942144002,greenhouse,2026-11-26
 0,12,epirus,Forward Deployed Engineer,"Torrance, California, United States",,2026-11-25,3,https://www.epirusinc.com/open-roles?gh_jid=6271544004,greenhouse,2026-11-25
+0,12,discord,Data Engineer,San Francisco Bay Area,,2026-11-25,2,https://job-boards.greenhouse.io/discord/jobs/8942144002,greenhouse,2026-11-26
 0,12,rocketlab,Test and Launch Operations Engineer I,"Wallops Island, VA",,2026-11-25,1,https://job-boards.greenhouse.io/rocketlab/jobs/8197832003,greenhouse,2026-11-25
 0,11,andurilindustries,"Systems Engineer, Space Imaging","Boulder, Colorado, United States",,2026-11-25,0,https://boards.greenhouse.io/andurilindustries/jobs/5309791007?gh_jid=5309791007,greenhouse,2026-11-25
 0,11,andurilindustries,"Systems Engineer, Space Imaging","Waltham, Massachusetts, United States",,2026-11-25,0,https://boards.greenhouse.io/andurilindustries/jobs/5309779007?gh_jid=5309779007,greenhouse,2026-11-25
@@ -45,11 +48,10 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,8,roblox,Developer Engagement Team  (Contract),Remote,,2026-11-25,0,https://careers.roblox.com/jobs/8417328?gh_jid=8417328,greenhouse,2026-11-25
 0,6,ramp,"Solutions Consultant, Commercial",Remote (US) remote,$119K – $189K • Offers Equity • Multiple Ranges,2026-11-25,2,https://jobs.ashbyhq.com/ramp/220e674a-fc70-439f-bacf-687553ca59c9,ashby,2026-11-11
 0,5,esri,Product Engineer II – ArcGIS Enterprise Patch,"Ottawa, CA","$66,000 - $87,633",2026-11-25,2,https://www.esri.com/careers/5304476007?gh_jid=5304476007,greenhouse,2026-11-25
+0,4,rocketlab,Spacecraft Propulsion Components Engineer I,"Long Beach, CA",,2026-11-25,0,https://job-boards.greenhouse.io/rocketlab/jobs/8058075003,greenhouse,2026-11-25
 0,4,andurilindustries,"Mission Operations Engineer, Connected Warfare","Costa Mesa, California, United States",,2026-11-25,0,https://boards.greenhouse.io/andurilindustries/jobs/5309873007?gh_jid=5309873007,greenhouse,2026-11-25
 0,4,andurilindustries,"Systems Engineer, Quality","Irvine, California, United States",,2026-11-25,3,https://boards.greenhouse.io/andurilindustries/jobs/5291271007?gh_jid=5291271007,greenhouse,2026-11-25
-0,4,rocketlab,Spacecraft Propulsion Components Engineer I,"Long Beach, CA",,2026-11-25,0,https://job-boards.greenhouse.io/rocketlab/jobs/8058075003,greenhouse,2026-11-25
 0,2,andurilindustries,"Chief Engineer, Core Technology Products","Costa Mesa, California, United States",,2026-11-25,0,https://boards.greenhouse.io/andurilindustries/jobs/5309634007?gh_jid=5309634007,greenhouse,2026-11-25
-0,2,meow,Operations Analyst,New York City,,2026-11-25,1,https://jobs.ashbyhq.com/meow/ac27f895-82e6-4f30-af9b-a5d3ce8b3822,ashby,2026-11-25
 0,0,fivetran,Deal Desk Analyst,CRI - Remote,,2026-11-25,0,https://www.fivetran.com/careers/job?gh_jid=8210772003,greenhouse,2026-11-25
 0,24,andurilindustries,Software Engineer - Command and Control A600,"Atlanta, Georgia, United States",,2026-11-24,0,https://boards.greenhouse.io/andurilindustries/jobs/5287086007?gh_jid=5287086007,greenhouse,2026-11-24
 0,17,baseten,Software Engineer - Core Platform (Agent Infra),San Francisco remote,$200K – $400K • Offers Equity,2026-11-24,0,https://jobs.ashbyhq.com/baseten/a3f47901-a5e9-40f8-ae6b-8695f3e3528c,ashby,2026-11-25
@@ -60,11 +62,11 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,13,tenstorrent,CAD Infra Engineer,"Austin, Texas, United States; Fort Collins, Colorado, United States; Santa Clara, California, United States",,2026-11-24,0,https://job-boards.greenhouse.io/tenstorrent/jobs/5307322007,greenhouse,2026-11-24
 0,12,billcom,Strategy Data Scientist ,United States,,2026-11-24,0,https://www.bill.com/job?6267029004&gh_jid=6267029004,greenhouse,2026-11-25
 0,12,rocketlab,Incoming Quality Control,"Auckland, NZ",,2026-11-24,2,https://job-boards.greenhouse.io/rocketlab/jobs/8208803003,greenhouse,2026-11-25
-0,11,axon,Supplier Quality Coordinator (Onsite),"Scottsdale, Arizona, United States",,2026-11-24,0,https://job-boards.greenhouse.io/axon/jobs/8215771003,greenhouse,2026-11-25
-0,11,andurilindustries,Radar Algorithms Engineer,"Broomfield, Colorado, United States; Fort Collins, Colorado, United States",,2026-11-24,0,https://boards.greenhouse.io/andurilindustries/jobs/5308639007?gh_jid=5308639007,greenhouse,2026-11-24
 0,11,lucidmotors,"Mobile Service Technician - Birmingham, AL","Birmingham, AL",,2026-11-24,3,https://lucidmotors.com/careers/search/5280335007?gh_jid=5280335007,greenhouse,2026-11-24
-0,11,pathrobotics,"Welding Engineer, Robotics & Automation","Columbus, Ohio",,2026-11-24,3,https://boards.greenhouse.io/pathrobotics/jobs/8960766002?gh_jid=8960766002,greenhouse,2026-11-24
+0,11,axon,Supplier Quality Coordinator (Onsite),"Scottsdale, Arizona, United States",,2026-11-24,0,https://job-boards.greenhouse.io/axon/jobs/8215771003,greenhouse,2026-11-25
 0,11,rubrik,Software Engineer - Data Protection,"Palo Alto, CA",,2026-11-24,2,https://www.rubrik.com/company/careers/departments/job.8314058?gh_jid=8314058,greenhouse,2026-11-24
+0,11,andurilindustries,Radar Algorithms Engineer,"Broomfield, Colorado, United States; Fort Collins, Colorado, United States",,2026-11-24,0,https://boards.greenhouse.io/andurilindustries/jobs/5308639007?gh_jid=5308639007,greenhouse,2026-11-24
+0,11,pathrobotics,"Welding Engineer, Robotics & Automation","Columbus, Ohio",,2026-11-24,3,https://boards.greenhouse.io/pathrobotics/jobs/8960766002?gh_jid=8960766002,greenhouse,2026-11-24
 0,10,oddball,QA/Test Engineer,Remote,"$90,000 – $120,000",2026-11-24,0,https://job-boards.greenhouse.io/oddball/jobs/8216752003,greenhouse,2026-11-25
 0,10,twitch,"Data Scientist, Discovery & Recommendations","San Francisco, CA",,2026-11-24,3,https://job-boards.greenhouse.io/twitch/jobs/8953490002,greenhouse,2026-11-25
 0,10,rocketlab,Panel Program Engineer II,"Albuquerque, NM",,2026-11-24,2,https://job-boards.greenhouse.io/rocketlab/jobs/8215678003,greenhouse,2026-11-24
@@ -72,8 +74,8 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,9,andurilindustries,Flight Test Engineer - Advanced Effects (Missiles),"Dallas, Texas, United States",,2026-11-24,3,https://boards.greenhouse.io/andurilindustries/jobs/5308954007?gh_jid=5308954007,greenhouse,2026-11-25
 0,9,protolabs,Applications Engineer,"Maple Plain, MN hybrid",,2026-11-24,2,https://jobs.lever.co/protolabs/a357d7f3-e310-420e-9f31-e900f2f27dc7,lever,2026-11-25
 0,9,opengov,Technical Support Specialist,US | Texas | Dallas,$52K – $60K,2026-11-24,0,https://jobs.ashbyhq.com/opengov/78ca35d7-1a0b-46aa-8a33-599270c98f51,ashby,2026-11-24
-0,7,coreweave,"Data Center Technician - Kenilworth, NJ","Kenilworth, NJ",,2026-11-24,0,https://coreweave.com/careers/job?4731422006&board=coreweave&gh_jid=4731422006,greenhouse,2026-11-24
 0,7,affirm,Compensation Analyst I,Remote US,,2026-11-24,0,https://job-boards.greenhouse.io/affirm/jobs/8200669003,greenhouse,2026-11-24
+0,7,coreweave,"Data Center Technician - Kenilworth, NJ","Kenilworth, NJ",,2026-11-24,0,https://coreweave.com/careers/job?4731422006&board=coreweave&gh_jid=4731422006,greenhouse,2026-11-24
 0,7,veeva,Software Engineer in Test,California - Pleasanton remote,"$75,000 - $150,000",2026-11-24,0,https://jobs.lever.co/veeva/48dd28f0-4bb2-4c20-bab5-d5e1ba61ef22,lever,2026-11-30
 0,7,cube,Quality Assurance Analyst,Pondicherry remote,,2026-11-24,0,https://jobs.ashbyhq.com/CUBE/bf703055-a2c5-44ce-b955-b11b0127f37e,ashby,2026-11-24
 0,6,chainguard,"Technical Support Engineer, AMER - East",United States - Remote,,2026-11-24,3,https://job-boards.greenhouse.io/chainguard/jobs/4728655006,greenhouse,2026-11-25
@@ -82,27 +84,26 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,23,sardine,Web SDK Engineer,United States remote,$180K – $225K • Offers Equity • Multiple Ranges,2026-11-23,3,https://jobs.ashbyhq.com/sardine/192008b1-8041-441c-9182-ef90e03531af,ashby,2026-11-24
 0,18,psiquantum,Photonic Circuit Data Analysis Engineer,"Palo Alto, California",,2026-11-23,0,https://www.psiquantum.com/apply?gh_jid=8214399003,greenhouse,2026-11-24
 0,18,psiquantum,Photonic Circuit Design and Simulation Engineer,"Palo Alto, California",,2026-11-23,0,https://www.psiquantum.com/apply?gh_jid=8214404003,greenhouse,2026-11-24
-0,17,toast,"Software Engineer II, Consumer","Remote, US",,2026-11-23,2,https://careers.toasttab.com/jobs?gh_jid=8164283,greenhouse,2026-11-24
 0,16,smartsheet,"Software Engineer II, AI Experience (Remote Eligible)","-REMOTE, USA-",,2026-11-23,1,https://job-boards.greenhouse.io/smartsheet/jobs/8412232,greenhouse,2026-11-24
 0,14,roblox,"Software Engineer, Data Tooling","San Mateo, CA, United States",,2026-11-23,3,https://careers.roblox.com/jobs/8395051?gh_jid=8395051,greenhouse,2026-11-24
-0,13,pathrobotics,"Software Support Engineer, Sensing & Robotics","Columbus, Ohio",,2026-11-23,0,https://boards.greenhouse.io/pathrobotics/jobs/8959233002?gh_jid=8959233002,greenhouse,2026-11-24
 0,13,formlabs,Operations Systems Analyst,"Somerville, MA",,2026-11-23,3,https://careers.formlabs.com/job/8359876/apply/?gh_jid=8359876,greenhouse,2026-11-24
+0,13,pathrobotics,"Software Support Engineer, Sensing & Robotics","Columbus, Ohio",,2026-11-23,0,https://boards.greenhouse.io/pathrobotics/jobs/8959233002?gh_jid=8959233002,greenhouse,2026-11-24
 0,11,andurilindustries,Test & Evaluation Systems Integrator - Mission Autonomy,"San Clemente, California, United States",,2026-11-23,0,https://boards.greenhouse.io/andurilindustries/jobs/5302709007?gh_jid=5302709007,greenhouse,2026-11-24
 0,11,carvana,"Quality Associate, Post Production","Trenton, OH",,2026-11-23,0,https://www.carvana.com/careers/apply?gh_jid=8412624,greenhouse,2026-11-24
 0,10,rocketlab,Spacecraft GNC Engineer I,"Littleton, CO",,2026-11-23,0,https://job-boards.greenhouse.io/rocketlab/jobs/8214652003,greenhouse,2026-11-24
 0,10,rocketlab,Spacecraft GNC Engineer II,"Littleton, CO",,2026-11-23,2,https://job-boards.greenhouse.io/rocketlab/jobs/8214655003,greenhouse,2026-11-24
 0,9,pendo,Associate Security Engineer,"Raleigh, NC","$88,800 - $106,500",2026-11-23,0,https://job-boards.greenhouse.io/pendo/jobs/8940085002,greenhouse,2026-11-24
 0,8,airwallex,"Software Engineer, AI Tooling",US - San Francisco remote,$200K – $250K • Offers Equity • Offers Bonus,2026-11-23,3,https://jobs.ashbyhq.com/airwallex/bd91b283-8de0-41bd-aba4-8cae281808a7,ashby,2026-11-23
+0,7,postscript,Solutions Engineer,Remote,"$120,000-$140,000",2026-11-23,3,https://job-boards.greenhouse.io/postscript/jobs/8959021002,greenhouse,2026-11-24
 0,7,divergent,Proposal & Capture Analyst ,"Washington, District of Columbia, United States","$100,940 - $138,790",2026-11-23,0,https://job-boards.greenhouse.io/divergent/jobs/5490072008,greenhouse,2026-11-24
 0,7,coreweave,"Data Center Technician - Muskogee, OK (Mid-day shift)","Muskogee, OK",,2026-11-23,0,https://coreweave.com/careers/job?4731092006&board=coreweave&gh_jid=4731092006,greenhouse,2026-11-24
-0,7,postscript,Solutions Engineer,Remote,"$120,000-$140,000",2026-11-23,3,https://job-boards.greenhouse.io/postscript/jobs/8959021002,greenhouse,2026-11-24
 0,6,dropbox,"Security Engineer, Offensive Security",Remote - US: Select locations,,2026-11-23,0,https://jobs.dropbox.com/listing/8328568?gh_jid=8328568,greenhouse,2026-11-24
 0,5,esri,Product Engineer II - ArcGIS Maps for Adobe ,"Redlands, CA",,2026-11-23,0,https://www.esri.com/careers/5304348007?gh_jid=5304348007,greenhouse,2026-11-24
 0,4,paradox,AI Native Right Hand of the CEO - EdTech (French fluent 🇫🇷),Office Dubai remote,,2026-11-23,0,https://jobs.ashbyhq.com/paradox/268f52a6-0c80-4f81-adee-a612575b1d98,ashby,2026-11-23
 0,3,carvana,Security Associate - 1st Shift,"Ontario, CA",,2026-11-23,2,https://www.carvana.com/careers/apply?gh_jid=8412620,greenhouse,2026-11-24
-0,2,carvana,"Analyst, Workforce Management (ADESA)","Tempe, AZ",,2026-11-23,1,https://www.carvana.com/careers/apply?gh_jid=8412604,greenhouse,2026-11-24
-0,2,gitlab,"Intermediate Security Engineer, Security Incident Response Team (SIRT)","Remote, United States",,2026-11-23,0,https://job-boards.greenhouse.io/gitlab/jobs/8950027002,greenhouse,2026-11-24
 0,2,chaosindustries,Supplier Quality Engineer,"El Segundo, California, United States","$100,000 to $150,000",2026-11-23,2,https://job-boards.greenhouse.io/chaosindustries/jobs/5306402007,greenhouse,2026-11-24
+0,2,gitlab,"Intermediate Security Engineer, Security Incident Response Team (SIRT)","Remote, United States",,2026-11-23,0,https://job-boards.greenhouse.io/gitlab/jobs/8950027002,greenhouse,2026-11-24
+0,2,carvana,"Analyst, Workforce Management (ADESA)","Tempe, AZ",,2026-11-23,1,https://www.carvana.com/careers/apply?gh_jid=8412604,greenhouse,2026-11-24
 0,0,vast,Materials Testing Technician,"Long Beach, California, United States",,2026-11-23,0,https://boards.greenhouse.io/vast/jobs/4731837006?gh_jid=4731837006,greenhouse,2026-11-24
 0,10,oddball,Data Engineer,Remote,"$100,000 – $130,000",2026-11-21,0,https://job-boards.greenhouse.io/oddball/jobs/8213810003,greenhouse,2026-11-22
 0,10,oddball,Integration Engineer ,Remote,"$100,000 – $130,000",2026-11-21,0,https://job-boards.greenhouse.io/oddball/jobs/8213812003,greenhouse,2026-11-22
@@ -120,13 +121,13 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,13,benchling,"Software Engineer, Full Stack (Core Admin)","San Francisco, CA remote","$173,369 – $234,557 • Offers Equity",2026-11-20,3,https://jobs.ashbyhq.com/benchling/0ad40d59-6e70-4081-8123-4864fc1b12d8,ashby,2026-11-21
 0,12,oddball,DevOps Engineer,Remote,"$110,000 – $145,000",2026-11-20,0,https://job-boards.greenhouse.io/oddball/jobs/8210802003,greenhouse,2026-11-20
 0,12,affirm,"Software Engineer I, Backend (Streaming Infra)",Remote US,"$ 130,000 - $ 180,000",2026-11-20,0,https://job-boards.greenhouse.io/affirm/jobs/8201469003,greenhouse,2026-11-21
-0,12,rocketlab,RF Radar Design Engineer I ,"Long Beach, CA",,2026-11-20,0,https://job-boards.greenhouse.io/rocketlab/jobs/8203624003,greenhouse,2026-11-20
 0,12,esri,DevOps / Platform Engineer – TS/SCI,"Redlands, CA",,2026-11-20,2,https://www.esri.com/careers/5303725007?gh_jid=5303725007,greenhouse,2026-11-20
 0,12,esri,DevOps / Platform Engineer – TS/SCI,"St. Louis, MO - Globe",,2026-11-20,2,https://www.esri.com/careers/5303724007?gh_jid=5303724007,greenhouse,2026-11-20
 0,12,esri,DevOps / Platform Engineer – TS/SCI,"Vienna, Virginia, United States",,2026-11-20,2,https://www.esri.com/careers/5303726007?gh_jid=5303726007,greenhouse,2026-11-20
 0,12,esri,Technical Consultant – Geospatial Data & Databases | TS/SCI,"St. Louis, MO - Globe",,2026-11-20,2,https://www.esri.com/careers/5303824007?gh_jid=5303824007,greenhouse,2026-11-20
 0,12,esri,Technical Consultant – Geospatial Data & Databases | TS/SCI,"Vienna, Virginia, United States",,2026-11-20,2,https://www.esri.com/careers/5303827007?gh_jid=5303827007,greenhouse,2026-11-20
 0,12,esri,Technical Consultant – Geospatial Data & Databases | TS/SCI,"Redlands, CA",,2026-11-20,2,https://www.esri.com/careers/5303826007?gh_jid=5303826007,greenhouse,2026-11-20
+0,12,rocketlab,RF Radar Design Engineer I ,"Long Beach, CA",,2026-11-20,0,https://job-boards.greenhouse.io/rocketlab/jobs/8203624003,greenhouse,2026-11-20
 0,11,stitchfix,Data Scientist,"Remote, USA",,2026-11-20,0,https://www.stitchfix.com/careers/jobs?gh_jid=8406513&gh_jid=8406513,greenhouse,2026-11-21
 0,11,amplitude,Technical Support Engineer ,New York City remote,"$100,000 - $120,000",2026-11-20,0,https://jobs.ashbyhq.com/amplitude/cc52ed40-7eb9-426d-8684-9c124140aab2,ashby,2026-11-11
 0,10,oddball,Site Reliability Engineer,Remote,"$100,000 – $145,000",2026-11-20,0,https://job-boards.greenhouse.io/oddball/jobs/8210795003,greenhouse,2026-11-20
@@ -140,25 +141,25 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,9,esri,Systems Engineer – ArcGIS Enterprise | TS/SCI,"Redlands, CA",,2026-11-20,2,https://www.esri.com/careers/5303809007?gh_jid=5303809007,greenhouse,2026-11-20
 0,9,pointclickcare,"Solutions Analyst (EHR, Clinexus Customer Support) - US","Remote, USA remote",,2026-11-20,2,https://jobs.lever.co/pointclickcare/f905a4e4-dc78-4a65-a81c-ad00339fb6e2,lever,2026-11-20
 0,8,twilio,Software Engineer (L2) SuperNetwork,Remote - Estonia,,2026-11-20,2,https://job-boards.greenhouse.io/twilio/jobs/8405807,greenhouse,2026-11-20
-0,7,andurilindustries,Product Data Engineer,"Ashville, Ohio, United States",,2026-11-20,3,https://boards.greenhouse.io/andurilindustries/jobs/5295058007?gh_jid=5295058007,greenhouse,2026-11-21
-0,7,ionq,Systems Engineer II,"Louisville, Colorado, United States",,2026-11-20,2,https://ionq.com/job?gh_jid=6236376004,greenhouse,2026-11-20
 0,7,kodiak,Vehicle Integration Engineer ,"Mountain View, CA",,2026-11-20,2,https://job-boards.greenhouse.io/kodiak/jobs/4511823009,greenhouse,2026-11-20
 0,7,hearst,"Vice President, Engineering - Front Office","Dallas, TX, United States",,2026-11-20,3,https://job-boards.greenhouse.io/hearst/jobs/4516122009,greenhouse,2026-11-20
+0,7,ionq,Systems Engineer II,"Louisville, Colorado, United States",,2026-11-20,2,https://ionq.com/job?gh_jid=6236376004,greenhouse,2026-11-20
 0,7,route,Solutions Engineer II ,"Lehi, Utah, United States",,2026-11-20,2,https://careers.route.com/job-board?gh_jid=8209735003,greenhouse,2026-11-20
 0,7,esri,Technical Consultant – ArcGIS Enterprise Systems | TS/SCI,"St. Louis, MO - Globe",,2026-11-20,2,https://www.esri.com/careers/5303683007?gh_jid=5303683007,greenhouse,2026-11-20
 0,7,esri,Technical Consultant – ArcGIS Enterprise Systems | TS/SCI,"Vienna, Virginia, United States",,2026-11-20,2,https://www.esri.com/careers/5303686007?gh_jid=5303686007,greenhouse,2026-11-20
 0,7,esri,Technical Consultant – ArcGIS Enterprise Systems | TS/SCI,"Redlands, CA",,2026-11-20,2,https://www.esri.com/careers/5303679007?gh_jid=5303679007,greenhouse,2026-11-20
+0,7,andurilindustries,Product Data Engineer,"Ashville, Ohio, United States",,2026-11-20,3,https://boards.greenhouse.io/andurilindustries/jobs/5295058007?gh_jid=5295058007,greenhouse,2026-11-21
+0,6,lucidmotors,Freight Bill Pay Analyst,"Newark, CA",,2026-11-20,2,https://lucidmotors.com/careers/search/5282975007?gh_jid=5282975007,greenhouse,2026-11-20
 0,6,andurilindustries,"Mission Systems Engineer, Early Career","Costa Mesa, California, United States",,2026-11-20,0,https://boards.greenhouse.io/andurilindustries/jobs/5303479007?gh_jid=5303479007,greenhouse,2026-11-20
 0,6,andurilindustries,"Radar Systems Engineer, Early Career","Costa Mesa, California, United States",,2026-11-20,0,https://boards.greenhouse.io/andurilindustries/jobs/5303553007?gh_jid=5303553007,greenhouse,2026-11-20
 0,6,andurilindustries,"RF Integration Systems Engineer, Early Career","Costa Mesa, California, United States",,2026-11-20,0,https://boards.greenhouse.io/andurilindustries/jobs/5303550007?gh_jid=5303550007,greenhouse,2026-11-20
-0,6,lucidmotors,Freight Bill Pay Analyst,"Newark, CA",,2026-11-20,2,https://lucidmotors.com/careers/search/5282975007?gh_jid=5282975007,greenhouse,2026-11-20
-0,5,andurilindustries,Technical Support Operations Specialist,"Santa Ana, California, United States",,2026-11-20,0,https://boards.greenhouse.io/andurilindustries/jobs/5304075007?gh_jid=5304075007,greenhouse,2026-11-24
-0,5,lucidmotors,Quality Production Team Member,"Casa Grande, AZ",,2026-11-20,0,https://lucidmotors.com/careers/search/5261829007?gh_jid=5261829007,greenhouse,2026-11-20
 0,5,lucidmotors,Quality Production Team Member,"Casa Grande, AZ",,2026-11-20,0,https://lucidmotors.com/careers/search/5261827007?gh_jid=5261827007,greenhouse,2026-11-20
+0,5,lucidmotors,Quality Production Team Member,"Casa Grande, AZ",,2026-11-20,0,https://lucidmotors.com/careers/search/5261829007?gh_jid=5261829007,greenhouse,2026-11-20
+0,5,andurilindustries,Technical Support Operations Specialist,"Santa Ana, California, United States",,2026-11-20,0,https://boards.greenhouse.io/andurilindustries/jobs/5304075007?gh_jid=5304075007,greenhouse,2026-11-24
 0,5,whoop,"Quality Systems Specialist I, Digital Health","Boston, MA","$105,000 - $135,000",2026-11-20,2,https://jobs.ashbyhq.com/whoop/3bc46821-29f8-41cf-8e05-b1726533ba0e,ashby,2026-11-20
 0,5,formenergy,IQC Quality Control Technician,"Weirton, WV",,2026-11-20,3,https://jobs.ashbyhq.com/formenergy/0d44ef0a-bd12-4ed7-8768-d97c7e4ba774,ashby,2026-11-20
-0,4,andurilindustries,"EMC Systems Engineer, Air Dominance and Strike","Costa Mesa, California, United States",,2026-11-20,3,https://boards.greenhouse.io/andurilindustries/jobs/5303884007?gh_jid=5303884007,greenhouse,2026-11-20
 0,4,vast,Sensor Development Test Engineer,"Long Beach, California, United States",,2026-11-20,2,https://boards.greenhouse.io/vast/jobs/4731412006?gh_jid=4731412006,greenhouse,2026-11-21
+0,4,andurilindustries,"EMC Systems Engineer, Air Dominance and Strike","Costa Mesa, California, United States",,2026-11-20,3,https://boards.greenhouse.io/andurilindustries/jobs/5303884007?gh_jid=5303884007,greenhouse,2026-11-20
 0,3,lucidmotors,Airbag Engineer II,"Phoenix, AZ",,2026-11-20,3,https://lucidmotors.com/careers/search/5279403007?gh_jid=5279403007,greenhouse,2026-11-20
 0,3,carvana,Quality Assurance Coordinator - ADESA Orlando,"Sanford, FL",,2026-11-20,2,https://www.carvana.com/careers/apply?gh_jid=8404980,greenhouse,2026-11-20
 0,2,andurilindustries,Quality Inspector,"Quonset, Rhode Island, United States",,2026-11-20,0,https://boards.greenhouse.io/andurilindustries/jobs/5293881007?gh_jid=5293881007,greenhouse,2026-11-20
@@ -169,9 +170,9 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,15,albedo,Flight Software Engineer,"Broomfield, CO","$116,000 - $135,000",2026-11-19,0,https://job-boards.greenhouse.io/albedo/jobs/4514680009,greenhouse,2026-11-19
 0,14,goodleap,"Software Engineer, AI Transformation","Austin, TX remote",,2026-11-19,3,https://jobs.lever.co/goodleap/65bb56a4-7e99-4e59-847d-b4b9240bbc4e,lever,2026-11-19
 0,13,cartesia,"Software Engineer, Voices","*HQ - San Francisco, CA",$180K – $250K • Offers Equity,2026-11-19,3,https://jobs.ashbyhq.com/cartesia/5153bede-5f1c-4db3-98c7-45d18bb68a84,ashby,2026-11-19
+0,11,esri,Product Engineer II – Graph Analysis and Semantic Data Modeling (ArcGIS Pro),"Redlands, CA",,2026-11-19,2,https://www.esri.com/careers/5293652007?gh_jid=5293652007,greenhouse,2026-11-20
 0,11,andurilindustries,Flight Test Operator,"Fort Stockton, Texas, United States",,2026-11-19,0,https://boards.greenhouse.io/andurilindustries/jobs/5302698007?gh_jid=5302698007,greenhouse,2026-11-19
 0,11,carvana,Quality Associate,"Akron, NY",,2026-11-19,0,https://www.carvana.com/careers/apply?gh_jid=8402785,greenhouse,2026-11-19
-0,11,esri,Product Engineer II – Graph Analysis and Semantic Data Modeling (ArcGIS Pro),"Redlands, CA",,2026-11-19,2,https://www.esri.com/careers/5293652007?gh_jid=5293652007,greenhouse,2026-11-20
 0,11,floqast,"Software Engineer, Core AI/ML","San Jose, California hybrid",,2026-11-19,1,https://jobs.lever.co/floqast/b24a4667-d624-479c-ac29-222470d08454,lever,2026-11-19
 0,11,baseten,Software Engineer - Inference Product,San Francisco remote,$200K – $400K • Offers Equity,2026-11-19,3,https://jobs.ashbyhq.com/baseten/fddec35f-9dbc-4344-b1df-b8ff6e05472a,ashby,2026-11-19
 0,9,vannevarlabs,Information Systems Security Officer,"Remote; Washington, District of Columbia, United States","$120,000 - $160,000",2026-11-19,2,https://job-boards.greenhouse.io/vannevarlabs/jobs/5302160007,greenhouse,2026-11-19
@@ -183,8 +184,8 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,7,rocketlab,Electric Propulsion Engineer II ,"Long Beach, CA",,2026-11-19,2,https://job-boards.greenhouse.io/rocketlab/jobs/8209718003,greenhouse,2026-11-20
 0,7,rocketlab,Systems Test Engineer II,"Littleton, CO",,2026-11-19,2,https://job-boards.greenhouse.io/rocketlab/jobs/8209505003,greenhouse,2026-11-19
 0,7,notion,"Software Engineer, Collections Infra","San Francisco, California remote","$150,000 - $168,000",2026-11-19,0,https://jobs.ashbyhq.com/notion/0fb1f7e2-ffe4-433c-a27d-62fa7f1d880f,ashby,2026-11-19
-0,6,andurilindustries,Laser Test Engineer,"Lexington, Massachusetts, United States",,2026-11-19,3,https://boards.greenhouse.io/andurilindustries/jobs/5301996007?gh_jid=5301996007,greenhouse,2026-11-19
 0,6,arvaintelligence,Junior DevOps Engineer,"Houston, Texas / Salt Lake City, Utah",,2026-11-19,3,https://job-boards.greenhouse.io/arvaintelligence/jobs/5484006008,greenhouse,2026-11-19
+0,6,andurilindustries,Laser Test Engineer,"Lexington, Massachusetts, United States",,2026-11-19,3,https://boards.greenhouse.io/andurilindustries/jobs/5301996007?gh_jid=5301996007,greenhouse,2026-11-19
 0,6,ramp,"FinOps Specialist, Production Engineering","New York, NY (HQ) remote",$180K – $247K • Offers Equity,2026-11-19,0,https://jobs.ashbyhq.com/ramp/da40ed6e-1c32-4284-89f5-2ad0813b8d49,ashby,2026-11-19
 0,6,hopper,"Ingénieur(e) IA en déploiement avancé, Travel Intelligence// Forward Deployed AI Engineer, Travel Intelligence",Montréal - Remote remote,CA$250K – CA$320K • Offers Equity,2026-11-19,0,https://jobs.ashbyhq.com/hopper/2dfa4941-c72f-4154-83f4-2fd4354e7259,ashby,2026-11-19
 0,5,zscaler,Information Security Engineer,USA - Update Location,,2026-11-19,0,https://job-boards.greenhouse.io/zscaler/jobs/5302790007,greenhouse,2026-11-20
@@ -193,14 +194,13 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,4,hopper,"Ingénieur(e) IA en déploiement avancé// Forward Deployed Engineer, AI Trust and Reliability",Montréal - Remote remote,CA$250K – CA$320K • Offers Equity,2026-11-19,0,https://jobs.ashbyhq.com/hopper/d7b425d8-3f41-449a-b6da-c828f9db6597,ashby,2026-11-19
 0,2,esri,Security Operations Center Analyst,"Vienna, Virginia, United States",,2026-11-19,2,https://www.esri.com/careers/5224640007?gh_jid=5224640007,greenhouse,2026-11-19
 0,2,esri,Security Operations Center Analyst,"Redlands, CA",,2026-11-19,2,https://www.esri.com/careers/5302828007?gh_jid=5302828007,greenhouse,2026-11-20
-0,0,hearst,QGenda Technical Engineer,"Atlanta, GA, United States",,2026-11-19,0,https://job-boards.greenhouse.io/hearst/jobs/4512343009,greenhouse,2026-11-20
 0,0,vast,Environmental Test  Technician,"Long Beach, California, United States",,2026-11-19,1,https://boards.greenhouse.io/vast/jobs/4730953006?gh_jid=4730953006,greenhouse,2026-11-19
+0,0,hearst,QGenda Technical Engineer,"Atlanta, GA, United States",,2026-11-19,0,https://job-boards.greenhouse.io/hearst/jobs/4512343009,greenhouse,2026-11-20
 0,0,lyrahealth,"Testing Psychologist - Contract (1099) - Brownsville, TX","Brownsville, Texas hybrid",,2026-11-19,3,https://jobs.lever.co/lyrahealth/6ff88fc3-4691-42df-945a-11e939694e77,lever,2026-11-19
 0,0,lyrahealth,Testing Psychologist - Contract (1099) - Iowa,Iowa remote,,2026-11-19,3,https://jobs.lever.co/lyrahealth/5a474c2e-b0f5-42be-b7a9-beeb13d01154,lever,2026-11-19
 0,0,hopper,L'ingénieur(e) en déploiement avancé// Forward Deployed Enginee Applied ML and Data,Montréal - Remote remote,CA$250K – CA$320K • Offers Equity,2026-11-19,0,https://jobs.ashbyhq.com/hopper/01f96f61-a4c5-49e4-afcc-cbe39a098969,ashby,2026-11-19
 0,17,rocketlab,Test Engineer II – Stage Fluids and Propulsion Components,"Long Beach, CA",,2026-11-18,2,https://job-boards.greenhouse.io/rocketlab/jobs/8207867003,greenhouse,2026-11-18
 0,16,intercom,GTM Data Scientist,"San Francisco, California","$147,000 - $176,000",2026-11-18,3,https://job-boards.greenhouse.io/intercom/jobs/8374568,greenhouse,2026-11-18
-0,13,xai,Content Compliance Analyst,"Austin, TX","$80,000 - $110,000",2026-11-18,3,https://job-boards.greenhouse.io/xai/jobs/5299078007,greenhouse,2026-11-19
 0,13,gravie,Software Engineer - AI Native,Remote remote,$106K – $141.5K,2026-11-18,3,https://jobs.ashbyhq.com/gravie/671c4ede-6cfc-43d5-83bd-12865623e0bf,ashby,2026-11-18
 0,12,tanium,Security Engineer,"Remote, US","$154,000 to $236,000",2026-11-18,3,https://job-boards.greenhouse.io/tanium/jobs/8335066,greenhouse,2026-11-19
 0,12,cresta,Applied Data Scientist ,United States (Remote),"$155,000–$185,000",2026-11-18,3,https://job-boards.greenhouse.io/cresta/jobs/5486727008,greenhouse,2026-11-18
@@ -214,7 +214,6 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,8,replit,Business Operations Analyst,"Foster City, CA remote",$138K – $158K • Offers Equity,2026-11-18,0,https://jobs.ashbyhq.com/replit/9b211cc2-dcb2-4902-b84f-a5a2d5d0705f,ashby,2026-11-18
 0,7,axon,Business Analyst I,"Boston, Massachusetts, United States; Scottsdale, Arizona, United States; Seattle, Washington, United States",,2026-11-18,0,https://job-boards.greenhouse.io/axon/jobs/8043977003,greenhouse,2026-11-19
 0,7,checkr,Customer Success Implementation Specialist,"Denver, Colorado, United States; San Francisco, California, United States",,2026-11-18,2,https://job-boards.greenhouse.io/checkr/jobs/8399435,greenhouse,2026-11-19
-0,5,xai,"AI Tutor, Biology - Temporary","Remote, International",,2026-11-18,0,https://job-boards.greenhouse.io/xai/jobs/5298891007,greenhouse,2026-11-18
 0,5,upstart,"Fraud Analyst, Secured Lending",United States | Remote,,2026-11-18,3,https://careers.upstart.com/jobs?gh_jid=8401278,greenhouse,2026-11-19
 0,4,floqast,"Software Engineer, Data","San Jose, California hybrid",,2026-11-18,3,https://jobs.lever.co/floqast/da7d871f-57c8-43e0-a974-030a9fc4cf8e,lever,2026-11-19
 0,4,etched,Build Engineer,San Jose,,2026-11-18,0,https://jobs.ashbyhq.com/Etched/4020db7a-1ec0-48e3-9bbd-f1337c63a403,ashby,2026-11-11
@@ -222,96 +221,89 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,4,abacum,Forward Deployed Engineer,Buenos Aires remote,,2026-11-18,3,https://jobs.ashbyhq.com/abacum/5b412265-c320-44c9-9783-1f82e23d860b,ashby,2026-11-18
 0,3,carvana,Winter Security Associate,"Greenfield, IN",,2026-11-18,2,https://www.carvana.com/careers/apply?gh_jid=8400091,greenhouse,2026-11-18
 0,0,samsara,Implementation Consultant,Remote - CA; Remote - Chicago; Remote - Seattle; Remote - TX,,2026-11-18,3,https://www.samsara.com/company/careers/roles/8367418?gh_jid=8367418,greenhouse,2026-11-19
-0,0,xai,"AI Tutor, Chemistry - Temporary","Remote, International",,2026-11-18,3,https://job-boards.greenhouse.io/xai/jobs/5298892007,greenhouse,2026-11-18
-0,0,xai,"AI Tutor, Medicine - Temporary","Remote, International",,2026-11-18,2,https://job-boards.greenhouse.io/xai/jobs/5298893007,greenhouse,2026-11-18
 0,26,thetradedesk,"Sr Software Engineer, Agentic Applications",Bellevue; New York; Seattle,,2026-11-17,2,https://job-boards.greenhouse.io/thetradedesk/jobs/5294149007,greenhouse,2026-11-17
 0,20,twitch,"Software Engineer I, Commerce","Seattle, WA",,2026-11-17,0,https://job-boards.greenhouse.io/twitch/jobs/8949388002,greenhouse,2026-11-18
 0,19,thetradedesk,Sr AI Enablement Engineer,Bellevue; New York; San Francisco; San Jose; Seattle,,2026-11-17,2,https://job-boards.greenhouse.io/thetradedesk/jobs/5297148007,greenhouse,2026-11-17
 0,19,thetradedesk,Sr AI Software Engineer,Bellevue; New York; San Francisco; San Jose; Seattle,,2026-11-17,2,https://job-boards.greenhouse.io/thetradedesk/jobs/5297281007,greenhouse,2026-11-17
 0,19,thetradedesk,Sr Forward Deployed Engineer,Bellevue; New York; San Francisco; San Jose; Seattle,,2026-11-17,2,https://job-boards.greenhouse.io/thetradedesk/jobs/5297279007,greenhouse,2026-11-17
-0,17,elevenlabs,Full-Stack Engineer (Backend Leaning) - Payments Engineering,Remote remote,,2026-11-17,0,https://jobs.ashbyhq.com/ElevenLabs/e4e0450f-d139-4f8e-b210-2f326a680d90,ashby,2026-11-11
 0,15,clever,"Software Engineer, Admin Dashboard ","San Francisco, CA, OR Anywhere in the Continental U.S.","$115,000-$135,000",2026-11-17,2,https://www.clever.com/about/careers?gh_jid=8392881,greenhouse,2026-11-18
 0,15,ramp,"Software Engineer, Backend, AI Ventures","New York, NY (HQ) remote",$204K – $330K • Offers Equity,2026-11-17,0,https://jobs.ashbyhq.com/ramp/3cfbf693-58e3-423f-87a8-a93dbd0839b0,ashby,2026-11-17
 0,15,kayak,"JAVA Software Engineer, Flights",Kaunas Office remote,,2026-11-17,2,https://jobs.ashbyhq.com/kayak/8ee20bcc-9bce-4392-99da-ebe82ccf0a83,ashby,2026-11-18
-0,13,elevenlabs,Full-Stack Engineer (Backend Leaning) - Platform Engineering,Remote remote,,2026-11-17,0,https://jobs.ashbyhq.com/ElevenLabs/ce3d5a59-fb8c-482b-bc3f-60e44576c5e0,ashby,2026-11-11
 0,13,elevenlabs,Full-Stack Engineer - ElevenMusic,Remote remote,,2026-11-17,0,https://jobs.ashbyhq.com/ElevenLabs/0547cf3a-856f-4db2-8307-73db634c4096,ashby,2026-11-17
 0,13,benchling,"Software Engineer, CDC","San Francisco, CA remote","$136,435 – $166,754 • Offers Equity",2026-11-17,1,https://jobs.ashbyhq.com/benchling/baa78673-4c25-4d61-8888-2eac4c63d8c5,ashby,2026-11-17
 0,12,roblox,"Software Engineer, Communication Safety","San Mateo, CA, United States",,2026-11-17,3,https://careers.roblox.com/jobs/8386848?gh_jid=8386848,greenhouse,2026-11-17
 0,12,anaplan,Premium Support Analyst,"Minneapolis, United States",,2026-11-17,0,https://job-boards.greenhouse.io/anaplan/jobs/8921004002,greenhouse,2026-11-17
-0,11,andurilindustries,Vulnerability Security Engineer,"Washington, District of Columbia, United States",,2026-11-17,3,https://boards.greenhouse.io/andurilindustries/jobs/5298280007?gh_jid=5298280007,greenhouse,2026-11-17
-0,11,andurilindustries,Vulnerability Security Engineer,Remote,,2026-11-17,3,https://boards.greenhouse.io/andurilindustries/jobs/5298282007?gh_jid=5298282007,greenhouse,2026-11-17
-0,11,andurilindustries,Vulnerability Security Engineer,"Costa Mesa, California, United States",,2026-11-17,3,https://boards.greenhouse.io/andurilindustries/jobs/5296309007?gh_jid=5296309007,greenhouse,2026-11-17
 0,11,lucidmotors,"Mobile Service Technician - McLean, VA","McLean, VA",,2026-11-17,3,https://lucidmotors.com/careers/search/5298973007?gh_jid=5298973007,greenhouse,2026-11-18
 0,11,blacksky,Sr Mission Planning Engineer,"Seattle, WA ; Herndon, VA ; Remote-US",,2026-11-17,0,https://boards.greenhouse.io/blacksky/jobs/8930117002?gh_jid=8930117002,greenhouse,2026-11-18
-0,11,notion,"Enterprise Solutions Consultant (New York, NY)","New York, New York","$360,000 - $400,000",2026-11-17,0,https://jobs.ashbyhq.com/notion/f5f95c45-7a2b-4abd-9875-f64dfbc89342,ashby,2026-11-17
+0,11,andurilindustries,Vulnerability Security Engineer,Remote,,2026-11-17,3,https://boards.greenhouse.io/andurilindustries/jobs/5298282007?gh_jid=5298282007,greenhouse,2026-11-17
+0,11,andurilindustries,Vulnerability Security Engineer,"Washington, District of Columbia, United States",,2026-11-17,3,https://boards.greenhouse.io/andurilindustries/jobs/5298280007?gh_jid=5298280007,greenhouse,2026-11-17
+0,11,andurilindustries,Vulnerability Security Engineer,"Costa Mesa, California, United States",,2026-11-17,3,https://boards.greenhouse.io/andurilindustries/jobs/5296309007?gh_jid=5296309007,greenhouse,2026-11-17
 0,11,abridge,"Engineering Leader, GenAI",SF Office remote,$235K – $320K • Offers Equity,2026-11-17,2,https://jobs.ashbyhq.com/Abridge/19598f60-fead-402a-b41e-b8bd9a2ff05d,ashby,2026-11-17
+0,11,notion,"Enterprise Solutions Consultant (New York, NY)","New York, New York","$360,000 - $400,000",2026-11-17,0,https://jobs.ashbyhq.com/notion/f5f95c45-7a2b-4abd-9875-f64dfbc89342,ashby,2026-11-17
 0,10,hawkeye360,"Vice President, Engineering - USG Programs","Herndon, VA",,2026-11-17,0,https://job-boards.greenhouse.io/hawkeye360/jobs/4511000009,greenhouse,2026-11-17
 0,10,carvana,Security Guard - Part Time - ADESA Grimes,"Grimes, IA",,2026-11-17,2,https://www.carvana.com/careers/apply?gh_jid=8395612,greenhouse,2026-11-17
-0,9,andurilindustries,Personnel Security Specialist,"Costa Mesa, California, United States",,2026-11-17,1,https://boards.greenhouse.io/andurilindustries/jobs/5298296007?gh_jid=5298296007,greenhouse,2026-11-17
 0,9,kodiak,Data Scientist,"Mountain View, CA",,2026-11-17,2,https://job-boards.greenhouse.io/kodiak/jobs/4511215009,greenhouse,2026-11-17
-0,8,lucidmotors,"Prototype Technician, Prototype Build Vehicle Test & Integration","Coolidge, AZ",,2026-11-17,2,https://lucidmotors.com/careers/search/5296409007?gh_jid=5296409007,greenhouse,2026-11-17
+0,9,andurilindustries,Personnel Security Specialist,"Costa Mesa, California, United States",,2026-11-17,1,https://boards.greenhouse.io/andurilindustries/jobs/5298296007?gh_jid=5298296007,greenhouse,2026-11-17
 0,8,bugcrowd,Application Security Engineer (Part time - Friday to Monday),Remote - US,,2026-11-17,0,https://boards.greenhouse.io/bugcrowd/jobs/8396259?gh_jid=8396259,greenhouse,2026-11-17
+0,8,lucidmotors,"Prototype Technician, Prototype Build Vehicle Test & Integration","Coolidge, AZ",,2026-11-17,2,https://lucidmotors.com/careers/search/5296409007?gh_jid=5296409007,greenhouse,2026-11-17
 0,8,benchling,"Software Engineer, Big Data Infrastructure","San Francisco, CA remote","$136,435 – $166,754 • Offers Equity",2026-11-17,1,https://jobs.ashbyhq.com/benchling/6183438d-1ff6-4389-aff9-a0128ff3a407,ashby,2026-11-17
-0,7,andurilindustries,2027 Product Data Quality Co-op,"Santa Ana, California, United States",,2026-11-17,0,https://boards.greenhouse.io/andurilindustries/jobs/5273039007?gh_jid=5273039007,greenhouse,2026-11-17
 0,7,netskope,Cloud Systems Engineer,United States,,2026-11-17,2,https://www.netskope.com/company/careers/open-positions/?gh_jid=8396693,greenhouse,2026-11-17
+0,7,andurilindustries,2027 Product Data Quality Co-op,"Santa Ana, California, United States",,2026-11-17,0,https://boards.greenhouse.io/andurilindustries/jobs/5273039007?gh_jid=5273039007,greenhouse,2026-11-17
 0,7,vultr,Privacy Analyst,Remote - United States remote,"$80,000-$90,000",2026-11-17,2,https://jobs.ashbyhq.com/Vultr/deb55c44-15c2-4257-890e-dd43f4ac0001,ashby,2026-11-18
 0,3,hearst,Software Engineer ,"Winston-Salem, NC, United States",,2026-11-17,3,https://job-boards.greenhouse.io/hearst/jobs/4467518009,greenhouse,2026-11-17
+0,2,hearst,"Chief Engineering, Technology, and AI Officer","Des Moines, IA, United States",,2026-11-17,0,https://job-boards.greenhouse.io/hearst/jobs/4509032009,greenhouse,2026-11-17
 0,2,toast,"Software Engineer II, Support AI","Remote, US",,2026-11-17,2,https://careers.toasttab.com/jobs?gh_jid=8386144,greenhouse,2026-11-17
 0,2,andurilindustries,"Supplier Quality Engineer, Maritime Production","Santa Ana, California, United States",,2026-11-17,0,https://boards.greenhouse.io/andurilindustries/jobs/5299104007?gh_jid=5299104007,greenhouse,2026-11-18
-0,2,hearst,"Chief Engineering, Technology, and AI Officer","Des Moines, IA, United States",,2026-11-17,0,https://job-boards.greenhouse.io/hearst/jobs/4509032009,greenhouse,2026-11-17
 0,0,pointclickcare,US - Technical Solutions Analyst (TAM),Remote - US remote,,2026-11-17,0,https://jobs.lever.co/pointclickcare/e4ed7770-9c1b-4a24-bc1c-63a134b25605,lever,2026-11-24
 0,16,carvana,"Analyst, Product and Strategy","Los Angeles, CA",,2026-11-16,3,https://www.carvana.com/careers/apply?gh_jid=8394417,greenhouse,2026-11-17
 0,15,verkada,Backend Engineer - Connectivity,"San Mateo, CA United States",,2026-11-16,1,https://job-boards.greenhouse.io/verkada/jobs/5296748007,greenhouse,2026-11-16
-0,14,andurilindustries,Mission Software Engineer,"Waltham, Massachusetts, United States",,2026-11-16,3,https://boards.greenhouse.io/andurilindustries/jobs/5296197007?gh_jid=5296197007,greenhouse,2026-11-16
 0,14,kairospower,SCADA Engineer,"Alameda, CA or Albuquerque, NM","$106,322 to $143,847",2026-11-16,2,https://job-boards.greenhouse.io/kairospower/jobs/6236941004,greenhouse,2026-11-16
-0,14,xai,"Software Engineer, Safety","Palo Alto, CA","$140,000 - $225,000",2026-11-16,0,https://job-boards.greenhouse.io/xai/jobs/5297316007,greenhouse,2026-11-17
+0,14,andurilindustries,Mission Software Engineer,"Waltham, Massachusetts, United States",,2026-11-16,3,https://boards.greenhouse.io/andurilindustries/jobs/5296197007?gh_jid=5296197007,greenhouse,2026-11-16
 0,14,pathrobotics,"Robotics Software Engineer, Systems Integration","Columbus, Ohio",,2026-11-16,3,https://boards.greenhouse.io/pathrobotics/jobs/8944480002?gh_jid=8944480002,greenhouse,2026-11-16
 0,13,andurilindustries,Development Test Engineer - Air Dominance & Strike,"Costa Mesa, California, United States",,2026-11-16,2,https://boards.greenhouse.io/andurilindustries/jobs/5213093007?gh_jid=5213093007,greenhouse,2026-11-17
 0,13,twilio,"Software Engineer, (P2)",Remote - US,"$119,600 - $149,500",2026-11-16,3,https://job-boards.greenhouse.io/twilio/jobs/8131089,greenhouse,2026-11-16
 0,12,divergent,Robotics Operator,"Long Beach, California, United States; Torrance, California, United States",,2026-11-16,3,https://job-boards.greenhouse.io/divergent/jobs/5484072008,greenhouse,2026-11-17
-0,12,andurilindustries,2027 Early Career Test & Evaluation Operations Analyst,"Costa Mesa, California, United States",,2026-11-16,0,https://boards.greenhouse.io/andurilindustries/jobs/5296757007?gh_jid=5296757007,greenhouse,2026-11-16
 0,12,esri,"Support Analyst II-GIS, Regulated Industries","Redlands, CA",,2026-11-16,2,https://www.esri.com/careers/5285282007?gh_jid=5285282007,greenhouse,2026-11-16
 0,12,esri,"Support Analyst II-GIS, Regulated Industries","Vienna, Virginia, United States",,2026-11-16,2,https://www.esri.com/careers/5285348007?gh_jid=5285348007,greenhouse,2026-11-16
-0,11,xai,"Software Engineer, Ads Serving","Palo Alto, CA","$140,000 - $225,000",2026-11-16,2,https://job-boards.greenhouse.io/xai/jobs/5297311007,greenhouse,2026-11-17
+0,12,andurilindustries,2027 Early Career Test & Evaluation Operations Analyst,"Costa Mesa, California, United States",,2026-11-16,0,https://boards.greenhouse.io/andurilindustries/jobs/5296757007?gh_jid=5296757007,greenhouse,2026-11-16
 0,11,bounteous,Contact Center Platform Engineer - (Contract),United States remote,,2026-11-16,2,https://jobs.lever.co/bounteous/e042c299-852a-4277-a355-cdb15cd2f190,lever,2026-11-16
-0,9,andurilindustries,Platform Engineer,"Washington, District of Columbia, United States",,2026-11-16,0,https://boards.greenhouse.io/andurilindustries/jobs/5295936007?gh_jid=5295936007,greenhouse,2026-11-16
 0,9,andurilindustries,Platform Engineer,"Costa Mesa, California, United States",,2026-11-16,0,https://boards.greenhouse.io/andurilindustries/jobs/5295246007?gh_jid=5295246007,greenhouse,2026-11-16
+0,9,andurilindustries,Platform Engineer,"Washington, District of Columbia, United States",,2026-11-16,0,https://boards.greenhouse.io/andurilindustries/jobs/5295936007?gh_jid=5295936007,greenhouse,2026-11-16
 0,9,andurilindustries,Reliability Test Specialist,"Santa Ana, California, United States",,2026-11-16,2,https://boards.greenhouse.io/andurilindustries/jobs/5291554007?gh_jid=5291554007,greenhouse,2026-11-16
 0,8,lucidmotors,Chassis Structures Engineer,"Southfield, MI",,2026-11-16,2,https://lucidmotors.com/careers/search/5286304007?gh_jid=5286304007,greenhouse,2026-11-17
-0,7,rocketlab,Quality Inspector I,"Long Beach, CA",,2026-11-16,0,https://job-boards.greenhouse.io/rocketlab/jobs/8205774003,greenhouse,2026-11-17
 0,7,esri,"Support Analyst ll-Infrastructure, Regulated Industries ","Vienna, Virginia, United States",,2026-11-16,2,https://www.esri.com/careers/5285367007?gh_jid=5285367007,greenhouse,2026-11-16
+0,7,rocketlab,Quality Inspector I,"Long Beach, CA",,2026-11-16,0,https://job-boards.greenhouse.io/rocketlab/jobs/8205774003,greenhouse,2026-11-17
 0,6,hellofresh,[US-DC] Operational Excellence Engineer,"Phoenix, AZ, United States",,2026-11-16,2,https://careers.hellofresh.com/global/en/job/8374683?gh_jid=8374683,greenhouse,2026-11-16
 0,6,axios,"Operations Associate, Axios Live",Washington DC,,2026-11-16,3,https://job-boards.greenhouse.io/axios/jobs/8394451,greenhouse,2026-11-17
 0,6,paradox,AI Native Creative Strategist - EdTech (French fluent 🇫🇷),Remote Dubai remote,,2026-11-16,0,https://jobs.ashbyhq.com/paradox/e878cabd-e493-432e-ab1f-ad2f4f813e16,ashby,2026-11-16
 0,5,riotgames,Gameplay Capture Artist II,"Los Angeles, USA",,2026-11-16,1,https://www.riotgames.com/en/work-with-us/job/8368323?gh_jid=8368323,greenhouse,2026-11-17
 0,5,jamf,Financial Analyst,US Remote,,2026-11-16,2,https://www.jamf.com/about/careers/jobs/?gh_jid=6248431004&gh_jid=6248431004,greenhouse,2026-11-17
 0,2,andurilindustries,"Quality Inspector, 1st Shift","Atlanta, Georgia, United States",,2026-11-16,3,https://boards.greenhouse.io/andurilindustries/jobs/5202981007?gh_jid=5202981007,greenhouse,2026-11-16
-0,0,pivotbio,Quality Warehouse Lab Technician,"Hazelwood, Missouri, United States",,2026-11-16,0,https://www.pivotbio.com/job-description?gh_jid=8945994002,greenhouse,2026-11-17
 0,0,vast,CNC Programmer,"Hawthorne, California, United States",,2026-11-16,1,https://boards.greenhouse.io/vast/jobs/4730097006?gh_jid=4730097006,greenhouse,2026-11-17
+0,0,pivotbio,Quality Warehouse Lab Technician,"Hazelwood, Missouri, United States",,2026-11-16,0,https://www.pivotbio.com/job-description?gh_jid=8945994002,greenhouse,2026-11-17
 0,0,pointclickcare,(US) Deal Desk Analyst,"Remote, USA hybrid",,2026-11-16,3,https://jobs.lever.co/pointclickcare/29937081-c433-4573-bc55-47dce4debe58,lever,2026-11-16
-0,7,xai,"Software Engineer, Super Intelligence","Palo Alto, CA; Seattle, WA","$140,000 - $225,000",2026-11-15,2,https://job-boards.greenhouse.io/xai/jobs/5295932007,greenhouse,2026-11-16
 0,13,baseten,Software Engineer - Cloud Platform,San Francisco remote,$165K – $330K • Offers Equity,2026-11-14,0,https://jobs.ashbyhq.com/baseten/bbf1b1a9-c90e-438d-8e5c-2bac67cc8df0,ashby,2026-11-14
 0,4,samsara,"Sr Software Engineer I/II, Operational AI",Remote - US,,2026-11-14,0,https://www.samsara.com/company/careers/roles/8223641?gh_jid=8223641,greenhouse,2026-11-14
 0,16,alloy,Technical Partner Operations Analyst,New York City,"$105,000 to $125,000",2026-11-13,3,https://www.alloy.com/about/jobs/detail?gh_jid=8939980002&gh_jid=8939980002,greenhouse,2026-11-13
-0,13,xai,"Software Engineer, Consumer Subscriptions","Palo Alto, CA","$140,000 - $225,000",2026-11-13,2,https://job-boards.greenhouse.io/xai/jobs/5290321007,greenhouse,2026-11-13
+0,12,airbnb,"Software Engineer, Profile & Community, Web","Remote, USA",,2026-11-13,3,https://careers.airbnb.com/positions/8386065?gh_jid=8386065,greenhouse,2026-11-13
 0,12,rocketlab,Flight Software Engineer II,"Long Beach, CA",,2026-11-13,2,https://job-boards.greenhouse.io/rocketlab/jobs/8203914003,greenhouse,2026-11-13
-0,11,andurilindustries,2026 Early Career Test & Evaluation Engineer,"Channel Islands, California, United States",,2026-11-13,2,https://boards.greenhouse.io/andurilindustries/jobs/5196267007?gh_jid=5196267007,greenhouse,2026-11-14
 0,11,figure,Loan Analyst,Remote,"$50,600 - $75,800",2026-11-13,2,https://job-boards.greenhouse.io/figure/jobs/8934103002,greenhouse,2026-11-13
+0,11,andurilindustries,2026 Early Career Test & Evaluation Engineer,"Channel Islands, California, United States",,2026-11-13,2,https://boards.greenhouse.io/andurilindustries/jobs/5196267007?gh_jid=5196267007,greenhouse,2026-11-14
 0,10,tailscale,Developer Relations Engineer,Remote (United States),,2026-11-13,0,https://job-boards.greenhouse.io/tailscale/jobs/4754084005,greenhouse,2026-11-13
-0,9,coreweave,Technical Support Engineer (Bare Metal) ,"Sunnyvale, CA","$98,000 to $130,000",2026-11-13,0,https://coreweave.com/careers/job?4729442006&board=coreweave&gh_jid=4729442006,greenhouse,2026-11-30
 0,9,andurilindustries,"Materials Engineer, Design Allowables & Materials Data","Costa Mesa, California, United States",,2026-11-13,2,https://boards.greenhouse.io/andurilindustries/jobs/5292823007?gh_jid=5292823007,greenhouse,2026-11-13
+0,9,coreweave,Technical Support Engineer (Bare Metal) ,"Sunnyvale, CA","$98,000 to $130,000",2026-11-13,0,https://coreweave.com/careers/job?4729442006&board=coreweave&gh_jid=4729442006,greenhouse,2026-11-30
 0,8,andurilindustries,Warfighter Systems  - Technical Operations Engineer,"Washington, District of Columbia, United States",,2026-11-13,3,https://boards.greenhouse.io/andurilindustries/jobs/5295270007?gh_jid=5295270007,greenhouse,2026-11-14
 0,8,ramp,"Software Engineer, Fullstack, Spend Controls","New York, NY (HQ) remote",$172K – $240K • Offers Equity • Offers Bonus,2026-11-13,0,https://jobs.ashbyhq.com/ramp/6e717b06-6613-42ad-a1ee-f852a305fa37,ashby,2026-11-13
 0,7,figureai,Procedures & Quality Associate - Pilot Support Team,"San Jose, CA",,2026-11-13,0,https://job-boards.greenhouse.io/figureai/jobs/4729424006,greenhouse,2026-11-13
 0,7,opengov,Implementation Consultant,US | Illinois | Chicago,$96K – $110K,2026-11-13,2,https://jobs.ashbyhq.com/opengov/bae701be-f5d6-4f14-bc73-38eff1616e80,ashby,2026-11-13
 0,6,hearst,"AI Development Editor, Newsroom","Norwalk, CT, United States",,2026-11-13,0,https://job-boards.greenhouse.io/hearst/jobs/4475951009,greenhouse,2026-11-13
+0,5,figureai,Data Collection Quality Support - Pilot Support Team,"San Jose, CA",,2026-11-13,0,https://job-boards.greenhouse.io/figureai/jobs/4729425006,greenhouse,2026-11-13
 0,5,axon,Commercial Operations Analyst - Quoting,"Sterling, Virginia, United States",,2026-11-13,3,https://job-boards.greenhouse.io/axon/jobs/8203587003,greenhouse,2026-11-13
 0,5,axon,Commercial Operations Analyst - Quoting,"Boston, Massachusetts, United States",,2026-11-13,3,https://job-boards.greenhouse.io/axon/jobs/8203581003,greenhouse,2026-11-13
 0,5,axon,Commercial Operations Analyst - Quoting,New York-Office(27th St),,2026-11-13,3,https://job-boards.greenhouse.io/axon/jobs/8203588003,greenhouse,2026-11-13
 0,5,axon,Commercial Operations Analyst - Quoting,"Seattle, Washington, United States",,2026-11-13,3,https://job-boards.greenhouse.io/axon/jobs/8203575003,greenhouse,2026-11-13
 0,5,axon,Commercial Operations Analyst - Quoting,"Scottsdale, Arizona, United States",,2026-11-13,3,https://job-boards.greenhouse.io/axon/jobs/8200366003,greenhouse,2026-11-13
 0,5,axon,Commercial Operations Analyst - Quoting,"San Francisco, California, United States",,2026-11-13,3,https://job-boards.greenhouse.io/axon/jobs/8203578003,greenhouse,2026-11-13
-0,5,figureai,Data Collection Quality Support - Pilot Support Team,"San Jose, CA",,2026-11-13,0,https://job-boards.greenhouse.io/figureai/jobs/4729425006,greenhouse,2026-11-13
 0,3,carvana,Winter Security Associate ,"Manville, NJ",,2026-11-13,2,https://www.carvana.com/careers/apply?gh_jid=8386453,greenhouse,2026-11-13
 0,2,andurilindustries,Metrology Engineer,"Atlanta, Georgia, United States",,2026-11-13,0,https://boards.greenhouse.io/andurilindustries/jobs/5093756007?gh_jid=5093756007,greenhouse,2026-11-13
 0,0,vast,Compensation Analyst I,"Long Beach, California, United States",,2026-11-13,1,https://boards.greenhouse.io/vast/jobs/4729327006?gh_jid=4729327006,greenhouse,2026-11-13
@@ -319,38 +311,37 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,21,godaddy,Software Development Engineer ,United States,,2026-11-12,3,https://careers.godaddy/jobs?gh_jid=8020267003,greenhouse,2026-11-12
 0,19,rain,Data Engineer,"San Juan, Puerto Rico remote","$128,393 – $167,498 • Offers Equity • Offers Bonus",2026-11-12,3,https://jobs.ashbyhq.com/rain/ded07333-555a-4b7b-a785-89e4761b6ab6,ashby,2026-11-12
 0,18,justworks,Associate GTM Engineer,"New York, New York",,2026-11-12,3,https://boards.greenhouse.io/justworks/jobs/8383270?gh_jid=8383270,greenhouse,2026-11-12
-0,17,rocketlab,Ground Software Engineer II,"Littleton, CO",,2026-11-12,2,https://job-boards.greenhouse.io/rocketlab/jobs/7984938003,greenhouse,2026-11-12
-0,17,klaviyo,Software Engineer II - Flows Experience,"Boston, MA",,2026-11-12,0,https://www.klaviyo.com/careers/jobs/8199437003?gh_jid=8199437003,greenhouse,2026-11-12
 0,17,chaosindustries,"Modeling & Simulation Engineer, Missiles","El Segundo, California, United States","$140,000 - $190,000",2026-11-12,0,https://job-boards.greenhouse.io/chaosindustries/jobs/5293416007,greenhouse,2026-11-12
+0,17,klaviyo,Software Engineer II - Flows Experience,"Boston, MA",,2026-11-12,0,https://www.klaviyo.com/careers/jobs/8199437003?gh_jid=8199437003,greenhouse,2026-11-12
+0,17,rocketlab,Ground Software Engineer II,"Littleton, CO",,2026-11-12,2,https://job-boards.greenhouse.io/rocketlab/jobs/7984938003,greenhouse,2026-11-12
 0,16,pathrobotics,Deployment Engineer ,"Columbus, Ohio",,2026-11-12,0,https://boards.greenhouse.io/pathrobotics/jobs/8939588002?gh_jid=8939588002,greenhouse,2026-11-12
 0,15,fanduel,Analytics Engineer,New York City,"$98,000 - $122,000",2026-11-12,2,https://www.fanduel.careers/open-positions?gh_jid=8357302,greenhouse,2026-11-12
-0,15,commure,"Software Engineer, Claims & AI Billing","Mountain View, CA remote",$130K – $190K • Offers Equity,2026-11-12,2,https://jobs.ashbyhq.com/Commure/3380135f-ab20-44a4-b73f-8378ed40e1be,ashby,2026-11-12
 0,15,patreon,"Software Engineer, Backend (Product Engineering)",San Francisco remote,$189K – $255.5K • Offers Equity,2026-11-12,3,https://jobs.ashbyhq.com/patreon/9ab71088-7bd6-4742-9232-4c0345db6081,ashby,2026-11-12
+0,15,commure,"Software Engineer, Claims & AI Billing","Mountain View, CA remote",$130K – $190K • Offers Equity,2026-11-12,2,https://jobs.ashbyhq.com/Commure/3380135f-ab20-44a4-b73f-8378ed40e1be,ashby,2026-11-12
 0,14,flexe,Software Development Engineer II - Pre-Reservation Team ,"Seattle, Hybrid","$147,250 to $206,800",2026-11-12,3,https://job-boards.greenhouse.io/flexe/jobs/4729304006,greenhouse,2026-11-12
-0,12,fanduel,Analytics Engineer,New York City,"$116,000 - $145,000",2026-11-12,2,https://www.fanduel.careers/open-positions?gh_jid=8368191,greenhouse,2026-11-12
 0,12,affirm,"Software Engineer I, Backend (Continuous Delivery)",Remote US,"$130,000 - $180,000",2026-11-12,0,https://job-boards.greenhouse.io/affirm/jobs/8181183003,greenhouse,2026-11-13
+0,12,fanduel,Analytics Engineer,New York City,"$116,000 - $145,000",2026-11-12,2,https://www.fanduel.careers/open-positions?gh_jid=8368191,greenhouse,2026-11-12
 0,11,opengov,Forward Deployer Engineer (Revenue) ,US | Illinois | Chicago,$150K – $165K,2026-11-12,0,https://jobs.ashbyhq.com/opengov/98a765e3-c860-482f-8d63-9129eb593cc0,ashby,2026-11-12
 0,11,opengov,"AI Solutions Engineer, GTM  ",US | Illinois | Chicago,$150K – $165K,2026-11-12,0,https://jobs.ashbyhq.com/opengov/5648a8f3-a6f6-41fa-8334-51507d10fdbc,ashby,2026-11-12
 0,10,kayak,"Software Engineer, Ads (Backend)",Cambridge Office remote,,2026-11-12,0,https://jobs.ashbyhq.com/kayak/85165d45-de15-444d-8a5e-b7fdb8f3cf1e,ashby,2026-11-12
 0,9,smartsheet,Compensation Analyst II,"Bellevue, WA, USA",,2026-11-12,2,https://job-boards.greenhouse.io/smartsheet/jobs/8384290,greenhouse,2026-11-12
 0,6,chaosindustries,MSOC Product Support Engineer (US),"El Segundo, California, United States","$118,000 - $181,000",2026-11-12,0,https://job-boards.greenhouse.io/chaosindustries/jobs/5286914007,greenhouse,2026-11-12
-0,5,lucidmotors,"Vehicle Test Engineer II, Vehicle Efficiency Engineering","Newark, CA",,2026-11-12,2,https://lucidmotors.com/careers/search/5277807007?gh_jid=5277807007,greenhouse,2026-11-13
 0,5,figureai,Thermal Analysis Engineer,"San Jose, CA","$150,000 to $220,000",2026-11-12,2,https://job-boards.greenhouse.io/figureai/jobs/4729233006,greenhouse,2026-11-12
+0,5,lucidmotors,"Vehicle Test Engineer II, Vehicle Efficiency Engineering","Newark, CA",,2026-11-12,2,https://lucidmotors.com/careers/search/5277807007?gh_jid=5277807007,greenhouse,2026-11-13
 0,3,dropbox,Application Security Engineer,Remote - US: Select locations,,2026-11-12,0,https://jobs.dropbox.com/listing/8328511?gh_jid=8328511,greenhouse,2026-11-12
 0,2,axon,Electronic Sourcing Engineer II (Onsite),"Scottsdale, Arizona, United States",,2026-11-12,3,https://job-boards.greenhouse.io/axon/jobs/8202838003,greenhouse,2026-11-12
-0,2,xai,Government Cloud Security Engineer,"Austin, TX; New York, NY; Palo Alto, CA; Washington, DC","$100,000 - $198,000",2026-11-12,3,https://job-boards.greenhouse.io/xai/jobs/5294116007,greenhouse,2026-11-13
 0,2,mthreerecruitingportal,Java Developer,"Boston, MA",,2026-11-12,0,https://job-boards.greenhouse.io/mthreerecruitingportal/jobs/4729268006,greenhouse,2026-11-12
 0,0,esri,Data Steward,"Redlands, CA",,2026-11-12,3,https://www.esri.com/careers/5287986007?gh_jid=5287986007,greenhouse,2026-11-12
-0,0,lyrahealth,"Testing Psychologist - Contract (1099) - Chicago, IL","Chicago, IL hybrid",,2026-11-12,3,https://jobs.lever.co/lyrahealth/0934fa37-e878-4509-b66d-0b8d07d202df,lever,2026-11-12
 0,0,pointclickcare,US-Solutions Analyst (Financial),"Remote, USA remote",,2026-11-12,0,https://jobs.lever.co/pointclickcare/ff531031-8596-4ade-a81d-193053e07230,lever,2026-11-12
+0,0,lyrahealth,"Testing Psychologist - Contract (1099) - Chicago, IL","Chicago, IL hybrid",,2026-11-12,3,https://jobs.lever.co/lyrahealth/0934fa37-e878-4509-b66d-0b8d07d202df,lever,2026-11-12
 0,22,rocketlab,Ground Software Engineer II ,"Long Beach, CA",,2026-11-11,2,https://job-boards.greenhouse.io/rocketlab/jobs/7992127003,greenhouse,2026-11-11
 0,20,twitch,"Software Engineer I, Commerce","San Francisco, CA",,2026-11-11,0,https://job-boards.greenhouse.io/twitch/jobs/8934067002,greenhouse,2026-11-11
 0,16,mongodb,Software Engineer 3,New York City,,2026-11-11,3,https://www.mongodb.com/careers/job/?gh_jid=8366703,greenhouse,2026-11-12
 0,14,mongodb,Software Engineer 3,New York City,,2026-11-11,0,https://www.mongodb.com/careers/job/?gh_jid=8348102,greenhouse,2026-11-12
 0,14,supabase,Developer Relations Engineer,"Remote, Global remote",,2026-11-11,0,https://jobs.ashbyhq.com/supabase/26f7817d-ca92-4094-a2b5-f22e07a218c4,ashby,2026-11-11
 0,12,rocketlab,Test and Launch Operations Engineer I - Avionics,"Wallops Island, VA",,2026-11-11,1,https://job-boards.greenhouse.io/rocketlab/jobs/8010571003,greenhouse,2026-11-11
-0,11,intercom,Application Security Engineer,"Chicago, Illinois","$190,000 - $210,000",2026-11-11,0,https://job-boards.greenhouse.io/intercom/jobs/8371261,greenhouse,2026-11-11
 0,11,rubrik,Software Engineer - Virtual Platform ,"Palo Alto, CA",,2026-11-11,1,https://www.rubrik.com/company/careers/departments/job.8351288?gh_jid=8351288,greenhouse,2026-11-11
+0,11,intercom,Application Security Engineer,"Chicago, Illinois","$190,000 - $210,000",2026-11-11,0,https://job-boards.greenhouse.io/intercom/jobs/8371261,greenhouse,2026-11-11
 0,10,mongodb,Software Engineer 3,New York City,,2026-11-11,3,https://www.mongodb.com/careers/job/?gh_jid=8367902,greenhouse,2026-11-12
 0,10,mongodb,Software Engineer 3,New York City,,2026-11-11,3,https://www.mongodb.com/careers/job/?gh_jid=8351199,greenhouse,2026-11-12
 0,8,tripactions,WFM Real Time Traffic Analyst,"Bengaluru, IN",,2026-11-11,2,https://navan.com/careers/openings?gh_jid=8030513,greenhouse,2026-11-11
@@ -359,17 +350,17 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,4,hostinger,Cyber Security Analyst ,Vilnius remote,,2026-11-11,0,https://jobs.ashbyhq.com/hostinger/c08fd2f5-2987-4311-8d40-46b013d2b689,ashby,2026-11-12
 0,2,mapbox,"RAVE I, Map Quality & Insights",Mapbox Minsk remote,,2026-11-11,0,https://jobs.ashbyhq.com/Mapbox/e49bbda4-489b-46a4-95b1-f90b78631690,ashby,2026-11-11
 0,21,roblox,"Software Engineer, ROS Open Platform & AI Enablement","San Mateo, CA, United States",,2026-11-10,3,https://careers.roblox.com/jobs/8356764?gh_jid=8356764,greenhouse,2026-11-11
-0,15,celonis,Software Engineer,"Cambridge, US, Massachusetts",,2026-11-10,3,https://job-boards.greenhouse.io/celonis/jobs/8190822003?gh_jid=8190822003,greenhouse,2026-11-11
 0,15,oddball,Front End Engineer,Remote,"$100,000 – $130,000",2026-11-10,0,https://job-boards.greenhouse.io/oddball/jobs/8200470003,greenhouse,2026-11-11
+0,15,celonis,Software Engineer,"Cambridge, US, Massachusetts",,2026-11-10,3,https://job-boards.greenhouse.io/celonis/jobs/8190822003?gh_jid=8190822003,greenhouse,2026-11-11
 0,13,carvana,Fulfillment Planning Analyst,"Tempe, AZ",,2026-11-10,2,https://www.carvana.com/careers/apply?gh_jid=8372843,greenhouse,2026-11-11
 0,13,adaptive,Technical Support Specialist,Remote remote,$70K – $90K • Offers Equity,2026-11-10,2,https://jobs.ashbyhq.com/Adaptive/700d7e7e-2f19-4572-8eb5-c6c7ab0c6558,ashby,2026-11-11
-0,10,divergent,Propulsion Test Engineer,"Torrance, California, United States","$122,430 - $168,340",2026-11-10,0,https://job-boards.greenhouse.io/divergent/jobs/5477791008,greenhouse,2026-11-11
 0,10,lucidmotors,"Engineer II, Battery Cell Performance","Newark, CA",,2026-11-10,2,https://lucidmotors.com/careers/search/5277813007?gh_jid=5277813007,greenhouse,2026-11-11
+0,10,divergent,Propulsion Test Engineer,"Torrance, California, United States","$122,430 - $168,340",2026-11-10,0,https://job-boards.greenhouse.io/divergent/jobs/5477791008,greenhouse,2026-11-11
 0,8,replit,SOC Engineer,"Foster City, CA remote",$250K – $374K,2026-11-10,0,https://jobs.ashbyhq.com/replit/563751ea-cb0b-412e-ae07-c5638b87f81a,ashby,2026-11-11
 0,6,empowerpharmacy,Quality Investigator,"Houston, TX",,2026-11-10,3,https://careers.empowerpharmacy.com/jobs/?gh_jid=4476111009,greenhouse,2026-11-11
 0,6,carvana,Quality Assurance Coordinator - ADESA Golden Gate,"Tracy, CA",,2026-11-10,0,https://www.carvana.com/careers/apply?gh_jid=8371590,greenhouse,2026-11-11
-0,5,astranis,Regulatory Policy Analyst,"Washington, District of Columbia, United States",,2026-11-10,2,https://job-boards.greenhouse.io/astranis/jobs/4728716006,greenhouse,2026-11-11
 0,5,vast,Information Security Analyst,"Long Beach, California, United States",,2026-11-10,1,https://boards.greenhouse.io/vast/jobs/4728775006?gh_jid=4728775006,greenhouse,2026-11-11
+0,5,astranis,Regulatory Policy Analyst,"Washington, District of Columbia, United States",,2026-11-10,2,https://job-boards.greenhouse.io/astranis/jobs/4728716006,greenhouse,2026-11-11
 0,4,esri,GIS Solution Engineer - Defense,"Vienna, Virginia, United States",,2026-11-10,1,https://www.esri.com/careers/5239173007?gh_jid=5239173007,greenhouse,2026-11-11
 0,4,esri,GIS Solution Engineer - Defense,"Denver, CO - Louisville",,2026-11-10,1,https://www.esri.com/careers/5291368007?gh_jid=5291368007,greenhouse,2026-11-11
 0,2,launchdarkly,"Security Analyst - Governance, Risk, and Compliance",Remote - US,"$152,900 - $210,210",2026-11-10,0,https://job-boards.greenhouse.io/launchdarkly/jobs/8039312003,greenhouse,2026-11-11
@@ -385,21 +376,19 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,10,loftorbital,Backend Software Engineer - Mission Planning Strategy,"San Francisco, CA onsite",,2026-11-09,2,https://jobs.lever.co/loftorbital/63013f70-6e68-4e73-9ae4-bae1dcccdf14,lever,2026-11-11
 0,8,divergent,Quality Engineer,"Torrance, California, United States","$96,350 - $132,480",2026-11-09,0,https://job-boards.greenhouse.io/divergent/jobs/5477180008,greenhouse,2026-11-11
 0,7,axon,Android Engineer I,"Ho Chi Minh City, Ho Chi Minh City, Vietnam",,2026-11-09,3,https://job-boards.greenhouse.io/axon/jobs/7997833003,greenhouse,2026-11-11
-0,7,coreweave,"Data Center Technician - Sandusky, OH","Sandusky, OH",,2026-11-09,0,https://coreweave.com/careers/job?4723558006&board=coreweave&gh_jid=4723558006,greenhouse,2026-11-11
-0,7,coreweave,"Data Center Technician - Sandusky, OH","Sandusky, OH",,2026-11-09,0,https://coreweave.com/careers/job?4723560006&board=coreweave&gh_jid=4723560006,greenhouse,2026-11-11
 0,7,block,"Compensation Operations Partner, AI & Automation","Bay Area, CA, United States of America",,2026-11-09,0,http://block.xyz/careers/jobs/5476641008?gh_jid=5476641008,greenhouse,2026-11-11
+0,7,coreweave,"Data Center Technician - Sandusky, OH","Sandusky, OH",,2026-11-09,0,https://coreweave.com/careers/job?4723560006&board=coreweave&gh_jid=4723560006,greenhouse,2026-11-11
+0,7,coreweave,"Data Center Technician - Sandusky, OH","Sandusky, OH",,2026-11-09,0,https://coreweave.com/careers/job?4723558006&board=coreweave&gh_jid=4723558006,greenhouse,2026-11-11
 0,6,ramp,"Software Engineer, Backend, Comms Platform",Remote (US) remote,$172K – $280K • Offers Equity • Offers Bonus,2026-11-09,0,https://jobs.ashbyhq.com/ramp/939892e5-5273-4bfc-8c41-a6c51cabb228,ashby,2026-11-11
 0,5,figureai,PCBA Reliability Engineer - All Levels,"San Jose, CA","$120,000 to $250,000",2026-11-09,2,https://job-boards.greenhouse.io/figureai/jobs/4728462006,greenhouse,2026-11-11
 0,5,rocketlab,Tool Design Engineer II ,"Long Beach, CA",,2026-11-09,2,https://job-boards.greenhouse.io/rocketlab/jobs/8198318003,greenhouse,2026-11-11
-0,2,xai,"Automation & Controls Engineer, Data Center Facilities","Southaven, MS; Memphis, TN",,2026-11-09,1,https://job-boards.greenhouse.io/xai/jobs/5289470007,greenhouse,2026-11-11
 0,2,vast,RF Systems Engineer,"Long Beach, California, United States",,2026-11-09,0,https://boards.greenhouse.io/vast/jobs/4728405006?gh_jid=4728405006,greenhouse,2026-11-11
 0,17,tenstorrent,"Engineer, CPU Performance Verification","Austin, Texas, United States; Santa Clara, California, United States",,2026-11-08,0,https://job-boards.greenhouse.io/tenstorrent/jobs/5284404007,greenhouse,2026-11-11
 0,7,esri,"Premium Support Analyst II, Infrastructure","Charlotte, NC - Arboretum",,2026-11-08,2,https://www.esri.com/careers/5190420007?gh_jid=5190420007,greenhouse,2026-11-11
 0,29,tanium,"Software Engineer II, AI Security","Durham, NC (Hybrid)","$154,000 to $236,000",2026-11-06,3,https://job-boards.greenhouse.io/tanium/jobs/8359784,greenhouse,2026-11-11
 0,14,tanium,Applied AI Engineer II,"Addison, TX (Hybrid); Durham, NC (Hybrid)","$154,000 to $236,000",2026-11-06,3,https://job-boards.greenhouse.io/tanium/jobs/8335147,greenhouse,2026-11-11
-0,13,abnormalsecurity,"Software Engineer II, Attack Detection",Remote - USA,,2026-11-06,2,https://abnormal.ai/careers/jobs/8197230003?gh_jid=8197230003,greenhouse,2026-11-11
 0,13,qualtrics,Technical SEO Specialist,"Reston, Virginia, United States",,2026-11-06,0,https://www.qualtrics.com/careers/us/en/job/8351110?gh_jid=8351110,greenhouse,2026-11-11
-0,12,xai,IAM Engineer,"Austin, TX; Palo Alto, CA; Washington, DC","$100,000 - $198,000",2026-11-06,3,https://job-boards.greenhouse.io/xai/jobs/5288061007,greenhouse,2026-11-11
+0,13,abnormalsecurity,"Software Engineer II, Attack Detection",Remote - USA,,2026-11-06,2,https://abnormal.ai/careers/jobs/8197230003?gh_jid=8197230003,greenhouse,2026-11-11
 0,10,rocketlab,Ground Systems Engineer II - Structures & Mechanisms ,"Wallops Island, VA",,2026-11-06,2,https://job-boards.greenhouse.io/rocketlab/jobs/8197699003,greenhouse,2026-11-11
 0,8,oddball,DevSecOps Engineer,Remote,"$110,000 – $150,000",2026-11-06,0,https://job-boards.greenhouse.io/oddball/jobs/8197757003,greenhouse,2026-11-11
 0,6,posthog, Technical Support Engineer,Remote remote,,2026-11-06,0,https://jobs.ashbyhq.com/PostHog/db808740-242e-4a40-ad43-d41f26c049d7,ashby,2026-11-11
@@ -416,14 +405,12 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,12,jamf,Payroll Tax Analyst,US Remote,,2026-11-05,2,https://www.jamf.com/about/careers/jobs/?gh_jid=6251071004&gh_jid=6251071004,greenhouse,2026-11-11
 0,12,rocketlab,Business Development Engineer I,"Littleton, CO",,2026-11-05,0,https://job-boards.greenhouse.io/rocketlab/jobs/8196889003,greenhouse,2026-11-11
 0,12,rocketlab,Business Development Engineer I,"Long Beach, CA",,2026-11-05,0,https://job-boards.greenhouse.io/rocketlab/jobs/8196886003,greenhouse,2026-11-11
-0,12,rocketlab,Business Development Engineer II,"Long Beach, CA",,2026-11-05,0,https://job-boards.greenhouse.io/rocketlab/jobs/8046979003,greenhouse,2026-11-11
 0,12,rocketlab,Business Development Engineer II,"Littleton, CO",,2026-11-05,0,https://job-boards.greenhouse.io/rocketlab/jobs/8196882003,greenhouse,2026-11-11
-0,11,xai,Analytics Engineer (X),"Palo Alto, CA","$140,000 - $225,000",2026-11-05,2,https://job-boards.greenhouse.io/xai/jobs/5286889007,greenhouse,2026-11-11
+0,12,rocketlab,Business Development Engineer II,"Long Beach, CA",,2026-11-05,0,https://job-boards.greenhouse.io/rocketlab/jobs/8046979003,greenhouse,2026-11-11
 0,11,smartsheet,Technical Support Specialist II (Remote Eligible - Costa Rica),"San Jose, CR",,2026-11-05,1,https://job-boards.greenhouse.io/smartsheet/jobs/8349496,greenhouse,2026-11-11
 0,9,astranis,Satellite Network Operations Engineer,San Francisco,,2026-11-05,2,https://job-boards.greenhouse.io/astranis/jobs/4672217006,greenhouse,2026-11-11
 0,9,protolabs,Contract Analyst,"Maple Plain, MN hybrid",,2026-11-05,3,https://jobs.lever.co/protolabs/484b10a2-5118-4569-8d7e-cc82a4e049ec,lever,2026-11-11
 0,9,benchling,"Research Engineer, Model Evaluation and Improvement","San Francisco, CA","$136,435 – $166,754 • Offers Equity",2026-11-05,2,https://jobs.ashbyhq.com/benchling/6f74767c-0e7a-446b-84bf-5c04c270cb13,ashby,2026-11-11
-0,8,xai,Data Center Operations Technician - Memphis,"Southaven, MS; Memphis, TN",,2026-11-05,2,https://job-boards.greenhouse.io/xai/jobs/5286282007,greenhouse,2026-11-11
 0,8,adyen,AI Tech Risk Officer,New York,"$145,000- $260,000",2026-11-05,2,https://job-boards.greenhouse.io/adyen/jobs/8352483,greenhouse,2026-11-11
 0,8,fly,AI-Native Detection and Triage Engineer,Remote remote,,2026-11-05,0,https://jobs.lever.co/fly/7a425cd7-471d-4373-a96b-80ca84ce83fc,lever,2026-11-11
 0,7,coreweave,"Data Center Technician - Miami, FL","Miami, FL","$65,000 to $85,000",2026-11-05,0,https://coreweave.com/careers/job?4727033006&board=coreweave&gh_jid=4727033006,greenhouse,2026-11-11
@@ -437,19 +424,19 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,0,vast,Components Engineer,"Long Beach, California, United States",,2026-11-05,2,https://boards.greenhouse.io/vast/jobs/4727482006?gh_jid=4727482006,greenhouse,2026-11-11
 0,0,vast,Mechanisms Engineer,"Long Beach, California, United States",,2026-11-05,2,https://boards.greenhouse.io/vast/jobs/4727476006?gh_jid=4727476006,greenhouse,2026-11-11
 0,0,gitlab,Customer Success Engineer,"Remote, United States",,2026-11-05,0,https://job-boards.greenhouse.io/gitlab/jobs/8931347002,greenhouse,2026-11-11
+0,16,lightmatter,Embedded Software Engineer,"Boston, MA",,2026-11-04,3,https://boards.greenhouse.io/lightmatter/jobs/5467063008?gh_jid=5467063008,greenhouse,2026-11-13
 0,16,twitch,Software Dev Engineer I - Security Platform,"San Francisco, CA",,2026-11-04,0,https://job-boards.greenhouse.io/twitch/jobs/8929545002,greenhouse,2026-11-11
 0,16,twitch,Software Dev Engineer I - Security Platform,"Irvine, CA",,2026-11-04,0,https://job-boards.greenhouse.io/twitch/jobs/8931345002,greenhouse,2026-11-11
 0,16,twitch,Software Dev Engineer I - Security Platform,"Seattle, WA",,2026-11-04,0,https://job-boards.greenhouse.io/twitch/jobs/8931343002,greenhouse,2026-11-11
-0,16,lightmatter,Embedded Software Engineer,"Boston, MA",,2026-11-04,3,https://boards.greenhouse.io/lightmatter/jobs/5467063008?gh_jid=5467063008,greenhouse,2026-11-13
 0,13,cerebras,AI Engineer,"Sunnyvale, CA remote",,2026-11-04,0,https://jobs.ashbyhq.com/cerebras/c6f607ce-306c-4deb-8825-4175201a7cd4,ashby,2026-11-11
-0,11,axon,Site Reliability Engineer II,"Boston, Massachusetts, United States",,2026-11-04,3,https://job-boards.greenhouse.io/axon/jobs/8195568003,greenhouse,2026-11-11
 0,11,axon,Site Reliability Engineer II,"Seattle, Washington, United States",,2026-11-04,3,https://job-boards.greenhouse.io/axon/jobs/8034173003,greenhouse,2026-11-11
+0,11,axon,Site Reliability Engineer II,"Boston, Massachusetts, United States",,2026-11-04,3,https://job-boards.greenhouse.io/axon/jobs/8195568003,greenhouse,2026-11-11
 0,10,lucidmotors,"Engineer, Drive Unit Test & Validation","Newark, CA",,2026-11-04,3,https://lucidmotors.com/careers/search/5277815007?gh_jid=5277815007,greenhouse,2026-11-11
 0,10,loftorbital,Flight Dynamics Software Engineer,"Golden, CO onsite",,2026-11-04,0,https://jobs.lever.co/loftorbital/c6d4fb42-d7e3-46ef-bdaf-299c372b7dd4,lever,2026-11-11
 0,10,loftorbital,Flight Dynamics Software Engineer,"San Francisco, CA onsite",,2026-11-04,0,https://jobs.lever.co/loftorbital/d2ec023c-42c4-4cf3-a891-9230d0811cc0,lever,2026-11-11
 0,9,hearst,Site Reliability Engineer - Tampa (Hybrid),"Tampa, FL, United States",,2026-11-04,0,https://job-boards.greenhouse.io/hearst/jobs/4478841009,greenhouse,2026-11-11
-0,9,hellofresh,"Food, Safety and Quality Forklift Operator","Aurora, Colorado, United States",,2026-11-04,0,https://careers.hellofresh.com/global/en/job/8353821?gh_jid=8353821,greenhouse,2026-11-11
 0,9,tripactions,Site Reliability Engineer II ,"Palo Alto, CA",,2026-11-04,2,https://navan.com/careers/openings?gh_jid=8350952,greenhouse,2026-11-11
+0,9,hellofresh,"Food, Safety and Quality Forklift Operator","Aurora, Colorado, United States",,2026-11-04,0,https://careers.hellofresh.com/global/en/job/8353821?gh_jid=8353821,greenhouse,2026-11-11
 0,9,etched,Site Reliability Engineer - Fleet Command & Control,San Jose,,2026-11-04,2,https://jobs.ashbyhq.com/Etched/15fa07f2-b1e9-43dd-8e9f-47854633c626,ashby,2026-11-11
 0,8,divergent,Materials Test Technician,"Long Beach, California, United States; Torrance, California, United States",,2026-11-04,0,https://job-boards.greenhouse.io/divergent/jobs/5470145008,greenhouse,2026-11-11
 0,7,zoominfo,IAM Systems Administrator II,"Bethesda, Maryland, United States; Waltham, Massachusetts, United States",,2026-11-04,2,https://www.zoominfo.com/careers?gh_jid=8925338002,greenhouse,2026-11-11
@@ -466,14 +453,14 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,14,rocketlab,Test and Launch Engineer II - Vehicle ,"Wallops Island, VA",,2026-11-03,2,https://job-boards.greenhouse.io/rocketlab/jobs/8179300003,greenhouse,2026-11-11
 0,13,elevenlabs,Full-Stack Engineer (Frontend Leaning) - Studio,Remote remote,,2026-11-03,0,https://jobs.ashbyhq.com/ElevenLabs/e6924f60-c8cc-42b3-9d05-2442ec30e12d,ashby,2026-11-11
 0,12,ramp,"Research Engineer, Benchmarks & Evaluation","New York, NY (HQ) remote",$204.4K – $352K • Offers Equity,2026-11-03,0,https://jobs.ashbyhq.com/ramp/d8925f84-562f-470c-a5bd-4f6c20009361,ashby,2026-11-11
+0,11,lucidmotors,"Mobile Service Technician, San Jose","San Jose, CA",,2026-11-03,3,https://lucidmotors.com/careers/search/5283031007?gh_jid=5283031007,greenhouse,2026-11-11
+0,11,jamf,Software Engineer II,"Eau Claire, WI; Minneapolis, MN",,2026-11-03,3,https://www.jamf.com/about/careers/jobs/?gh_jid=6238028004&gh_jid=6238028004,greenhouse,2026-11-11
 0,11,redwoodmaterials,"Software Validation Engineer, Energy Storage","San Francisco, California, United States",,2026-11-03,2,https://boards.greenhouse.io/redwoodmaterials/jobs/6238341004?gh_jid=6238341004,greenhouse,2026-11-11
 0,11,duolingo,"QA Specialist I, Recent Graduate","New York, NY; Pittsburgh, PA",,2026-11-03,0,https://careers.duolingo.com/jobs/8927565002?gh_jid=8927565002,greenhouse,2026-11-11
-0,11,lucidmotors,"Mobile Service Technician, San Jose","San Jose, CA",,2026-11-03,3,https://lucidmotors.com/careers/search/5283031007?gh_jid=5283031007,greenhouse,2026-11-11
 0,11,carvana,Data Entry Specialist ,"Lexington, SC",,2026-11-03,1,https://www.carvana.com/careers/apply?gh_jid=8349765,greenhouse,2026-11-11
-0,11,jamf,Software Engineer II,"Eau Claire, WI; Minneapolis, MN",,2026-11-03,3,https://www.jamf.com/about/careers/jobs/?gh_jid=6238028004&gh_jid=6238028004,greenhouse,2026-11-11
-0,10,roblox,"Software Engineer, Engine Productivity","San Mateo, CA, United States",,2026-11-03,3,https://careers.roblox.com/jobs/8325759?gh_jid=8325759,greenhouse,2026-11-11
-0,10,rocketlab,Ground Systems Engineer II - Fluids,"Wallops Island, VA",,2026-11-03,2,https://job-boards.greenhouse.io/rocketlab/jobs/8179116003,greenhouse,2026-11-11
 0,10,esri,Incident Response Product Security Engineer II,"Remote Eligible, US",,2026-11-03,2,https://www.esri.com/careers/5282912007?gh_jid=5282912007,greenhouse,2026-11-11
+0,10,rocketlab,Ground Systems Engineer II - Fluids,"Wallops Island, VA",,2026-11-03,2,https://job-boards.greenhouse.io/rocketlab/jobs/8179116003,greenhouse,2026-11-11
+0,10,roblox,"Software Engineer, Engine Productivity","San Mateo, CA, United States",,2026-11-03,3,https://careers.roblox.com/jobs/8325759?gh_jid=8325759,greenhouse,2026-11-11
 0,9,headway,Security Engineer (Detection & Response),Remote remote,"$182,750 – $204,000 • Offers Equity",2026-11-03,2,https://jobs.ashbyhq.com/headway/373a16fe-81e1-4cf9-8966-43bc16d921fa,ashby,2026-11-11
 0,6,janestreet,Machine Learning Compiler Engineer,"New York, New York, United States",,2026-11-03,0,https://www.janestreet.com/join-jane-street/apply/8922042002?gh_jid=8922042002,greenhouse,2026-11-11
 0,6,ramp,"Technical Consultant, Commercial",Remote (US) remote,"$124,560 – $190,300 • Offers Equity • Multiple Ranges",2026-11-03,2,https://jobs.ashbyhq.com/ramp/100c09be-f179-406f-893e-8a212f32c642,ashby,2026-11-11
@@ -482,8 +469,8 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,4,goodleap,Capital Markets Strategy & Operations Analyst,"San Francisco, CA onsite",,2026-11-03,2,https://jobs.lever.co/goodleap/a5312d38-6c54-4d79-aeec-8d902f6f802a,lever,2026-11-11
 0,4,goodleap,Capital Markets Strategy & Operations Analyst,"Roseville, CA - HQ onsite",,2026-11-03,2,https://jobs.lever.co/goodleap/c5eeed3f-4314-4018-a866-4cb30cafe10d,lever,2026-11-11
 0,2,empowerpharmacy,Quality Assurance Specialist ,"Houston, TX",,2026-11-03,3,https://careers.empowerpharmacy.com/jobs/?gh_jid=4475986009,greenhouse,2026-11-11
-0,21,2k,Server Engineer - NBA 2K (Onsite),"Irvine, California, United States",,2026-11-02,3,https://job-boards.greenhouse.io/2k/jobs/8111434003,greenhouse,2026-11-11
 0,21,smartsheet,Software Engineer I (Remote Eligible) ,"-REMOTE, USA-",,2026-11-02,1,https://job-boards.greenhouse.io/smartsheet/jobs/8347710,greenhouse,2026-11-11
+0,21,2k,Server Engineer - NBA 2K (Onsite),"Irvine, California, United States",,2026-11-02,3,https://job-boards.greenhouse.io/2k/jobs/8111434003,greenhouse,2026-11-11
 0,19,coreweave,Software and AI Engineer,"Sunnyvale, CA / Bellevue, WA","$153,000 to $204,000",2026-11-02,3,https://coreweave.com/careers/job?4719916006&board=coreweave&gh_jid=4719916006,greenhouse,2026-11-11
 0,19,method,Design Engineer,"New York, NY remote","$150,000-$200,000",2026-11-02,0,https://jobs.ashbyhq.com/method/0edc4e68-2fbd-4e45-8f91-c031a5ca965a,ashby,2026-11-11
 0,16,elevenlabs,Mobile Engineer - ElevenMusic,Remote remote,,2026-11-02,0,https://jobs.ashbyhq.com/ElevenLabs/1b90a2b2-1352-458d-b2b7-3900f6e02df5,ashby,2026-11-11
@@ -491,8 +478,8 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,13,elevenlabs,Full-Stack Engineer - Ads Engine,Remote remote,,2026-11-02,0,https://jobs.ashbyhq.com/ElevenLabs/3abf96ca-2937-4290-9d23-5208aece08b2,ashby,2026-11-11
 0,12,esri,C/C++ Software Development Engineer II - Data Management  ,"Redlands, CA",,2026-11-02,2,https://www.esri.com/careers/5279677007?gh_jid=5279677007,greenhouse,2026-11-11
 0,11,torq,"Customer Success Engineer, West Coast U.S.",United States,,2026-11-02,2,https://job-boards.greenhouse.io/torq/jobs/6240590004,greenhouse,2026-11-11
-0,10,carvana,Security Guard - ADESA Austin,"Austin, TX",,2026-11-02,2,https://www.carvana.com/careers/apply?gh_jid=8346942,greenhouse,2026-11-11
 0,10,verkada,Backend Software Engineer - University Graduate 2027,"San Mateo, CA United States",,2026-11-02,0,https://job-boards.greenhouse.io/verkada/jobs/5280545007,greenhouse,2026-11-11
+0,10,carvana,Security Guard - ADESA Austin,"Austin, TX",,2026-11-02,2,https://www.carvana.com/careers/apply?gh_jid=8346942,greenhouse,2026-11-11
 0,9,reddit,"Software Engineer, Infrastructure Engineering",Remote - United States,,2026-11-02,3,https://job-boards.greenhouse.io/reddit/jobs/8337444,greenhouse,2026-11-11
 0,9,pointclickcare,Int Database Reliability Engineer (DBRE),Remote or Mississauga remote,,2026-11-02,3,https://jobs.lever.co/pointclickcare/44f485fb-6d6f-44ed-a034-bb823a5caf1e,lever,2026-11-11
 0,9,pointclickcare,Int Database Reliability Engineer (DBRE),Remote - US remote,,2026-11-02,3,https://jobs.lever.co/pointclickcare/dc0d44ce-bc2a-4577-bb0b-a38250bfc971,lever,2026-11-11
@@ -504,49 +491,48 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,4,replit,"Support Engineer I (FC, Weekend Shift)","Foster City, CA remote",$110K – $140K • Offers Equity,2026-11-02,0,https://jobs.ashbyhq.com/replit/951e0ebb-a957-45fa-8763-d56ba46750b4,ashby,2026-11-11
 0,4,replit,"Support Engineer I (NYC, Weekend Shift)",NYC (SoHo) remote,$110K – $140K • Offers Equity,2026-11-02,0,https://jobs.ashbyhq.com/replit/4e64e46f-f69d-4454-89b6-bd27302a464d,ashby,2026-11-11
 0,3,carvana,Security Associate - 2nd Shift ,"Chesterfield, VA",,2026-11-02,2,https://www.carvana.com/careers/apply?gh_jid=8347980,greenhouse,2026-11-11
-0,10,pocket,Firmware Engineer ,San Francisco,$160K – $250K • Offers Equity,2026-10-31,0,https://jobs.ashbyhq.com/pocket/dcb3b89f-d6b9-4c2d-aa70-4b8d01bf0848,ashby,2026-11-11
+1,19,spacex,Antenna Engineer (Starship),"Hawthorne, CA",,2026-12-01,1,https://boards.greenhouse.io/spacex/jobs/8966489002?gh_jid=8966489002,greenhouse,2026-12-01
+1,18,spacex,"Software Engineer, X Core Product","Palo Alto, CA","$140,000 - $225,000",2026-12-01,2,https://boards.greenhouse.io/spacex/jobs/8966716002?gh_jid=8966716002,greenhouse,2026-12-01
+1,17,spacex,"Software Engineer, Safety","Palo Alto, CA","$140,000 - $225,000",2026-12-01,0,https://boards.greenhouse.io/spacex/jobs/8966712002?gh_jid=8966712002,greenhouse,2026-12-01
+1,10,spacex,"Software Engineer, Infrastructure","Palo Alto, CA","$140,000 - $225,000",2026-12-01,2,https://boards.greenhouse.io/spacex/jobs/8966709002?gh_jid=8966709002,greenhouse,2026-12-01
+1,8,spacex,"Threat Intelligence Analyst, Threat Disruption","Austin, TX",,2026-12-01,0,https://boards.greenhouse.io/spacex/jobs/8946389002?gh_jid=8946389002,greenhouse,2026-12-01
+1,8,spacex,"Threat Intelligence Analyst, Threat Disruption","Bastrop, TX",,2026-12-01,0,https://boards.greenhouse.io/spacex/jobs/8966700002?gh_jid=8966700002,greenhouse,2026-12-01
+1,5,spacex,"AI Tutor, Design - Temporary","Remote, United States",,2026-12-01,1,https://boards.greenhouse.io/spacex/jobs/8946340002?gh_jid=8946340002,greenhouse,2026-12-01
+1,4,spacex,"AI Tutor, Humanities - Temporary","Remote, United States",,2026-12-01,0,https://boards.greenhouse.io/spacex/jobs/8946343002?gh_jid=8946343002,greenhouse,2026-12-01
+1,0,spacex,"AI Tutor, Applied Math - Temporary","Remote, United States",,2026-12-01,0,https://boards.greenhouse.io/spacex/jobs/8946463002?gh_jid=8946463002,greenhouse,2026-12-01
+1,0,spacex,"AI Tutor, Materials Science - Temporary","Remote, United States",,2026-12-01,0,https://boards.greenhouse.io/spacex/jobs/8946454002?gh_jid=8946454002,greenhouse,2026-12-01
+1,0,spacex,"AI Tutor, Math - Temporary","Remote, United States",,2026-12-01,0,https://boards.greenhouse.io/spacex/jobs/8946457002?gh_jid=8946457002,greenhouse,2026-12-01
+1,0,spacex,"AI Tutor, Physics - Temporary","Remote, United States",,2026-12-01,0,https://boards.greenhouse.io/spacex/jobs/8946460002?gh_jid=8946460002,greenhouse,2026-12-01
 1,22,spacex,"Software Engineer, Ads Product ","Palo Alto, CA","$140,000 - $225,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8946067002?gh_jid=8946067002,greenhouse,2026-11-30
 1,21,spacex,"Model Engineer, RL Training Framework","Palo Alto, CA","$160,000 - $250,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946298002?gh_jid=8946298002,greenhouse,2026-11-30
 1,19,spacex,"Model Engineer, Post-Training & RL","Palo Alto, CA","$160,000 - $250,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946304002?gh_jid=8946304002,greenhouse,2026-11-30
 1,18,spacex,"Application Security Engineer, X Money","Austin, TX",,2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8946183002?gh_jid=8946183002,greenhouse,2026-11-30
+1,17,spacex,"Fluids Engineer, Power Generation - Memphis","Memphis, TN",,2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8962618002?gh_jid=8962618002,greenhouse,2026-12-01
 1,17,spacex,"Model Engineer, Voice","Palo Alto, CA","$160,000 - $250,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946307002?gh_jid=8946307002,greenhouse,2026-11-30
 1,16,spacex,"Model Engineer, RL Inference","Palo Alto, CA","$160,000 - $250,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946296002?gh_jid=8946296002,greenhouse,2026-11-30
 1,16,spacex,"Software Engineer, Observability (Supercompute) ","Memphis, TN",,2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8962672002?gh_jid=8962672002,greenhouse,2026-11-30
 1,16,spacex,"Software Engineer, Platform Security","Palo Alto, CA","$100,000 - $198,000",2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8946195002?gh_jid=8946195002,greenhouse,2026-11-30
-1,16,spacex,Vulnerabilty Analyst ,"Austin, TX",,2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8946216002?gh_jid=8946216002,greenhouse,2026-11-30
 1,16,spacex,Vulnerabilty Analyst ,"Washington, DC",,2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8957048002?gh_jid=8957048002,greenhouse,2026-11-30
 1,16,spacex,Vulnerabilty Analyst ,"New York City, NY",,2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8957042002?gh_jid=8957042002,greenhouse,2026-11-30
 1,16,spacex,Vulnerabilty Analyst ,"Palo Alto, CA",,2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8957046002?gh_jid=8957046002,greenhouse,2026-11-30
-1,15,spacex,Wireless Firmware Engineer (Starlink Mobile),"Redmond, WA",,2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8965841002?gh_jid=8965841002,greenhouse,2026-11-30
+1,16,spacex,Vulnerabilty Analyst ,"Austin, TX",,2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8946216002?gh_jid=8946216002,greenhouse,2026-11-30
 1,15,spacex,Wireless Firmware Engineer (Starlink Mobile),"Palo Alto, CA",,2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8965830002?gh_jid=8965830002,greenhouse,2026-11-30
+1,15,spacex,Wireless Firmware Engineer (Starlink Mobile),"Redmond, WA",,2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8965841002?gh_jid=8965841002,greenhouse,2026-11-30
 1,15,nuro,"Machine Learning Engineer, Sensor Simulation","Mountain View, California (HQ)",,2026-11-30,0,https://nuro.ai/careersitem?gh_jid=8430558,greenhouse,2026-11-30
 1,14,spacex,Analytics Engineer (X),"Palo Alto, CA","$140,000 - $225,000",2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8946059002?gh_jid=8946059002,greenhouse,2026-11-30
 1,14,spacex,"Software Engineer, Data Center - Memphis","Memphis, TN",,2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8962670002?gh_jid=8962670002,greenhouse,2026-11-30
 1,14,spacex,"Software Engineer, Evaluation Infrastructure","Palo Alto, CA","$140,000 - $225,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946075002?gh_jid=8946075002,greenhouse,2026-11-30
-1,14,spacex,"Software Engineer, Training/Inference (C++)","Palo Alto, CA","$160,000 - $250,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8946228002?gh_jid=8946228002,greenhouse,2026-11-30
 1,14,spacex,"Software Engineer, Training/Inference (C++)","Seattle, WA","$160,000 - $250,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8955832002?gh_jid=8955832002,greenhouse,2026-11-30
+1,14,spacex,"Software Engineer, Training/Inference (C++)","Palo Alto, CA","$160,000 - $250,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8946228002?gh_jid=8946228002,greenhouse,2026-11-30
+1,13,spacex,Content Compliance Analyst,"Austin, TX",,2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8966448002?gh_jid=8966448002,greenhouse,2026-12-01
 1,13,spacex,Power Generation Engineer - Memphis,"Memphis, TN",,2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8962660002?gh_jid=8962660002,greenhouse,2026-11-30
-1,12,spacex,Mobile iOS Engineer,"Palo Alto, CA","$140,000 - $225,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946350002?gh_jid=8946350002,greenhouse,2026-11-30
+1,12,spacex,Data Visualization Engineer,"Palo Alto, CA","$100,000 - $198,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8946222002?gh_jid=8946222002,greenhouse,2026-12-01
+1,12,spacex,KYC Analyst,"New York City, NY","$100,000 - $135,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8955960002?gh_jid=8955960002,greenhouse,2026-12-01
+1,12,spacex,KYC Analyst,"Palo Alto, CA","$100,000 - $135,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8946373002?gh_jid=8946373002,greenhouse,2026-12-01
 1,12,spacex,Mobile iOS Engineer,"New York City, NY","$140,000 - $225,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8955932002?gh_jid=8955932002,greenhouse,2026-11-30
+1,12,spacex,Mobile iOS Engineer,"Palo Alto, CA","$140,000 - $225,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946350002?gh_jid=8946350002,greenhouse,2026-11-30
 1,12,spacex,"Security Engineer, Kubernetes","Austin, TX",,2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8946200002?gh_jid=8946200002,greenhouse,2026-11-30
-1,10,spacex,"Application Security Engineer, X Money","New York City, NY","$100,000 - $198,000",2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8957003002?gh_jid=8957003002,greenhouse,2026-11-30
-1,10,spacex,"Application Security Engineer, X Money","Palo Alto, CA","$100,000 - $198,000",2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8957005002?gh_jid=8957005002,greenhouse,2026-11-30
-1,10,spacex,"Application Security Engineer, X Money","Washington, DC","$100,000 - $198,000",2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8957009002?gh_jid=8957009002,greenhouse,2026-11-30
-1,10,spacex,Mobile Android Engineer,"Palo Alto, CA","$140,000 - $225,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8946348002?gh_jid=8946348002,greenhouse,2026-11-30
-1,10,spacex,Mobile Android Engineer,"New York City, NY","$140,000 - $225,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8955937002?gh_jid=8955937002,greenhouse,2026-11-30
-1,10,spacex,"Operations Engineer, Construction & Site Efficiency - Memphis","Memphis, TN",,2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8962649002?gh_jid=8962649002,greenhouse,2026-11-30
-1,10,spacex,"Operations Engineer, Facilities & Physical Infrastructure - Memphis","Memphis, TN",,2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8962651002?gh_jid=8962651002,greenhouse,2026-11-30
-1,10,spacex,"Site Reliability Engineer, Observability (Starlink)","Bastrop, TX",,2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8959038002?gh_jid=8959038002,greenhouse,2026-11-30
-1,10,spacex,"Software Engineer, Kernels/CUDA (C++)","Palo Alto, CA","$160,000 - $250,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8946226002?gh_jid=8946226002,greenhouse,2026-11-30
-1,10,spacex,"Software Engineer, Kernels/CUDA (C++)","Seattle, WA","$160,000 - $250,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8955830002?gh_jid=8955830002,greenhouse,2026-11-30
-1,10,spacex,"Software Engineer, Super Intelligence","Palo Alto, CA","$140,000 - $225,000",2026-11-30,2,https://boards.greenhouse.io/spacex/jobs/8959567002?gh_jid=8959567002,greenhouse,2026-11-30
-1,9,spacex,"Software Engineer, Data Engineering (X)","Palo Alto, CA","$140,000 - $225,000",2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8946069002?gh_jid=8946069002,greenhouse,2026-11-30
-1,8,spacex,"Power System Engineer, Transmission & Distribution - Memphis","Memphis, TN",,2026-11-30,3,https://boards.greenhouse.io/spacex/jobs/8962662002?gh_jid=8962662002,greenhouse,2026-11-30
-1,8,spacex,"Reliability Engineer, Data Center Infrastructure - Memphis","Memphis, TN",,2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8962644002?gh_jid=8962644002,greenhouse,2026-11-30
-1,8,spacex,"Software Engineer, Linux Kernel","Palo Alto, CA","$140,000 - $225,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8966030002?gh_jid=8966030002,greenhouse,2026-11-30
-1,8,spacex,"Software Engineer, Linux Kernel","Seattle, WA","$140,000 - $225,000",2026-11-30,1,https://boards.greenhouse.io/spacex/jobs/8946077002?gh_jid=8946077002,greenhouse,2026-11-30
 1,7,jumptrading,HPC Operations Engineer,Chicago,,2026-11-30,2,https://www.jumptrading.com/hr/job?gh_jid=8429873,greenhouse,2026-11-30
-1,6,spacex,Network Operations Engineer (SpaceXSI/Starlink),"Palo Alto, CA","$127,000 - $152,000",2026-11-30,0,https://boards.greenhouse.io/spacex/jobs/8959339002?gh_jid=8959339002,greenhouse,2026-11-30
 1,15,stripe,Software Engineer,"South San Francisco, CA",,2026-11-27,3,https://stripe.com/jobs/search?gh_jid=8421452,greenhouse,2026-11-28
 1,13,stripe,"Software Engineer, Backend","Seattle, WA","$206,086 - $235,200",2026-11-27,0,https://stripe.com/jobs/search?gh_jid=8421091,greenhouse,2026-11-28
 1,13,stripe,"Software Engineer, Backend ","South San Francisco, CA","$165,131 - $235,200",2026-11-27,0,https://stripe.com/jobs/search?gh_jid=8421387,greenhouse,2026-11-28
@@ -591,8 +577,8 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 1,11,anthropic,"Research Engineer, Beneficial Deployments","San Francisco, CA",,2026-11-20,0,https://job-boards.greenhouse.io/anthropic/jobs/5485188008,greenhouse,2026-11-20
 1,8,openai,"Protection Scientist Engineer, Integrity",San Francisco remote,$220K – $425K • Offers Equity,2026-11-20,0,https://jobs.ashbyhq.com/openai/13ade8a3-701f-4449-85f7-62319ce0f3ec,ashby,2026-11-20
 1,12,openai,"Systems Test Engineer, End-to-End Validation | Consumer Devices",San Francisco,$230K – $290K • Offers Equity,2026-11-19,0,https://jobs.ashbyhq.com/openai/393b88d7-1fbc-466a-9108-a7c1bafeb8d8,ashby,2026-11-19
-1,11,cognition,Campaigns / Webinars,"San Francisco, Austin, New York City",,2026-11-19,0,https://jobs.ashbyhq.com/cognition/25c8eaad-1243-445e-9c9d-1c7176455a6c,ashby,2026-11-19
 1,11,openai,"Client Partner, Ads Solutions – Scaled",New York City remote,$185K – $239K • Offers Equity • Offers Commission,2026-11-19,0,https://jobs.ashbyhq.com/openai/9b2ea00e-f5ef-4542-b4cf-9f85a2930a1f,ashby,2026-11-19
+1,11,cognition,Campaigns / Webinars,"San Francisco, Austin, New York City",,2026-11-19,0,https://jobs.ashbyhq.com/cognition/25c8eaad-1243-445e-9c9d-1c7176455a6c,ashby,2026-11-19
 1,9,imc,Trading Analyst,"New York, United States",,2026-11-19,2,https://job-boards.eu.greenhouse.io/imc/jobs/5042009101,greenhouse,2026-11-19
 1,9,openai,"Client Partner, New Business - Ads Solutions ",New York City remote,$185K – $239K • Offers Equity • Offers Commission,2026-11-19,0,https://jobs.ashbyhq.com/openai/8a5a2dc0-adeb-40e3-a669-daa385dff393,ashby,2026-11-19
 1,7,relativity,"Integration Technician II, Thrust Structure, First Shift","Long Beach, California, United States",,2026-11-19,2,https://boards.greenhouse.io/relativity/jobs/8952915002?gh_jid=8952915002,greenhouse,2026-11-19
@@ -644,8 +630,8 @@ tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 1,13,anthropic,"Research Scientist, Discovery (Engineering & Applied Sciences)","San Francisco, CA",,2026-11-05,0,https://job-boards.greenhouse.io/anthropic/jobs/5468937008,greenhouse,2026-11-11
 1,11,openai,"Software Engineer, Agent Platform",San Francisco remote,$230K – $385K • Offers Equity,2026-11-05,0,https://jobs.ashbyhq.com/openai/783704d7-5afa-45aa-899b-1d6799f73004,ashby,2026-11-11
 1,9,openai,"Founding Full Stack Software Engineer, Consulting",San Francisco remote,$347K – $445K • Offers Equity,2026-11-05,0,https://jobs.ashbyhq.com/openai/80c40695-5cd7-4206-96b6-873158a8e696,ashby,2026-11-11
-1,11,stripe,Demo Engineer,Chicago,,2026-11-04,3,https://stripe.com/jobs/search?gh_jid=8338344,greenhouse,2026-11-11
 1,11,coinbase,Prime Financing Trading Analyst,Remote - USA,,2026-11-04,2,https://www.coinbase.com/careers/positions/8351568?gh_jid=8351568,greenhouse,2026-11-11
+1,11,stripe,Demo Engineer,Chicago,,2026-11-04,3,https://stripe.com/jobs/search?gh_jid=8338344,greenhouse,2026-11-11
 1,9,openai,"Data Scientist, Analytics Enablement",San Francisco remote,$347K – $385K • Offers Equity,2026-11-04,0,https://jobs.ashbyhq.com/openai/5ceff3dd-3503-4ea0-9ade-eeb36b29f14e,ashby,2026-11-11
 1,7,relativity,Valves Components Engineer II,"Long Beach, California, United States",,2026-11-04,0,https://boards.greenhouse.io/relativity/jobs/8927720002?gh_jid=8927720002,greenhouse,2026-11-11
 1,6,stripe,"Security Engineer, Privy",NYC-Privy,,2026-11-04,0,https://stripe.com/jobs/search?gh_jid=8306475,greenhouse,2026-11-11
