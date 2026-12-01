@@ -135,6 +135,15 @@ nav a.cta{color:var(--accent)}
 .aside figure{margin:0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--stage)}
 .aside figure img{display:block;width:100%;height:auto}
 .aside figcaption{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--muted);padding:10px 12px;border-top:1px solid var(--line);background:var(--paper)}
+.aside .dorm .lead{aspect-ratio:4/3;object-fit:contain;background:#0d0d0f}
+.aside .dorm .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--paper)}
+.aside .dorm .thumbs button{padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--stage);cursor:pointer;line-height:0;opacity:.72;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:opacity .15s,transform .15s,border-color .15s,box-shadow .15s}
+.aside .dorm .thumbs button:hover,.aside .dorm .thumbs button:focus-visible{opacity:1;transform:translateY(-2px);border-color:var(--muted);box-shadow:0 6px 14px rgba(0,0,0,.45);outline:none}
+.aside .dorm .thumbs button[aria-current]{opacity:1;border-color:var(--ink);box-shadow:0 0 0 2px var(--ink),0 4px 10px rgba(0,0,0,.45)}
+.aside .dorm .thumbs img{width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+.aside .dorm .count{position:absolute;top:8px;right:8px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:999px;pointer-events:none}
+.aside .dorm{position:relative}
+@media (prefers-reduced-motion:reduce){.aside .dorm .thumbs button{transition:none}.aside .dorm .thumbs button:hover{transform:none}}
 .voidchar{position:absolute;left:0;top:0;z-index:5;cursor:grab;user-select:none;touch-action:none}   /* The Void's mascot (void3d.js): lives only inside #void, or on its row / in its sheet on phones */
 .spec{border-top:1px solid var(--rule);font-size:14px}
 .spec div{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}
@@ -554,6 +563,7 @@ body.simple>section,body.simple>footer,body.simple>.mindex{display:none!importan
     </div>
     <aside class="aside">
       <figure><img src="realms/hugo/source/floorplan.jpg" alt="Fire evacuation floor plan of the dorm building, with my wing circled in marker" loading="lazy"><figcaption>Source: the floor's evacuation map, my wing circled. Room, hallway and the T-stub were laid out from it.</figcaption></figure>
+      <figure class="dorm"><span class="count">1 / 8</span><img class="lead" src="realms/hugo/source/dorm-01.jpg" alt="The real dorm room from the doorway: two wardrobes, the desk with a laptop, two twin beds under the window, a mini fridge with an air fryer on a dresser" loading="lazy" width="1280" height="960"><div class="thumbs"><button type="button" data-full="realms/hugo/source/dorm-01.jpg" aria-current="true" aria-label="Photo 1 of 8"><img src="realms/hugo/source/dorm-01-t.jpg" alt="" loading="lazy" width="60" height="60"></button><button type="button" data-full="realms/hugo/source/dorm-02.jpg" aria-label="Photo 2 of 8"><img src="realms/hugo/source/dorm-02-t.jpg" alt="" loading="lazy" width="60" height="60"></button><button type="button" data-full="realms/hugo/source/dorm-03.jpg" aria-label="Photo 3 of 8"><img src="realms/hugo/source/dorm-03-t.jpg" alt="" loading="lazy" width="60" height="60"></button><button type="button" data-full="realms/hugo/source/dorm-04.jpg" aria-label="Photo 4 of 8"><img src="realms/hugo/source/dorm-04-t.jpg" alt="" loading="lazy" width="60" height="60"></button><button type="button" data-full="realms/hugo/source/dorm-05.jpg" aria-label="Photo 5 of 8"><img src="realms/hugo/source/dorm-05-t.jpg" alt="" loading="lazy" width="60" height="60"></button><button type="button" data-full="realms/hugo/source/dorm-06.jpg" aria-label="Photo 6 of 8"><img src="realms/hugo/source/dorm-06-t.jpg" alt="" loading="lazy" width="60" height="60"></button><button type="button" data-full="realms/hugo/source/dorm-07.jpg" aria-label="Photo 7 of 8"><img src="realms/hugo/source/dorm-07-t.jpg" alt="" loading="lazy" width="60" height="60"></button><button type="button" data-full="realms/hugo/source/dorm-08.jpg" aria-label="Photo 8 of 8"><img src="realms/hugo/source/dorm-08-t.jpg" alt="" loading="lazy" width="60" height="60"></button></div><figcaption>The real room the 3D one is built from. From the doorway, the desk wall, the beds under the window, and back at the door.</figcaption></figure>
       <div class="spec">
         <div><b>Stack</b><span>Three.js · MuJoCo · Python · WebSocket</span></div>
         <div><b>Physics</b><span>Fixed timestep with accumulator, coyote time and jump buffering, AABB world colliders, hinged fridge and doors.</span></div>
@@ -768,6 +778,16 @@ document.getElementById('copyEmail').addEventListener('click',e=>{e.preventDefau
 // this browser's scrollbar width: the Revelation phone widens its iframe by exactly that so the scrollbar falls outside the screen
 (() => { const d = document.createElement('div'); d.style.cssText = 'overflow:scroll;width:50px;height:50px;position:absolute;top:-99px'; document.body.append(d); document.documentElement.style.setProperty('--sbw', (d.offsetWidth - d.clientWidth) + 'px'); d.remove(); })();
 
+// Hugo: real dorm photo strip
+for (const f of document.querySelectorAll('figure.dorm')) {
+  const lead = f.querySelector('.lead');
+  f.querySelector('.thumbs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    lead.src = b.dataset.full;
+    for (const x of f.querySelectorAll('.thumbs button')) x.toggleAttribute('aria-current', x === b);
+    f.querySelector('.count').textContent = ([...f.querySelectorAll('.thumbs button')].indexOf(b) + 1) + ' / 8';
+  });
+}
 // Phones: fold spec lists behind "Tech", let clamped intros open on tap, add swipe hints and "show all" to long lists.
 (() => {
   if (!matchMedia('(max-width:760px)').matches) return;
@@ -775,7 +795,7 @@ document.getElementById('copyEmail').addEventListener('click',e=>{e.preventDefau
     if (sp.closest('details.fold')) continue;
     const d = document.createElement('details'); d.className = 'fold';
     d.innerHTML = '<summary>Tech</summary>'; sp.before(d);
-    const fig = sp.parentElement.querySelector(':scope > figure'); if (fig) d.append(fig);
+    for (const fig of sp.parentElement.querySelectorAll(':scope > figure')) d.append(fig);
     d.append(sp);
   }
   for (const a of document.querySelectorAll('.realm .about')) a.addEventListener('click', () => a.classList.toggle('open'));
