@@ -7,7 +7,9 @@ button{font:inherit;padding:10px 16px;border:0;border-radius:8px;background:#7c8
 <script>
 (async()=>{
  const s=document.getElementById('s'),m=document.getElementById('m'),x=document.getElementById('x');
- let tok=''; try{ if(location.hash.length>1){tok=location.hash.slice(1);localStorage.setItem('vt',tok);history.replaceState(null,'',location.pathname)} tok=localStorage.getItem('vt')||'' }catch{}
+ // #<hex token> signs this device in once; #<view> or ?v=<view> (fleet, fund, job, needs, launch, review, soul, replays, gadgets, polls ...) opens that dashboard view signed in the same way
+ const VIEW=/^(fleet|fund|job|needs|launch|review|soul|replays|ezer-ads|void-ads|polls|creatives|gadgets|radar|ezer|vc|mail|today)$/;
+ let tok='',v=new URLSearchParams(location.search).get('v')||''; try{ const h=location.hash.slice(1); if(/^[a-f0-9]{16,}$/i.test(h)){tok=h;localStorage.setItem('vt',tok);history.replaceState(null,'',location.pathname+location.search)} else if(VIEW.test(h)) v=h; tok=localStorage.getItem('vt')||'' }catch{}
  if(!tok){ s.textContent='Open your private link once to sign this device in.'; return }
  try{
   const up=u=>fetch(u+'/manifest.webmanifest',{mode:'no-cors',cache:'no-store'}).then(()=>true).catch(()=>false);
@@ -20,7 +22,7 @@ button{font:inherit;padding:10px 16px;border:0;border-radius:8px;background:#7c8
   }
   if(!j.url) throw 0;
   if(!ok){ s.textContent='Your PC looks offline.'; m.textContent='Last address was set '+(j.at||'?')+'. Retrying automatically every 15 s.'; x.innerHTML='<button onclick="location.reload()">Try again</button>'; setTimeout(()=>location.reload(),15000); return }
-  const v=new URLSearchParams(location.search).get('v');location.replace(j.url+'/?t='+encodeURIComponent(tok)+(/^(fleet|fund|job|needs|radar|ezer|mail|vc|today)$/.test(v||'')?'#'+v:''));
+  location.replace(j.url+'/?t='+encodeURIComponent(tok)+(VIEW.test(v)?'#'+v:''));
  }catch{ s.textContent='Could not reach the fleet.'; x.innerHTML='<button onclick="location.reload()">Try again</button>' }
 })();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
