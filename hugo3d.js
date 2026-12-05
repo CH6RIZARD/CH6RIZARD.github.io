@@ -136,6 +136,7 @@ const walkSpeed = () => cycleLen() * sty.cadence;   // px/s
 const frac = x => x - Math.floor(x);
 const bump = (p, c, w) => { const d = frac(p - c + 0.5) - 0.5; return Math.exp(-(d * d) / (2 * w * w)); };
 const gait = a => a * a * (3 - 2 * a);   // stride amount -> speed share: he pushes off from a standstill and settles over two steps, never a step change
+const jitterT = (v, s) => v * (1 - (s || 0.15) + 2 * (s || 0.15) * Math.random());   // stochastic timing: every pause and transition varies +-15 % (Disney principle #9: no two beats alike)
 function poseStand(ph, amt) {          // ph: walk phase 0..1, amt: 0 still .. 1 full stride
   // Per leg, phase 0 = heel strike: hip flexed forward, then extends back through stance, swings forward from ~0.6.
   // Knee: a small give as the foot takes weight (~0.12), a big bend to clear the ground mid-swing (~0.72).
@@ -818,6 +819,18 @@ if (ENV.MORTAL) {
 const lifeLine = () => { const M = ENV.MORTAL, R = ENV.REL; if (!M || !R || !M.alive(WHO)) return '';   // desktop hover readout; never the lifespan
   const n = R.needs(WHO), p = M.pressure(WHO); return `\nδt ${M.being(WHO).dt.toFixed(0)}s · energy ${n.energy.toFixed(2)} · hunger ${n.hunger.toFixed(2)}\npressure ${p.toFixed(2)}${p >= M.ACT ? ' (acting)' : ''} · ${M.mood(WHO, { ...n, stress: st.stress || 0 })}`; };
 ENV.__hugoSay = text => { text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 220); if (text) thoughts.push({ t: +t.toFixed(1), text }); if (thoughts.length > 40) thoughts.shift(); };   // what he would say stays inside him (owner 2026-11-15: no bubble on the page); __hugoDbg.thoughts reads it
+// Environmental startle: a window suddenly appeared, closed or resized near him (the desktop overlay calls this via ENV.__hugoWinEvent)
+ENV.__hugoWinEvent = (type, rect) => {
+  if (st.held || st.air || st.dead || st.mode === 'climb' || st.mode === 'prep' || t - (st.startleAt || -1e9) < 1.5 + Math.random()) return;   // already startled, or busy: ignore (cooldown varies so double-events never look twinned)
+  const cx = rect ? rect.x + (rect.w || 0) / 2 : st.x, cy = rect ? rect.y + (rect.h || 0) / 2 : st.y;
+  const dist = rect ? Math.hypot(cx - st.x, cy - st.y) : 250;
+  if (dist > 550) return;   // too far: he does not notice
+  const sev = Math.max(0.2, Math.min(1, 1 - dist / 550)) * (0.65 + 0.35 * Math.random());
+  st.startleAt = t; st.squash = 0.3 * sev + 0.12 * Math.random(); st.sqAt = t; st.land = jitterT(0.12);
+  st.glance = { x: cx, y: cy, until: t + 0.6 + 0.5 * Math.random() }; st.dir = Math.sign(cx - st.x) || st.dir;
+  if (st.mode === 'walk' && sev > 0.45) { st.mode = 'idle'; st.amt = Math.max(0, st.amt - 0.3); st.idleUntil = t + jitterT(0.35); }
+  notice('startle', { type, severity: sev, x: cx, y: cy });
+};
 const thoughts = [];
 // Something happened to him: his mind (the frame, or hugo-mind, via bond.js) thinks again right away instead of at its next beat.
 let pokes = 0, pokeWhy = '';
@@ -1222,8 +1235,8 @@ const HUGO_REP = [
   { id: 'back_away', cat: 'move', dur: 3, move: 1, u: c => (c.near || (c.dove && c.dove.dist < 200) ? 0.5 : 0.1), on: ['cursor_near', 'bump'] },
   { id: 'follow_dove', cat: 'social', dur: 6, move: 1, u: c => (c.dove ? 0.3 + 0.4 * c.mo.s : 0), on: ['brush'] },
   { id: 'step_down', cat: 'move', dur: 4, move: 1, u: c => (c.below ? 0.35 : 0) },
-  { id: 'climb_up', cat: 'climb', dur: 5, move: 1, u: c => (c.above ? 0.4 + 0.3 * c.mo.c : 0) },
-  { id: 'hang_edge', cat: 'climb', dur: 7, move: 1, u: c => (c.above ? 0.35 : 0) },
+  { id: 'climb_up', cat: 'climb', dur: 5, move: 1, u: c => (c.above ? (0.4 + 0.3 * c.mo.c) * (1 - 0.9 * (c.recentFall || 0)) : 0) },
+  { id: 'hang_edge', cat: 'climb', dur: 7, move: 1, u: c => (c.above ? 0.35 * (1 - 0.9 * (c.recentFall || 0)) : 0) },
   { id: 'hop', cat: 'play', dur: 1.5, u: c => 0.15 + 0.4 * (c.n.energy > 0.6 ? 1 : 0) + 0.2 * (c.dove ? 1 : 0), on: ['dove_landed', 'perched'] },
   { id: 'trip_recover', cat: 'move', dur: 4, move: 1, u: c => (c.longFloor ? 0.2 : 0) },
   { id: 'transit', cat: 'move', dur: 8, move: 1, u: c => (c.tr ? 0.9 : 0) },
@@ -1246,7 +1259,7 @@ const HUGO_REP = [
   { id: 'cross_arms', cat: 'fidget', dur: 3.5, u: c => 0.15 + 0.3 * c.mo.s, on: ['bump'] },
   { id: 'dance', cat: 'play', dur: 4.5, words: ['animat', 'danc'], avoid: ['~night', '~cold'], u: c => 0.1 + 0.4 * (c.n.energy > 0.7 ? 1 : 0) },
   { id: 'wave', cat: 'social', dur: 2.5, u: c => 0.1 + 0.4 * c.mo.s, on: ['tab_back', 'tap'] },
-  { id: 'test_ledge', cat: 'fidget', dur: 5, move: 1, words: ['physic', 'collision', 'contact'], u: c => (c.f && !c.f.screen && !c.f.ground ? 0.3 + 0.3 * c.mo.c : 0) },
+  { id: 'test_ledge', cat: 'fidget', dur: 5, move: 1, words: ['physic', 'collision', 'contact'], u: c => (c.f && !c.f.screen && !c.f.ground ? (0.3 + 0.3 * c.mo.c) * (1 - 0.85 * (c.recentFall || 0)) : 0) },
   { id: 'lean_letter', cat: 'fidget', dur: 4, u: c => (c.textLedge || c.wallNear ? 0.45 : 0) },
   { id: 'balance_serif', cat: 'fidget', dur: 3, u: c => (c.textLedge ? 0.4 : 0) },
   { id: 'kick_crumb', cat: 'fidget', dur: 4, move: 1, u: c => (c.crumb ? 0.5 : 0), on: ['crumb'] },
@@ -1272,9 +1285,9 @@ const HUGO_PLANS = [   // purpose first: a trip has a payoff at its end (the res
   { goal: 'rest', purpose: 'a rest on an edge', when: c => 0.4 * c.fatigue + 0.3 * c.env.sleepy, steps: ['walk_to', 'sit_edge', 'yawn', 'nap'] },
   { goal: 'feed', purpose: 'feed the hungry bird', when: c => (c.dove ? feedPull() : 0), steps: ['follow_dove', 'feed_dove'] },
   { goal: 'play', purpose: 'play with the dove', when: c => (c.dove ? 0.3 + 0.4 * (c.n.energy > 0.6 ? 1 : 0) : 0), steps: ['follow_dove', 'greet_dove', 'hop'] },
-  { goal: 'inspect', purpose: 'inspect this ledge', when: c => (c.f && !c.f.screen && !c.f.ground ? 0.2 + 0.4 * c.mo.c : 0), steps: ['test_ledge', 'peek_behind', 'back_away'] },
+  { goal: 'inspect', purpose: 'inspect this ledge', when: c => (c.f && !c.f.screen && !c.f.ground ? (0.2 + 0.4 * c.mo.c) * (1 - 0.9 * (c.recentFall || 0)) : 0), steps: ['test_ledge', 'peek_behind', 'back_away'] },
   { goal: 'study', purpose: 'go and see the card he read about', when: c => (c.know && c.know.card && headingEl(c.know.card.title) ? 0.9 : 0), pick: c => c.know.card && { el: headingEl(c.know.card.title) }, cite: c => c.know.card && c.know.card.b, steps: ['walk_to', 'point_project', 'look_around'] },
-  { goal: 'traverse', purpose: 'up, across and down again', when: c => (c.above && c.n.energy > 0.5 ? 0.35 : 0), steps: ['climb_up', 'sprint_across', 'step_down'] },
+  { goal: 'traverse', purpose: 'up, across and down again', when: c => (c.above && c.n.energy > 0.5 ? 0.35 * (1 - 0.9 * (c.recentFall || 0)) : 0), steps: ['climb_up', 'sprint_across', 'step_down'] },
 ];
 if (ENV.MORTAL && ENV.MORTAL.repertoire) ENV.MORTAL.ready.then(() => { ENV.MORTAL.repertoire(WHO, NOT ? HUGO_REP.filter(r => !NOT.has(r.id)).map(r => { const u0 = c => (typeof r.u === 'function' ? r.u(c) : r.u), jit = () => 0.6 + 0.8 * Math.random();   // ALT: his own dice on every choice (the shared visitor persona made his order repeat), moves twice as often (40 s apart)
     return r.move && r.id !== 'test_ledge' ? { ...r, again: 30, u: c => (PIN() ? 0 : 2.5) * u0(c) * jit() } : REST.has(r.id) ? { ...r, again: 90, u: c => (PIN() ? 1 : t - (st.sitAt ?? -1e9) < 60 ? 0 : 0.4) * u0(c) } : { ...r, u: c => (PIN() ? 1 : 0.5) * u0(c) * jit() }; }) : HUGO_REP); ENV.MORTAL.plans(WHO, NOT ? HUGO_PLANS.filter(p => p.goal !== 'rest' && !p.steps.some(s => NOT.has(s))).map(p => ({ ...p, steps: p.steps.filter(s => !REST.has(s)) })) : HUGO_PLANS); });   // ALT: standing acts weigh 0.5x (he is the restless one)
@@ -1283,7 +1296,7 @@ const notice = (type, x) => ENV.MORTAL && ENV.MORTAL.notice && ENV.MORTAL.notice
 let scrollStopT = 0;
 addEventListener('scroll', () => { const now = performance.now(); if (now - scrolledAt > 400) notice('scroll_start', { v: O.y - curSY }); clearTimeout(scrollStopT); scrollStopT = setTimeout(() => notice('scroll_stop'), 250); }, { passive: true });
 addEventListener('pointerdown', e => { if (st.held || e.target === hit || e.target.closest?.('#' + hit.id)) return; st.tapAt = { x: e.clientX + O.x, y: e.clientY + O.y, t, el: e.target.closest && e.target.closest('.realm, .poster, .stage, .phone-wrap, .mrow') }; notice('tap', { x: st.tapAt.x, y: st.tapAt.y, what: 'touch' }); }, { passive: true });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) notice('tab_back'); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { notice('tab_back'); if (!st.held && !st.air && !st.dead && st.mode !== 'climb' && t - (st.startleAt || -1e9) > 2) { st.startleAt = t; st.squash = 0.12 + 0.1 * Math.random(); st.sqAt = t; } } });   // coming back: a mild flinch (he was not expecting it)
 function hoverCard() {   // the project the visitor is on: the card under the cursor (desktop), or the one tapped in the last 8 s (phone)
   let el = null;
   if (pointer.in && performance.now() - pointer.movedAt < 8000) { const o = document.elementFromPoint(pointer.cx, pointer.cy); el = o && o.closest && o.closest('.realm, .poster, .stage, .phone-wrap, .mrow'); }
@@ -1293,6 +1306,7 @@ function hoverCard() {   // the project the visitor is on: the card under the cu
 }
 function senseCtx(f) {
   const M = ENV.MORTAL, R = ENV.REL, n = R.needs(WHO), mo = M.mot(WHO), d = ENV.__scion, now = performance.now();
+  st._n = n; st._mo = mo;
   const dove = d && d.mode === 'perch' && !d.held && Math.abs(d.y - (O.y + innerHeight / 2)) < innerHeight ? { x: d.x, y: d.y, dist: Math.hypot(d.x - st.x, d.y - st.y) } : null;
   if (d) { if (d.mode === 'perch' && st.doveMode === 'fly' && dove && dove.dist < 360) notice('dove_landed', dovePt()); st.doveMode = d.mode; }
   const foods = R.foods ? R.foods.filter(it => it.settled && it.st !== 'gone' && it.holder !== WHO) : [], crumb = foods.find(it => Math.abs(it.x - st.x) < 240 && Math.abs(it.y - st.y) < 14) || null;
@@ -1302,10 +1316,11 @@ function senseCtx(f) {
     if (best && best !== st.secEl) { if (st.secEl) notice('section', { el: best }); st.secEl = best; } }
   const freshT = M.unvisitedInView(WHO)[0], freshEl = freshT ? headingEl(freshT) : null;
   const tr = st.z === 0 && !f.screen && t - (st.transitAt ?? -1e9) > 40 && !((st.transitTry || 0) > t) ? (st.transitTry = t + 5, transitRoute()) : null;   // a card to go through (dear to look for: every 5 s at most)
+  const fellAgo = t - (st.fellAt ?? -1e9), recentFall = fellAgo < 30 ? Math.max(0, 1 - fellAgo / 30) : 0;
   return { f, edge: !!f.screen, edgeFor: f.screen ? t - (st.edgeSince ?? t) : 0, scrolling: now - scrolledAt < 400, sitting: st.mode === 'sit', near: pointer.near, hover: hoverCard(), dove, n, mo, env: M.env, fatigue: M.fatigue(n.energy), freshEl, crumb,
-    textLedge: !!f.text, wallNear: walls.some(w => w.f === f && t - w.t < 8), lanesBack: st.z === 0 && st.lanes.includes(-1), above: !!pickToward(-1), over: !!(f.screen && overMe()), below: !f.screen && !!pickToward(1), longFloor: f.x2 - f.x1 > 2 * HALF_W + 220, tr };
+    textLedge: !!f.text, wallNear: walls.some(w => w.f === f && t - w.t < 8), lanesBack: st.z === 0 && st.lanes.includes(-1), above: !!pickToward(-1), over: !!(f.screen && overMe()), below: !f.screen && !!pickToward(1), longFloor: f.x2 - f.x1 > 2 * HALF_W + 220, tr, recentFall };
 }
-function behEnd(ok) { const B = st.beh; if (!B) return; st.beh = null; st.spdK = 1; st.hangK = null; ENV.MORTAL.ended(WHO, ok); st.idleUntil = Math.max(st.idleUntil || 0, t + (ok ? B.p.after : 0.4)); }
+function behEnd(ok) { const B = st.beh; if (!B) return; st.beh = null; st.spdK = 1; st.hangK = null; ENV.MORTAL.ended(WHO, ok); st.idleUntil = Math.max(st.idleUntil || 0, t + jitterT(ok ? B.p.after : 0.4)); }   // jitterT: no two pauses are the same length (Disney #9: timing variation)
 const tryRun = fn => { try { return fn(); } catch (e) { if (!tryRun.warned) { tryRun.warned = 1; console.warn('hugo behaviour failed', st.beh && st.beh.id, e); } return false; } };   // one bad move never stalls the frame
 function behFree() { return !st.goal && !(st.route && st.route.length) && !st.air && !['prep', 'climb', 'lane', 'crawl'].includes(st.mode) && !(st.mode === 'walk' && st.amt >= 0.05); }
 function autonomy(f) {
@@ -1457,7 +1472,7 @@ function stepBody(dt) {
     if (f && st.y >= ly && st.vy > 0) { const born = st.fallTo; st.fallTo = null; if (f === st.dropF) st.x = Math.max(f.x1 + HALF_W, Math.min(f.x2 - HALF_W, st.x)); st.dropF = null; st.y = footY(f, st.x); st.floor = f; st.air = false; st.squash = Math.max(0.4, Math.min(1, st.vy / 600)); st.sqAt = t; if (st.vy > 420) kickDust(st.x, st.y, 3 + Math.round(5 * Math.min(1, (st.vy - 420) / 600))); st.vy = 0; st.vx = 0; st.land = 0.23; st.hop = false; st.mode = 'walk'; st.tilt = 0;   // land: a squash (x1.3, y0.7) recovering in ~0.23 s (Celeste's 1.75/s)
       if (st.pounce) { ENV.REL?.ev(WHO, 'pounceLand', 'dove', 0, { x: st.x, y: st.y }); st.pounce = null; relEnd('ok'); st.mode = 'idle'; st.idleUntil = t + 0.8; }
       else if (gest && gest.rel) st.mode = 'idle';
-      if ((st.shaken || 0) > 0.35) { ENV.REL?.ev(WHO, 'fell', null, Math.min(0.8, st.shaken), { x: st.x, y: st.y }); poke('landed hard'); }
+      if ((st.shaken || 0) > 0.35) { ENV.REL?.ev(WHO, 'fell', null, Math.min(0.8, st.shaken), { x: st.x, y: st.y }); poke('landed hard'); st.fellAt = t; }
       if ((st.shaken || 0) > 0.35) { st.mode = 'idle'; st.idleUntil = t + 2.5 + st.shaken * 5; gest = { name: st.shaken > 0.65 ? 'breathe' : pickOf(['dust', 'breathe', 'look']), t0: t, dur: 2.5 + st.shaken * 5, side: Math.random() < 0.5 ? -1 : 1, amp: 0.7 + st.shaken * 0.5, f: 1 }; }
       st.shaken = 0; st.stress = (st.stress || 0) * 0.5; for (const L of Object.values(limbs)) { L[0] = 0; L[1] = 0; }
       if (born) { const sit = born.sit && sitRoom(st.x, f.y); st.mode = sit ? 'sit' : 'idle'; st.idleUntil = t + (sit ? 5 + Math.random() * 6 : 0.8 + Math.random() * 0.8); ENV.MORTAL?.signal?.(WHO, 'ENTERED', { x: st.x, y: st.y, sit }); } }
@@ -1538,13 +1553,14 @@ function stepBody(dt) {
         st.enter = null; st.amt = 0; const sit = E.sit && sitRoom(st.x, f.y); if (E.sit && !sit) poke('no sitting room at arrival'); st.mode = sit ? 'sit' : 'idle'; st.idleUntil = t + (sit ? 5 + Math.random() * 6 : 0.8 + Math.random() * 0.8); if (!E.again) ENV.MORTAL?.signal?.(WHO, 'ENTERED', { x: st.x, y: st.y, sit }); }   // on the name he sits a while first; the dove hears he is in
       return; }
     if (st.land > 0) return;   // the landing's beat (st.land decays in frame())
+    if ((st.antic || 0) > 0) { st.antic -= dt; return; }   // anticipation wind-up: a subtle crouch before the first step (Disney #2)
     if (st.goal && !(st.relOrder && st.relOrder.ex === 'stalk')) { if (st.stuckG !== st.goal || Math.abs(st.x - st.stuckX) > (ALT ? 2 : 12)) { st.stuckG = st.goal; st.stuckX = st.x; st.stuckAt = t; } else if (t - st.stuckAt > (ALT ? 2 : 3)) { st.stuckAt = t; if (!ALT) { st.amt = 0; giveUp('walked into someone'); st.dir = -st.dir; st.mode = 'idle'; st.idleUntil = t + 0.6; return; } st.goal = null; st.route = null; if (st.beh) st.beh.failed = 1; st.mode = 'idle'; st.idleUntil = t + 0.3; return; } }   // Hugo too (3 s): pinned by a seated body (contact.js pushes him back a few px a frame) he walked in place for the goal's 25 s, again and again. ALT: 2 s in a walk that goes nowhere (timed per goal: a new goal after a standstill is no stall) the goal is dropped (the idle rule then takes him to a free spot)
     if ((st.sitK || 0) > 0.04 || (st.crawlK || 0) > 0.05) { st.amt = 0; return; }   // still getting up
     if (st.throwing) { st.amt = Math.max(0, st.amt - dt * 6); return; }   // he plants his feet to throw or lift the bird
     // Purpose: where he walks comes from his drives (autonomy(), via the Mortal Agent kernel) or from REL; with no goal he
     // does not wander off on a whim, he stands and the next beat decides. Being seen: back in view, he stops working his way there.
     if (inView() && st.toView) { st.toView = false; st.away = 0; if (st.goal?.toView) st.goal = null; }
-    if (!st.goal) { st.mode = 'idle'; st.idleUntil = t + 0.75; return; }
+    if (!st.goal) { st.mode = 'idle'; st.idleUntil = t + jitterT(0.75); return; }
     const d0 = st.dir; st.brake = 1;
     if (st.goal) {
       const g = st.goal;
@@ -1590,13 +1606,13 @@ function stepBody(dt) {
       }
     }
     if (st.relOrder && st.relOrder.ex === 'stalk') { const d = ENV.__scion; if (d && d.face === Math.sign(st.x - d.x)) { st.amt = Math.max(0, st.amt - dt * 8); return; } }   // it is looking: freeze
-    if (st.dir !== d0 && st.amt > 0.5) { st.skid = t + 0.3; st.skidV = d0 * walkSpeed() * gait(st.amt) * (st.spdK || 1); st.amt = 0; }   // reversing at speed: a skid with travel (0.3 s, sliding to a stop), then off the other way (at a walk he just turns)
-    if (st.skid > t) { const nx = st.x + st.skidV * ((st.skid - t) / 0.3) * dt; if (onFloor(f, nx) && clear(nx + Math.sign(st.skidV) * 10, f.y, CFG.size + 4)) st.x = nx; return; }   // the skid: planted, sliding to a stop
+    if (st.dir !== d0 && st.amt > 0.5) { st.lean = (st.lean || 0) + d0 * 0.03; }   // a turn keeps the stride (owner 12-04: a skid zeroed amt and slid st.x with no phase — he ice-skated instead of walking)
+    if (st.skid > t) { st.skid = 0; }   // leftover slide from before this fix: drop it, the step below is the walk
     if (st.turn) return;   // a turn: planted on one foot, the legs do not cycle
     { const lim = st.dir > 0 ? Math.min(f.x2, O.x + innerWidth - HALF_W * 0.7) - HALF_W * 0.4 - st.x : st.x - Math.max(f.x1, O.x + HALF_W * 0.7) - HALF_W * 0.4;   // a ledge end or the screen's edge ahead: shorter steps into it, as into a goal
       if (lim < walkSpeed() * 0.6) st.brake = Math.min(st.brake, Math.max(0, lim) / (walkSpeed() * 0.6)); }
     const go = gait(st.amt);   // from a standstill: 0.4 s to full stride, leaning into it (frame()); the stop settles in idle below
-    const k = (st.spdK || 1) * (ENV.REL ? ENV.REL.body(WHO).speedK : 1) * (st.carrying ? 0.7 : 1);   // a run, a creep, a sore leg, a bird in hand
+    const k = (st.spdK || 1) * (ENV.REL ? ENV.REL.body(WHO).speedK : 1) * (st.carrying ? 0.7 : 1) * (0.82 + 0.28 * (st._n ? st._n.energy : 0.65));   // a run, a creep, a sore leg, a bird in hand; tired he walks slower
     const nx = st.x + st.dir * walkSpeed() * go * dt * k;
     const past = st.dir > 0 ? nx + HALF_W * 0.4 > Math.min(f.x2, O.x + innerWidth - HALF_W * 0.7) : nx - HALF_W * 0.4 < Math.max(f.x1, O.x + HALF_W * 0.7);
     if (past) {   // a ledge (or the side of the screen): stand at the edge a moment and look down (Shimeji, Celeste's teeter), then step off onto the ledge below or turn back
@@ -1607,7 +1623,7 @@ function stepBody(dt) {
       if (st.goal) { const q = gapHop(f); if (q) { st.dropF = q.f; st.mode = 'prep'; st.prep = { f: q.f, dh: 0, until: t + 0.18 + Math.random() * 0.14, climb: false, over: q.x }; st.amt = 0; return; } }   // ALT: no drop from this end, but the next ledge across the gap: a stepping stone on the way (the phone top's end to the Tech rule)   // a crouch, then a small forward arc onto the ledge he looked at (prep below), not past it (behind a picture in the way)
       if (st.goal && st.goal.toView && st.away >= 4 && lost()) return;   // left off camera with no ledge he can step down to: the lost case
       if (st.goal) giveUp('no way down');   // nothing to step down to: that place is not reachable from here (no pacing to the edge and back)
-      st.dir = -st.dir; st.mode = 'idle'; st.idleUntil = t + 0.8 + Math.random() * 1.5; return;
+      st.dir = -st.dir; st.mode = 'idle'; st.idleUntil = t + jitterT(0.8 + Math.random() * 1.5); return;
     }
     st.edgeAt = 0;
     if (f.runs && Math.abs(footY(f, nx) - st.y) > 6) {   // the next letter is taller or shorter than the one he is on: a small hop up / step down onto it (the walk itself takes the smaller steps)
@@ -1639,12 +1655,12 @@ function stepBody(dt) {
     else { walls.push({ f, dir: st.dir, t, crawl: true }); st.dir = -st.dir; st.crawlT = t; poke('a dead end, even crawling'); missed('dead end'); }   // remembered, so he does not crawl straight back in   // too tight even on all fours: back out the way he came
   } else if (st.mode === 'idle') { if (!st.goal && st.amt < 0.05 && (ALT ? !clear(st.x, f.y, CFG.size + 4) : !st.held && !standInk(f, st.x))) { const x = ALT ? idleSpot(f) : inkSpot(f);   // Hugo on letters: on to where both soles have ink under them
      if (x != null) { if (Math.abs(x - st.x) < 9) st.x += Math.sign(x - st.x) * Math.min(Math.abs(x - st.x), 40 * dt); else { gest = null; goTo(f, x, { auto: 1 }); return; } } }   // stopped in front of a label or the title: he walks on to where he covers nothing
-    settle(f, dt); if (t > st.idleUntil && st.goal) { st.mode = 'walk'; restyle(); } }
+    settle(f, dt); if (t > st.idleUntil && st.goal) { st.antic = 0.06 + Math.random() * 0.06; st.anticDur = st.antic; st.anticLean = 0.05 + 0.04 * Math.random(); st.anticCrouch = 0.1 + 0.08 * Math.random(); st.mode = 'walk'; restyle(); } }
   else if (st.mode === 'sit') { settle(f, dt); if (!ALT && f.runs && !onInk(st.x, f.y)) { let bx = null; for (let d = 4; d <= 400 && bx == null; d += 4) for (const x of [st.x - d, st.x + d]) if (x >= f.x1 && x <= f.x2 && sitRoom(x, f.y) && onInk(x, f.y)) { bx = x; break; }
       if (bx != null) st.x += Math.max(-90 * dt, Math.min(90 * dt, bx - st.x)); else { st.mode = 'idle'; st.idleUntil = t + 1; } }   // he scoots along to the nearest ink still seated (standing up under the nav he stepped off and dropped); none near: up   // the letters moved under his seat (the web font landed): up, and on to honest ink
     st.swingV += (-st.swing * 9 - st.swingV * 1.6) * dt; st.swing += st.swingV * dt;
     if (!st.dead && Math.sin(t * 1.3) * Math.sin(t * 0.37) > 0.995) st.swingV += 2;   // now and then a kick of the legs (a slow beat, not dice)
-    if (t > st.idleUntil && st.goal) st.mode = 'walk';   // he gets up when there is somewhere to go
+    if (t > st.idleUntil && st.goal) { st.antic = 0.06 + Math.random() * 0.06; st.anticDur = st.antic; st.anticLean = 0.05 + 0.04 * Math.random(); st.anticCrouch = 0.1 + 0.08 * Math.random(); st.mode = 'walk'; }   // he gets up when there is somewhere to go
     if (!ALT && st.away >= 1.5 && !st.held && !st.dead) { st.mode = 'idle'; st.idleUntil = t; }   // seated and scrolled out of sight: up unseen, so the come-back can run (seated he stayed behind for good)
   }
 }
@@ -1692,6 +1708,10 @@ function frame(now) {
   if (!reduced) { for (let r = dt; r > 1e-6; r -= 0.05) step(Math.min(0.05, r)); } else st.mode = 'idle';
   st.land = Math.max(0, (st.land || 0) - dt);
   if (st.air && !st.wasAir) st.airAt = t; if (!st.air && st.wasAir && st.floor) st.landT = 0.35; st.wasAir = st.air;   // takeoff and touchdown moments: the stretch and the follow-through hang off them
+  // Overshoot-and-settle: when a walk stops, momentum carries the chest forward and a critically-damped spring pulls it back (Disney #8: follow-through)
+  if (st.mode !== 'walk' && st._prevMode === 'walk' && (st.mode === 'idle' || st.mode === 'sit') && !st.held && !st.air) { st.over = { v: (st.vx || 0) * (0.0025 + 0.001 * Math.random()), x: 0, w: 11 + 4 * Math.random() }; }
+  st._prevMode = st.mode;
+  if (st.over) { const w = st.over.w; st.over.v += (-w * w * st.over.x - 2 * w * st.over.v) * dt; st.over.x += st.over.v * dt; if (Math.abs(st.over.x) < 0.0004 && Math.abs(st.over.v) < 0.004) st.over = null; }
   if (t > (st.stanceAt || 0)) { st.stanceAt = t + 4 + Math.random() * 4; st.stanceGoal = st.stanceGoal ? -st.stanceGoal : (Math.random() < 0.5 ? -1 : 1); }
   st.stance = (st.stance || 0) + ((st.stanceGoal || 0) - (st.stance || 0)) * Math.min(1, dt * 3);   // the weight moves over, it does not snap
   { const goal = st.mode === 'sit' && !st.held && !st.air && st.amt < 0.05 ? 1 : 0;   // he sits once his stride has settled
@@ -1725,7 +1745,7 @@ function frame(now) {
   else if (st.mode === 'lane') { poseHop(st.hopL && t - st.hopL.t0 < st.hopL.dur / 2 ? -1 : 260); inner.position.copy(feet).multiplyScalar(-S); }   // a little hop into the other lane
   else if (st.mode === 'prep') { posePrep(st.prep.t0 != null ? (t - st.prep.t0) / (st.prep.until - st.prep.t0) : (t - (st.prep.until - 0.25)) / 0.25); inner.position.copy(feet).multiplyScalar(-S); }
   else if (st.mode === 'climb') { poseClimb(st.climb); inner.position.copy(feet).multiplyScalar(-S); }
-  else if (st.skid > t) { posePrep(0.5); mix(B.chest, -0.3, 0, 0, 1); inner.position.copy(feet).multiplyScalar(-S); }   // the skid: low, leaning back against his own speed
+  else if (st.skid > t) { poseStand(st.ph, Math.max(0.35, st.amt)); inner.position.copy(feet).multiplyScalar(-S); }   // no frozen crouch-slide; a turn is still a walk
   else if (sitE > 0.999) { poseLean = 0; poseSit(st.swing); inner.position.copy(seat).multiplyScalar(-S); }
   else if (sitE > 0.001) { poseSitting(sitE); inner.position.lerpVectors(feet, seat, sitE).multiplyScalar(-S); }   // on his way down or up
   else if (crawlE > 0.001) { poseLean = 0; poseCrawl(st.ph, crawlE); inner.position.lerpVectors(feet, hip, crawlE).multiplyScalar(-S); }   // on all fours, pivoting at the hips
@@ -1735,6 +1755,9 @@ function frame(now) {
     if (st.turn && st.mode === 'walk') { const u = Math.min(1, (t - st.turn.t0) / st.turn.dur), e = Math.sin(u * Math.PI);   // the pivot: weight on one bent leg, arms counter-swing
       mix(B.thighR, -0.3, 0, 0, e); mix(B.shinR, 0.45, 0, 0, e); mix(B.thighL, 0.1, 0, 0, e); armMix('L', [0.2, -0.9, -0.35], [0.1, -0.9, -0.2], e); armMix('R', [0.2, -0.9, 0.35], [0.1, -0.9, 0.3], e); }
     if (st.crouch > 0) { mix(B.thighL, -0.45, 0, 0, st.crouch); mix(B.thighR, -0.45, 0, 0, st.crouch); mix(B.shinL, 0.8, 0, 0, st.crouch); mix(B.shinR, 0.8, 0, 0, st.crouch); mix(B.chest, 0.35, 0, 0, st.crouch); }   // low, creeping
+    if ((st.antic || 0) > 0) { const aw = Math.sin((1 - st.antic / (st.anticDur || 0.08)) * Math.PI);   // anticipation: a subtle crouch and lean into the walk direction, peaking mid-wind-up (Disney #2: tell the audience what is coming)
+      mix(B.thighL, -(st.anticCrouch || 0.12) * aw, 0, 0, 1); mix(B.thighR, -(st.anticCrouch || 0.12) * aw, 0, 0, 1); mix(B.shinL, (st.anticCrouch || 0.12) * 1.7 * aw, 0, 0, 1); mix(B.shinR, (st.anticCrouch || 0.12) * 1.7 * aw, 0, 0, 1); mix(B.chest, (st.anticLean || 0.06) * st.dir * aw, 0, 0, 1); }
+    if (st.over) mix(B.chest, st.over.x, 0, 0, 1);   // overshoot-and-settle: the momentum carries past centre and springs back (Disney #8)
     inner.position.copy(feet).multiplyScalar(-S); }
   // hovering: he looks at the pointer
   if (st.hover && !st.held && t >= (st.hoverAt || 0)) { const dx = (st.px || st.x) - st.x; lookGoal = Math.max(-0.9, Math.min(0.9, dx / 200)); }
@@ -1745,8 +1768,10 @@ function frame(now) {
   // 40 % as a whole-body tilt about the feet (Sackboy leans from the ground up).
   const lean = st.air || st.held ? 0 : Math.max(-0.28, Math.min(0.28, (st.ax || 0) * st.dir * 0.0012)) + 0.06 * st.amt; st.lean = lean;
   const turnRem = st.turn ? Math.atan2(Math.sin(st.turn.to - st.yaw), Math.cos(st.turn.to - st.yaw)) : 0;   // through a turn the head leads the body
-  rot(B.head, -0.05 + Math.sin(t * 0.7) * 0.04 + Math.sin(t * 1.9) * 0.02 - (lean - 0.06 * st.amt) * 0.8, look + Math.sin(t * 0.53) * 0.08 + Math.max(-0.6, Math.min(0.6, turnRem * 0.4)) + (st.mode === 'walk' && !st.air ? 0 : -0.2 * st.dir), 0);
-  rot(B.chest, Math.sin(t * 1.6) * 0.045 + (st.mode === 'walk' ? sty.lean * st.amt : 0) + (sitE > 0.001 && sitE < 0.999 ? poseLean : 0) + lean * 0.6, -sty.roll * 0.05, -sty.roll * 0.04 + (sty.sway || 0));
+  { const hw = 0.6 + 0.8 * (st._mo ? st._mo.c : 0.5);
+  rot(B.head, -0.05 + Math.sin(t * 0.7) * 0.04 * hw + Math.sin(t * 1.9) * 0.02 * hw - (lean - 0.06 * st.amt) * 0.8, look + Math.sin(t * 0.53) * 0.08 * hw + Math.max(-0.6, Math.min(0.6, turnRem * 0.4)) + (st.mode === 'walk' && !st.air ? 0 : -0.2 * st.dir), 0); }
+  { const br = 1 + 0.6 * (1 - (st._n ? st._n.energy : 0.65));
+  rot(B.chest, Math.sin(t * (1.6 - 0.3 * (1 - (st._n ? st._n.energy : 0.65)))) * 0.045 * br + (st.mode === 'walk' ? sty.lean * st.amt : 0) + (sitE > 0.001 && sitE < 0.999 ? poseLean : 0) + lean * 0.6, -sty.roll * 0.05, -sty.roll * 0.04 + (sty.sway || 0)); }
   if (st.glance && t < st.glance.until && !st.held) mix(B.head, Math.max(-0.35, Math.min(0.3, (st.glance.y - (st.y - CFG.size * 0.8)) / 300)), 0, 0, 1);   // and a nod toward its height
   // The page moving under his feet: a slow scroll he leans against and watches, a fast one (> 600 px/s) he crouches and grabs through,
   // a violent one (> 2000 px/s) he hangs on to and looks up. Eases in over ~0.15 s, lets go over ~0.5 s.

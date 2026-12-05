@@ -896,49 +896,67 @@ loadTHREE(function(){
   function mjReplay(){
     if(_rp||(_mj&&_mj.readyState===1))return;
     _rp={timer:null};
-    Promise.all([fetch('dorm-clips.json?v=20261116a').then(r=>r.ok?r.json():Promise.reject(r.status)),
+    Promise.all([fetch('dorm-clips.json?v=20261204a').then(r=>r.ok?r.json():Promise.reject(r.status)),
       window.MORTAL?MORTAL.ready:Promise.reject('no kernel')]).then(([j])=>{
       if(!_rp)return;
       const m=j.meta,JN=m.row.slice(2,12),BN=m.row.slice(12,22),FPS=30,QUATS=[3,...BN.map((_,q)=>17+4*q)];
-      const head=`RECORDED CLIPS of the real MuJoCo ${m.mujoco} sim (Mortal Agent Frame dorm body, ${m.recorded}); his Mortal kernel picks what comes next, live`;
-      const S={node:'H',energy:1,clip:null,i:0,n:0,last:null,from:null,off:[0,0,0],blend:1,keep:false,act:'',why:''};
+      const head=`RECORDED CLIPS of the real MuJoCo ${m.mujoco} sim (Mortal Agent Frame dorm body, ${m.recorded}); his Mortal kernel + drives pick what comes next, live`;
+      // drives mirror agent_core/motivation.py (same pressures the live dorm body streams); clips stay real MuJoCo
+      const S={node:'H',energy:1,clip:null,i:0,n:0,last:null,from:null,off:[0,0,0],blend:1,keep:false,act:'',why:'',
+        drives:{curious:.15,lonely:.1,restless:.1},heardAt:performance.now(),stall:0};
       const D=window.__dorm={n:0,log:[]};   // what he did, for dorm_probe.py
       const yawOf=r=>Math.atan2(2*(r[3]*r[6]+r[4]*r[5]),1-2*(r[5]*r[5]+r[6]*r[6])),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
       const inPlace=c=>c.from==='H'&&c.to==='H';   // standing gestures: the same anywhere he stands
       const clipFor=id=>j.clips.find(c=>c.id===id&&(c.from===S.node||(inPlace(c)&&S.node!=='B')));
       const sit0=j.clips.find(c=>c.id==='sit').frames[0];
       const B=(id,cat,again,u,words)=>({id,cat,again,words,dur:j.clips.find(c=>c.id===id).frames.length/m.fps,u:c=>clipFor(id)?u(c):0});
-      // utilities as in the frame's dorm repertoire (mortal_agent adapters/mujoco_dorm/body.py); energy is the work his joints did in each clip
+      // utilities as in mortal_agent adapters/mujoco_dorm/body.py dorm_behaviours (clip ids = recorded MuJoCo cuts)
       MORTAL.repertoire('hugo',[
-        B('stand_still','rest',1,c=>.25),
-        B('reach_left','gesture',40,c=>.3),B('reach_right','gesture',40,c=>.3),
-        B('stretch','gesture',50,c=>.25+.3*c.tired,['stretch','morning','~sun']),
-        B('look_left','look',70,c=>.45,['window','curious']),B('look_right','look',70,c=>.45,['window','curious']),
-        B('look_far_left','look',90,c=>.4,['window','curious']),B('look_far_right','look',90,c=>.4,['window','curious']),
-        B('listen_at_door','look',90,c=>.3,['door','visitor','friend']),
-        B('face_room','return',1,c=>.5),
-        B('wander','move',120,c=>.5*c.energy,['explore','walk','room']),
-        B('go_home','return',1,c=>.6),
-        B('sit','bed',45,c=>0,['tired','sleep','rest','bed','~night','~rain']),   // a step of the plan below
-        B('rest','bed',1,c=>.6+.4*c.tired,['sleep','tired','~night','~rain']),
-        B('stand_up','move',1,c=>.3+.5*c.energy)]);
-      MORTAL.plans('hugo',[{goal:'sit on the bed',purpose:'rest his legs',steps:['sit','rest','stand_up'],
-        when:c=>clipFor('sit')&&c.sitOk?.3+.7*c.tired:0}]);   // only where the bed is under him
+        B('stand_still','rest',1,c=>c.seated?0:(c.driven?0.05:0.25)),
+        B('reach_left','gesture',40,c=>c.seated?0:0.3),B('reach_right','gesture',40,c=>c.seated?0:0.3),
+        B('stretch','gesture',50,c=>c.seated?0:0.25+0.3*c.tired,['stretch','morning','~sun']),
+        B('look_left','look',70,c=>c.seated?0:0.3+0.5*c.curious,['window','curious']),
+        B('look_right','look',70,c=>c.seated?0:0.3+0.5*c.curious,['window','curious']),
+        B('look_far_left','look',90,c=>c.seated?0:0.25+0.4*c.curious,['window','curious']),
+        B('look_far_right','look',90,c=>c.seated?0:0.25+0.4*c.curious,['window','curious']),
+        B('listen_at_door','look',90,c=>c.seated?0:0.6*c.lonely,['door','visitor','friend']),
+        B('face_room','return',1,c=>0.5),
+        B('wander','move',120,c=>c.seated?0:(0.2+0.5*c.curious+0.5*c.restless)*(0.3+0.7*c.energy),['explore','walk','room']),
+        B('go_home','return',1,c=>c.seated||c.node==='H'?0:0.2),
+        B('sit','bed',45,c=>0,['tired','sleep','rest','bed','~night','~rain']),
+        B('rest','bed',1,c=>c.seated?0.6+0.4*c.tired:0,['sleep','tired','~night','~rain']),
+        B('stand_up','move',1,c=>c.seated?0.3+0.5*c.energy+0.4*c.restless:0)]);
+      MORTAL.plans('hugo',[
+        {goal:'sit on the bed',purpose:'rest his legs',steps:['sit','rest','stand_up'],
+          when:c=>clipFor('sit')&&c.sitOk?(0.1+0.9*c.tired):0},
+        {goal:'pace the room',purpose:'shake off the restlessness',steps:['wander','look_left','wander'],
+          when:c=>c.seated?0:c.restless*c.energy}]);
+      function tickDrives(did){
+        const d=S.drives,now=performance.now(),sil=(now-S.heardAt)/1000;
+        if(sil>=60)d.lonely=Math.min(1,.2+.8*(sil/120)); else d.lonely=Math.max(0,d.lonely-.02);
+        if(/look|listen|wander|stretch|reach/.test(did||'')){d.curious=Math.max(0,d.curious-.08);S.stall=0;}
+        else {d.curious=Math.min(1,d.curious+.03);S.stall++;}
+        if(/stand_still|rest/.test(did||'')&&S.energy>.5){d.restless=Math.min(1,.1+.02*Math.min(30,S.stall));}
+        else {d.restless=Math.max(0,d.restless-.02);S.stall=Math.max(0,S.stall-1);}
+        if(/listen|wander/.test(did||''))S.heardAt=now;
+      }
       function pick(){
         const l=S.last,now=performance.now();
-        if(S.clip){MORTAL.ended('hugo',true);S.energy=Math.min(1,Math.max(0,S.energy+S.clip.de));if(!inPlace(S.clip))S.node=S.clip.to;D.log[D.log.length-1].t1=now;}
+        if(S.clip){MORTAL.ended('hugo',true);S.energy=Math.min(1,Math.max(0,S.energy+S.clip.de));if(!inPlace(S.clip))S.node=S.clip.to;D.log[D.log.length-1].t1=now;tickDrives(S.act);}
+        const dr=S.drives,pressure=Math.min(1,dr.curious*.4+dr.lonely*.3+dr.restless*.3);
         const a=MORTAL.next('hugo',{node:S.node,seated:S.node==='B',energy:S.energy,tired:1-S.energy,
-          sitOk:!l||(Math.hypot(l[0]-sit0[0],l[1]-sit0[1])<.06&&Math.abs(wrap(yawOf(l)-yawOf(sit0)))<.2)});   // the frame's rule: within 12 cm of home
-        S.act=a?a.id:S.node==='B'?'rest':'stand_still';   // the kernel had nothing: he stays as he is (dorm_probe.py fails on this)
+          curious:dr.curious,lonely:dr.lonely,restless:dr.restless,driven:pressure>=.45,
+          sitOk:!l||(Math.hypot(l[0]-sit0[0],l[1]-sit0[1])<.06&&Math.abs(wrap(yawOf(l)-yawOf(sit0)))<.2)});
+        S.act=a?a.id:S.node==='B'?'rest':'stand_still';
         S.why=!a?'':a.plan?a.plan.purpose:a.reason.includes(' ← ')?'because '+a.reason.split(' ← ')[1]:'';
         const c=S.clip=clipFor(S.act),f=c.frames[0];S.i=0;S.keep=inPlace(c);S.from=l;S.blend=l?0:1;
         S.off=l?[l[0]-f[0],l[1]-f[1],wrap(yawOf(l)-yawOf(f))]:[0,0,0];
-        D.log.push({t0:now,id:S.act,node:S.node,by:a?'kernel':'idle',energy:+S.energy.toFixed(3)});if(D.log.length>400)D.log.shift();}
+        D.log.push({t0:now,id:S.act,node:S.node,by:a?'kernel':'idle',energy:+S.energy.toFixed(3),drives:{...dr}});if(D.log.length>400)D.log.shift();}
       _rp.timer=setInterval(()=>{
-        if(!hugoRoot||!_mjBoneMap)return;   // no body to move yet
+        if(!hugoRoot||!_mjBoneMap)return;
         if(!S.clip||S.i>S.clip.frames.length-1)pick();
         const F=S.clip.frames,i0=Math.floor(S.i),fa=F[i0],fb=F[Math.min(i0+1,F.length-1)],k=S.i-i0,c0=F[0];
-        const r=fa.map((v,n)=>v+(fb[n]-v)*k);   // 15 Hz rows, played at 30
+        const r=fa.map((v,n)=>v+(fb[n]-v)*k);
         const [ox,oy,oa]=S.off,cs=Math.cos(oa),sn=Math.sin(oa),dx=r[0]-c0[0],dy=r[1]-c0[1],hw=Math.cos(oa/2),hz=Math.sin(oa/2),[w,x,y,z]=r.slice(3,7);
         r[0]=c0[0]+dx*cs-dy*sn+ox;r[1]=c0[1]+dx*sn+dy*cs+oy;
         r[3]=hw*w-hz*z;r[4]=hw*x-hz*y;r[5]=hw*y+hz*x;r[6]=hw*z+hz*w;
@@ -947,10 +965,15 @@ loadTHREE(function(){
           for(const g of QUATS)if(p[g]*r[g]+p[g+1]*r[g+1]+p[g+2]*r[g+2]+p[g+3]*r[g+3]<0)for(let n=g;n<g+4;n++)p[n]=-p[n];
           for(let n=2;n<r.length;n++)r[n]=p[n]+(r[n]-p[n])*t;}
         S.last=r;S.i+=m.fps/FPS;D.n=++S.n;
-        const d={pos:r.slice(0,3),quat:r.slice(3,7),bones:{},feel:{chest:r[57],head:r[58],head_yaw:r[59]},act:S.act,why:S.why};
+        // drive→feel overlay (mujoco_dorm/game_feel.py mapping); base feel stays recorded MuJoCo
+        const tired=1-S.energy,hw2=.6+.8*S.drives.curious,tt=S.n/FPS,idle=!/wander|go_home/.test(S.act);
+        const breath=idle?Math.sin(tt*(1.6-.3*tired))*0.045*(1+.6*tired):0;
+        const wander=idle?(Math.sin(tt*.53)*.08+Math.sin(tt*.7)*.04)*hw2:0;
+        const d={pos:r.slice(0,3),quat:r.slice(3,7),bones:{},feel:{chest:(r[57]||0)+breath,head:r[58]||0,head_yaw:(r[59]||0)+wander,breath,wander},
+          act:S.act,why:S.why,energy:+S.energy.toFixed(3),drives:{...S.drives,pressure:+(S.drives.curious*.4+S.drives.lonely*.3+S.drives.restless*.3).toFixed(2)},src:'mortal_agent/mujoco_dorm-clips'};
         JN.forEach((n,q)=>d[n]=r[7+q]);BN.forEach((n,q)=>d.bones[n]=r.slice(17+4*q,21+4*q));
         _mjReady=true;_mjData=d;applyMjDataToHugo(d);
-        if(S.n%15===0)mjCaption(d,head);},1000/FPS);
+        if(S.n%15===0)mjCaption(d,head+` · e ${d.energy} c ${d.drives.curious.toFixed(2)}`);},1000/FPS);
       HugoAgent.state.physicsMode='mujoco-replay';setPhysicsBadge(true,'▶ PHYSICS: MUJOCO (RECORDED CLIPS)');
     }).catch(e=>{console.warn('[MuJoCo] clips unavailable',e);_rp=null;setPhysicsBadge(false);});}
   function mjStopReplay(){if(_rp){clearInterval(_rp.timer);_rp=null;}}
