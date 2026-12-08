@@ -1,11 +1,39 @@
 tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
+0,26,fanduel,Software Engineer,"Atlanta, Georgia, United States","$116,000 - $145,000",2026-12-08,0,https://www.fanduel.careers/open-positions?gh_jid=8430228,greenhouse,2026-12-08
+0,15,torq,Cloud Security Infrastructure Engineer ,United States,,2026-12-08,0,https://job-boards.greenhouse.io/torq/jobs/6216577004,greenhouse,2026-12-08
+0,11,fivetran,AI Technical Engineer,"Oakland, California, United States, AMER",,2026-12-08,0,https://www.fivetran.com/careers/job?gh_jid=8225825003,greenhouse,2026-12-08
 0,11,crusoe,Quality Supervisor,"Arvada, CO - US",,2026-12-08,0,https://jobs.ashbyhq.com/Crusoe/562ee44a-169d-4959-bc6c-16eda76bf547,ashby,2026-12-08
+0,10,lambda,"Enterprise Acount Executive - BFSI, Public Cloud",San Francisco Office (Second St) remote,$145K – $188K • Multiple Ranges,2026-12-08,3,https://jobs.ashbyhq.com/Lambda/5bcbba41-257c-4dc8-b972-adfaa3c93125,ashby,2026-12-08
+0,9,upkeep,Solutions Engineer,Los Angeles,,2026-12-08,2,https://job-boards.greenhouse.io/upkeep/jobs/5497888008,greenhouse,2026-12-08
+0,9,formlabs,Robotic Systems Integration Engineer,"Somerville, MA",,2026-12-08,0,https://careers.formlabs.com/job/8447491/apply/?gh_jid=8447491,greenhouse,2026-12-08
+0,8,okta,Sr Site Reliability Engineer,Washington D.C.,,2026-12-08,2,https://www.okta.com/company/careers/opportunity/8464073?gh_jid=8464073,greenhouse,2026-12-08
+0,8,pathrobotics,Equipment Support Specialist Epsilon Data Manipulation T1.2,"Columbus, OH",,2026-12-08,0,https://boards.greenhouse.io/pathrobotics/jobs/8976823002?gh_jid=8976823002,greenhouse,2026-12-08
+0,7,rocketlab,Flight Software Engineer I,"Littleton, CO",,2026-12-08,0,https://job-boards.greenhouse.io/rocketlab/jobs/7785980003,greenhouse,2026-12-08
+0,6,chime,"Technical Implementation Specialist, Systems Engagements Team","Chicago, IL, USA; New York, NY, USA; San Francisco, CA, USA",,2026-12-08,0,https://boards.greenhouse.io/chime/jobs/8967437002?gh_jid=8967437002,greenhouse,2026-12-08
+0,6,cube,Content Capture Automation Junior Analyst,Pondicherry remote,,2026-12-08,0,https://jobs.ashbyhq.com/CUBE/db5a8350-e74f-47e9-90c9-8e161d071348,ashby,2026-12-08
+0,5,carvana,Security Associate - 3rd Shift,"Rio Linda, CA",,2026-12-08,2,https://www.carvana.com/careers/apply?gh_jid=8463734,greenhouse,2026-12-08
+0,5,coalition,Associate Incident Response Analyst,"Denver, CO",,2026-12-08,3,https://www.coalitioninc.com/job-posting?gh_jid=4760677005,greenhouse,2026-12-08
+0,5,gitlab,"Customer Success Engineer, MEA","Remote, KSA",,2026-12-08,0,https://job-boards.greenhouse.io/gitlab/jobs/8968436002,greenhouse,2026-12-08
+0,2,tailscale,Product Growth Engineer,Remote (United States),,2026-12-08,0,https://job-boards.greenhouse.io/tailscale/jobs/4755138005,greenhouse,2026-12-08
+0,2,mongodb,"Financial Analyst, P&T",New York City,,2026-12-08,3,https://www.mongodb.com/careers/job/?gh_jid=8462952,greenhouse,2026-12-08
+0,2,vast,Avionics Test Technician II,"Long Beach, California, United States",,2026-12-08,2,https://boards.greenhouse.io/vast/jobs/4734801006?gh_jid=4734801006,greenhouse,2026-12-08
+0,2,vast,Avionics Test Technician II,"Long Beach, California, United States",,2026-12-08,2,https://boards.greenhouse.io/vast/jobs/4734800006?gh_jid=4734800006,greenhouse,2026-12-08
 0,9,coreweave,Firmware Engineer,"New York, NY / Sunnyvale, CA / Bellevue, WA","$120,000 to $160,000",2026-12-07,2,https://coreweave.com/careers/job?4734524006&board=coreweave&gh_jid=4734524006,greenhouse,2026-12-08
 0,8,tailscale,GTM Engineer,Remote (United States),,2026-12-07,0,https://job-boards.greenhouse.io/tailscale/jobs/4761527005,greenhouse,2026-12-08
 0,7,rocketlab,Quality Inspector I,"Long Beach, CA",,2026-12-07,0,https://job-boards.greenhouse.io/rocketlab/jobs/8227842003,greenhouse,2026-12-08
 0,5,andurilindustries,Cooler Integration Technician,"Hudson, New Hampshire, United States",,2026-12-07,3,https://boards.greenhouse.io/andurilindustries/jobs/5303568007?gh_jid=5303568007,greenhouse,2026-12-08
 0,4,upstart,"Associate, Regulatory Reporting & Data Specialist",United States | Remote,,2026-12-07,3,https://careers.upstart.com/jobs?gh_jid=8460862,greenhouse,2026-12-08
+0,3,veeva,Security Engineer,Massachusetts - Boston remote,"$ 95,000 - $145,000",2026-12-07,3,https://jobs.lever.co/veeva/1716a82a-2aed-4473-8bc1-76fd683cd8b3,lever,2026-12-08
+1,15,databricks,"AI Engineer – Forward Deployed Engineering (AI FDE), U.S. Public Sector (Federal Focus)","Maryland; Virginia; Washington, D.C.",,2026-12-08,0,https://databricks.com/company/careers/open-positions/job?gh_jid=8931449002,greenhouse,2026-12-08
+1,12,spacex,Operations Engineer (Starship),"Bastrop, TX",,2026-12-08,1,https://boards.greenhouse.io/spacex/jobs/8949367002?gh_jid=8949367002,greenhouse,2026-12-08
 1,11,openai,"Engineering Leader, Agent Kernel",San Francisco remote,$401K – $510K,2026-12-08,0,https://jobs.ashbyhq.com/openai/2eb52315-a00b-4322-a3c8-dc722f08f8ad,ashby,2026-12-08
+1,10,spacex,Operations Engineer (Starshield),"Hawthorne, CA",,2026-12-08,0,https://boards.greenhouse.io/spacex/jobs/8976699002?gh_jid=8976699002,greenhouse,2026-12-08
+1,9,coinbase,Software Engineer,Remote - USA,,2026-12-08,0,https://www.coinbase.com/careers/positions/8457950?gh_jid=8457950,greenhouse,2026-12-08
+1,7,spacex,"IT Systems Administrator, Mission Systems","Vandenberg, CA",,2026-12-08,3,https://boards.greenhouse.io/spacex/jobs/8972546002?gh_jid=8972546002,greenhouse,2026-12-08
+1,5,spacex,"Environmental Health & Safety Specialist, Technical Training ","Bastrop, TX",,2026-12-08,3,https://boards.greenhouse.io/spacex/jobs/8971898002?gh_jid=8971898002,greenhouse,2026-12-08
+1,5,openai,"2026 Data Center OpenHouse, Eastland, Texas",US - Remote remote,$125K – $400K • Offers Equity,2026-12-08,0,https://jobs.ashbyhq.com/openai/c3c752e9-e996-40b0-b0d3-be58aa209d26,ashby,2026-12-08
+1,2,relativity,Infrastructure Engineer I,"Stennis Space Center, Mississippi, United States",,2026-12-08,0,https://boards.greenhouse.io/relativity/jobs/8975125002?gh_jid=8975125002,greenhouse,2026-12-08
+1,0,spacex,Supplier Quality Specialist (Starlink Aviation),"Woodinville, WA",,2026-12-08,2,https://boards.greenhouse.io/spacex/jobs/8975237002?gh_jid=8975237002,greenhouse,2026-12-08
 1,13,spacex,Automation & Controls Technician (Starship Production),"Starbase, TX",,2026-12-07,0,https://boards.greenhouse.io/spacex/jobs/8970885002?gh_jid=8970885002,greenhouse,2026-12-08
 1,13,spacex,Network Operations Engineer (Starlink Mobile),"Redmond, WA",,2026-12-07,2,https://boards.greenhouse.io/spacex/jobs/8975263002?gh_jid=8975263002,greenhouse,2026-12-08
 1,10,spacex,Avionics Test Specialist (Avionics Test Lab),"Hawthorne, CA",,2026-12-07,1,https://boards.greenhouse.io/spacex/jobs/8974906002?gh_jid=8974906002,greenhouse,2026-12-08
