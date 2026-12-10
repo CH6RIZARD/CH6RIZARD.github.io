@@ -1,0 +1,36 @@
+{
+ "from": "C:/surgents/soul-core (CH6RIZARD surgents umbrella repo)",
+ "commit": "81ef413ece5910819ab03e96ec5991f387bfc2c1",
+ "committed": "2026-12-10T01:48:57-05:00",
+ "source_dirty_at_sync": false,
+ "synced": "2026-12-10T01:56:29-0500",
+ "contract": "C:/surgents/docs/ONE_SOUL.md",
+ "files": {
+  "characters/dove.json": "73f8a4f38dd5cf9f0e75000f0cb41d80d079a363790bae79b24bb73eb42835bd",
+  "characters/hugo.json": "b6e50295d45df42bfd08b42bdc41d8782ea495c0276e872754dbccc2a27ea97c",
+  "characters/void-gold.json": "0a5f9726f304db88801a71591cf724c2653f88310847cdb32e9909a6d5f2ca8c",
+  "characters/void.json": "0279f726052b7600c972c71c781d1b58eb49b131c4de80bb57f114237c8815dd",
+  "docs/EMERGENT_VECTOR.md": "a0d06f492b9003672d80fdb01456178fef5a2f439050d80e94216ff66d5600bf",
+  "docs/EMERGENT_VECTOR_CONSTANT.json": "ab836d9dce4ffa1412b7fe59b1edb214dc1d7518a3bae952cb4e1ef9e2e69810",
+  "docs/EMERGENT_VECTOR_PROOF.md": "f9e40f6daec2282d1a4450b876a844ecf241b4e0401094a3c7d84069896b6121",
+  "mind/mind.py": "ed2999b83dba9416f49bbc572f9c72bc2e58ece69da9e5c047113501108b4965",
+  "soul/00_emergent.js": "1fd1493467dcffd033f31cb9f632fc024b44a51553dfee1c16a79753370723c4",
+  "soul/02_grounded.js": "fd04df3150b132b2552cd417bafdca448a241cb6ae916958ffdb45cf5b338681",
+  "soul/05_motion_field.js": "06539169be4414640908636aef80e2cbd1f73c2d4e0e3ce0d92befd536e5ccb0",
+  "soul/09j_low_gait.js": "e042efd8d882ceaa194249ba7ab3dd1277f4678e9569a67d08c07e2cebeef845",
+  "soul/50_inner_life.js": "67510ed73703019688559677f2194185b7052945034132bb559703bed7798042",
+  "soul/85_will.js": "ca04082c1de720554dbc547da812a6ffc07eabdee3b9964e3bb77a0eac5d5824",
+  "soul/96_life.js": "7a664e03ceb05cbd63e269239f60cbd8b12b7f0e2fa28e7a141bce351ce96fd6",
+  "soul/98_mind.js": "1e26a4daa902e8024a80e28932dd78a65131a91103aee40eb2ef0356abcb9404"
+ },
+ "soul": [
+  "00_emergent.js",
+  "02_grounded.js",
+  "05_motion_field.js",
+  "09j_low_gait.js",
+  "50_inner_life.js",
+  "85_will.js",
+  "96_life.js",
+  "98_mind.js"
+ ]
+}
