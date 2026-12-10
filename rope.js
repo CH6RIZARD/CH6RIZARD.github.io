@@ -37,7 +37,25 @@ export function bootRope({ st, armMix, handGrip, pack, hand, moving, setHolding,
     return { n, seg, x, y, px: x.slice(), py: y.slice(), w: new Float64Array(n + 1).fill(1), on: new Int16Array(n + 1).fill(-1), hit: new Uint8Array(n + 1), ax, ay, pinned: true, rest: seg, fi: 0, h: null };
   }
   const floorsNow = () => { const f = (window.__hugoFloors ? window.__hugoFloors() : []).filter(f => f.support !== false); if (st.climb && st.climb.f && !f.includes(st.climb.f)) f.push(st.climb.f); return f; };
-  function support(F, x, y0) { let best = -1, by = Infinity; for (let j = 0; j < F.length; j++) { const f = F[j]; if (x >= f.x1 && x <= f.x2 && f.y - RAD >= y0 - 1.5 && f.y < by) { by = f.y; best = j; } } return best; }   // the highest ledge top at or under where it was
+  // Every ledge is a solid, not a line: a heading is its letters (each run of glyph columns a block from its own ink top down to the
+  // line's bottom, so the rope drapes into the dips, hangs between words and rests against a letter's side), a box is its whole
+  // rect (top and walls), anything else (the page bottom, a rule) a one-way top.
+  const solids = (F, ax, ay) => { const S = [], inside = q => ax > q.l && ax < q.r && ay > q.t && ay < q.b, push = q => { if (q.one || !inside(q)) S.push(q); }; for (const f of F) {
+    if (f.runs && f.runs.length) { const b = f.yb ?? f.y + 24 * K; for (const u of f.runs) push({ l: u.x1, r: u.x2, t: u.top, b }); }
+    else if (f.bh > 4) push({ l: f.x1, r: f.x2, t: f.y, b: f.y + f.bh });   // a box the line starts inside (taller than the view) is no wall to it
+    else S.push({ l: f.x1, r: f.x2, t: f.y, b: f.y, one: true }); } return S; };
+  function contact(S, i, x, y, px, py, on) {   // push point i out of every solid, through the face it came in by (its last substep position)
+    for (let j = 0; j < S.length; j++) { const s = S[j], l = s.l - RAD, r = s.r + RAD, t = s.t - RAD;
+      if (x[i] <= l || x[i] >= r || y[i] <= t) continue;
+      if (s.one) { if (py[i] <= t + 1.5 && y[i] < t + 12 * RAD + 8) { y[i] = t; on[i] = j; } continue; }
+      const b = s.b + RAD; if (y[i] >= b) continue;
+      if (py[i] <= t + 0.5) { y[i] = t; on[i] = j; }
+      else if (px[i] <= l + 0.5) x[i] = l;
+      else if (px[i] >= r - 0.5) x[i] = r;
+      else if (py[i] >= b - 0.5) y[i] = b;
+      else { const m = Math.min(y[i] - t, r - x[i], x[i] - l, b - y[i]); if (m === y[i] - t) { y[i] = t; on[i] = j; } else if (m === r - x[i]) x[i] = r; else if (m === x[i] - l) x[i] = l; else y[i] = b; }
+      if (x[i] === l || x[i] === r) on[i] = on[i] >= 0 ? on[i] : -2 - j; }   // -2-j: against a solid's side
+  }
   function heap(n, x, y, w, on, F, hit) {   // rope on rope: what lands on the heap lies on top of it
     const D = 2 * RAD; for (let i = 0; i <= n; i++) for (let j = i + 2; j <= n; j++) {
       const dx = x[j] - x[i], dy = y[j] - y[i]; if (dx > D || dx < -D || dy > D || dy < -D) continue; const d = Math.hypot(dx, dy) || 1e-3; if (d >= D) continue;
@@ -45,7 +63,7 @@ export function bootRope({ st, armMix, handGrip, pack, hand, moving, setHolding,
   }
   function step(h, F, hold, steer) {   // one substep: integrate, then project lengths, tether, his grip, contact
     const { n, x, y, px, py, w, on, hit } = P, H = P.h; hit.fill(0);
-    for (let i = 0; i <= n; i++) { if (!w[i]) continue; const vx = (x[i] - px[i]) * 0.998, vy = (y[i] - py[i]) * 0.998; px[i] = x[i]; py[i] = y[i]; x[i] += vx; y[i] += vy + G * h * h; on[i] = support(F, x[i], py[i]); }
+    for (let i = 0; i <= n; i++) { if (!w[i]) continue; const vx = (x[i] - px[i]) * 0.998, vy = (y[i] - py[i]) * 0.998; px[i] = x[i]; py[i] = y[i]; x[i] += vx; y[i] += vy + G * h * h; on[i] = -1; }
     if (H && !hold) { const vx = (H.x - H.px) * (H.calm ? 0.9 : 0.999), vy = (H.y - H.py) * 0.999; H.px = H.x; H.py = H.y; H.x += vx + steer * h * h; H.y += vy + G * h * h; }
     for (let it = 0; it < ITER; it++) {
       for (let i = 0; i < n; i++) {   // segment lengths (the rest shrinks while he reels it in)
@@ -59,9 +77,9 @@ export function bootRope({ st, armMix, handGrip, pack, hand, moving, setHolding,
         if (ws > 0) { const kx = (H.x - (x[g] * (1 - u) + x[g + 1] * u)) / ws, ky = (H.y - (y[g] * (1 - u) + y[g + 1] * u)) / ws; H.x -= wh * kx; H.y -= wh * ky; x[g] += a * kx; y[g] += a * ky; x[g + 1] += b * kx; y[g + 1] += b * ky; }   // his grip: the point on the line at the length let out, moved by both
       }
       if (it % 3 === 2) heap(n, x, y, w, on, F, hit);
-      for (let i = 0; i <= n; i++) { const j = on[i]; if (j >= 0 && y[i] > F[j].y - RAD && x[i] >= F[j].x1 && x[i] <= F[j].x2) y[i] = F[j].y - RAD; }   // on a ledge top, never through it
+      for (let i = 0; i <= n; i++) if (w[i]) contact(F, i, x, y, px, py, on);   // never inside a letter or a box: over it, beside it or under it
     }
-    for (let i = 0; i <= n; i++) { const j = on[i]; if ((j >= 0 && y[i] >= F[j].y - RAD - 0.01 && x[i] >= F[j].x1 && x[i] <= F[j].x2) || (hit[i] && j >= 0 && y[i] >= F[j].y - 12 * RAD)) { px[i] += (x[i] - px[i]) * 0.6; if (py[i] < y[i]) py[i] = y[i]; } }   // friction where it lies (on the ledge or on the heap): no slide, no bounce
+    for (let i = 0; i <= n; i++) { const j = on[i]; if (j >= 0 || (hit[i] && (on[i - 1] >= 0 || on[i + 1] >= 0))) { px[i] += (x[i] - px[i]) * 0.6; if (py[i] < y[i]) py[i] = y[i]; } else if (j < -1) py[i] += (y[i] - py[i]) * 0.3; }   // friction where it lies (on a top or on the heap): no slide, no bounce; along a side it drags
   }
   function tick() {
     if (!R) return;
@@ -77,7 +95,7 @@ export function bootRope({ st, armMix, handGrip, pack, hand, moving, setHolding,
       return;
     }
     if (!P) P = build(R.ax, R.ay, C && C.f ? C.f.y : R.ay + innerHeight);
-    const F = floorsNow(), hs = drawn ? [grip('L'), grip('R')].sort((a, b) => a.y - b.y) : [];
+    const F = solids(floorsNow(), P.ax, P.ay), hs = drawn ? [grip('L'), grip('R')].sort((a, b) => a.y - b.y) : [];
     let hold = null, steer = 0;
     if (R.ph === 'down') {   // he lets the line out through his hands: the grip is the length between the anchor and them
       const my = hs.length ? (hs[0].y + hs[1].y) / 2 : st.y - size * 0.7, fi = Math.min(P.n, (my - P.ay) / P.rest);
@@ -97,7 +115,7 @@ export function bootRope({ st, armMix, handGrip, pack, hand, moving, setHolding,
     for (let i = 1; i < P.n; i++) d += `Q${P.x[i].toFixed(1)} ${P.y[i].toFixed(1)} ${((P.x[i] + P.x[i + 1]) / 2).toFixed(1)} ${((P.y[i] + P.y[i + 1]) / 2).toFixed(1)}`;
     d += `L${P.x[P.n].toFixed(1)} ${P.y[P.n].toFixed(1)}`;
     path.setAttribute('d', d); svg.style.display = '';
-    dbg = { ph: R.ph, d, hands: hs, ax: P.ax, ay: P.ay, n: P.n, seg: P.seg, fi: P.fi, x: Array.from(P.x), y: Array.from(P.y), vx: Array.from(P.x, (v, i) => (v - P.px[i]) / (h || 1)), vy: Array.from(P.y, (v, i) => (v - P.py[i]) / (h || 1)), on: Array.from(P.on, j => (j >= 0 ? F[j].y : null)), H: P.h && { x: P.h.x, y: P.h.y } };
+    dbg = { ph: R.ph, d, hands: hs, ax: P.ax, ay: P.ay, n: P.n, seg: P.seg, fi: P.fi, x: Array.from(P.x), y: Array.from(P.y), vx: Array.from(P.x, (v, i) => (v - P.px[i]) / (h || 1)), vy: Array.from(P.y, (v, i) => (v - P.py[i]) / (h || 1)), on: Array.from(P.on, (j, i) => (j >= 0 ? F[j].t - RAD : (q => q ? q.t - RAD : null)(F.find(q => !q.one && P.x[i] > q.l - RAD && P.x[i] < q.r + RAD && q.t - RAD >= P.y[i] && q.t - RAD - P.y[i] < 14 * RAD)))), H: P.h && { x: P.h.x, y: P.h.y } };
   }
   const mixv = (a, b, w) => a.map((v, i) => v + (b[i] - v) * w);
   return {
