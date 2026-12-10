@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { makeCoil, bootRope } from './rope.js?v=20261210r1';
+import { makeCoil, bootRope } from './rope.js?v=20261210c1';
 
 const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _p = new THREE.Vector3(), _p2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(), _s2 = new THREE.Vector3(), _v = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
@@ -88,7 +88,7 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
 
   let hand = 'R', job = null, holding = null, dropped = false, shakeT = 0, reading = 0, sway = [0, 0, 0, 0], lastC = null, lastV = new THREE.Vector3(), packW = 0, pushS = 0, maxPen = 0;
   // take: the hand on the camera's side holds the item, so it shows
-  const run = (kind, item, fast) => new Promise(res => { if (kind === 'take') hand = B.handL.getWorldPosition(_v).z > B.handR.getWorldPosition(_p).z ? 'L' : 'R'; job = { kind, item, u: 0, dur: fast ? 0.55 : 1.7, res }; });
+  const run = (kind, item, fast, gate) => new Promise(res => { if (kind === 'take') hand = B.handL.getWorldPosition(_v).z > B.handR.getWorldPosition(_p).z ? 'L' : 'R'; job = { kind, item, u: 0, dur: fast ? 0.55 : 1.7, res, gate }; });   // gate: a stow holds with the item at the open mouth while gate() says so (the rope's coil going in)
   const moving = () => st.air || st.held || st.dead || st.mode === 'climb' || st.mode === 'lane' || (st.mode === 'walk' && st.amt > 0.15);
   const movingWhy = () => st.dead ? 'dead' : st.held ? 'being held' : st.air ? 'in the air' : st.mode === 'climb' ? 'climbing' : st.mode === 'lane' ? 'changing lane' : 'walking';
   let lastWhy = null, lastPose = performance.now();
@@ -103,15 +103,34 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
       if (holding === item) return Promise.resolve({ ok: true, item, why: 'already holding it' });
       return holding ? api.stow().then(() => api.take(item)) : run('take', item); },   // busy at once, so a caller's next check sees it
     get why() { return lastWhy; },
-    stow() { if (holding === 'rope' && api.rope && api.rope.out) return no('busy: the rope is out');   // he is on it, or tugging it free: rope.js stows it itself
-      if (!holding && !job) return Promise.resolve({ ok: true, item: null, why: 'nothing in hand' }); if (job) return new Promise(r => { const j = job, f = j.res; j.res = v => { f(v); r(api.stow()); }; }); return run('stow', holding); },
+    stow(gate) { if (holding === 'rope' && api.rope && api.rope.out) return no('busy: the rope is out');   // he is on it, or tugging it free: rope.js stows it itself
+      if (!holding && !job) return Promise.resolve({ ok: true, item: null, why: 'nothing in hand' }); if (job) return new Promise(r => { const j = job, f = j.res; j.res = v => { f(v); r(api.stow(gate)); }; }); return run('stow', holding, false, gate); },
+    get gated() { return gated; },
+    coilW(out) { if (job && job.item === 'rope' && lastItemU > 0) return out.copy(items.rope.position); if (job && job.item === 'rope') { root.updateMatrixWorld(true); return mouth.getWorldPosition(out); } return handGrip(hand, out); },   // where the coil is: his fist, then on its way to the mouth
+    mouthW(out) { root.updateMatrixWorld(true); return mouth.getWorldPosition(out); },
+    probe() { const o = {}, pg = v => [+(v.x + innerWidth / 2 + scrollX).toFixed(2), +(innerHeight / 2 - v.y + scrollY).toFixed(2)];   // debug: bone world rotations and page positions, the feet plant
+      for (const [k, b] of Object.entries({ hips: B.hips, chest: B.chest, thighL: B.thighL, thighR: B.thighR, shinL: B.shinL, shinR: B.shinR, armL: B.armL, armR: B.armR, foreL: B.foreL, foreR: B.foreR, footL: footB[0], footR: footB[1] })) if (b) { b.getWorldQuaternion(_q); b.getWorldPosition(_p); o[k] = { q: [_q.x, _q.y, _q.z, _q.w].map(v => +v.toFixed(5)), p: pg(_p) }; }
+      o.drop = +lastDrop.toFixed(2); return o; },
     shake() { if (holding !== 'food' || job) return false; shakeT = 1.1; return true; },
   };
   window.__pack = api;
-  const rope = api.rope = canvas ? bootRope({ st, armMix, handGrip: (s, o) => handGrip(s, o), pack: api, hand: () => hand, moving, setHolding: v => { if (job) { const j = job; job = null; j.res({ ok: false, item: null, why: 'interrupted: the rope' }); } holding = v; }, size, persp, canvas }) : null;   // the rope down when there is no edge (rope.js)
+  const rope = api.rope = canvas ? bootRope({ st, armMix, mix, B, aim: (s, x, y) => aimArm(s, x, y), handGrip: (s, o) => handGrip(s, o), pack: api, hand: () => hand, moving, setHolding: v => { if (job) { const j = job; job = null; j.res({ ok: false, item: null, why: 'interrupted: the rope' }); } holding = v; }, size, persp, canvas }) : null;   // the rope down when there is no edge (rope.js)
 
   // world placement of things
   const handGrip = (side, out) => { const h = side === 'L' ? B.handL : B.handR, f = side === 'L' ? B.foreL : B.foreR; h.getWorldPosition(out); f.getWorldPosition(_g); return out.addScaledVector(_g.sub(out).negate(), 0.55); };   // a little past the wrist, into the palm
+  // An arm aimed at a page point (the rope where it lies): the shoulder-to-point direction in his body frame (out, up, forward), a little forward so the arm never cuts through him
+  const _aq = new THREE.Quaternion(), _ad = new THREE.Vector3();
+  function aimArm(side, px, py) { const BD = body(); if (!BD) return [0.15, -0.8, 0.4]; (side === 'L' ? B.armL : B.armR).getWorldPosition(_a);
+    _ad.set(px - scrollX - innerWidth / 2 - _a.x, innerHeight / 2 - (py - scrollY) - _a.y, 0); if (_ad.lengthSq() < 1e-6) return [0.15, -0.8, 0.4];
+    _ad.normalize().applyQuaternion(model.getWorldQuaternion(_aq).invert()); const sx = side === 'L' ? 1 : -1;
+    return [_ad.dot(BD.left) * sx, _ad.dot(BD.up), _ad.dot(BD.fwd) + 0.35]; }
+  // Feet planted while his knees take a landing (rope.js plantW): lower him by the height his bent legs lost, measured off the posed bones
+  const inner = model.parent, footB = ['L', 'R'].map(sd => { let b = null; model.traverse(o => { if (!b && o.isBone && new RegExp('^DEF-foot.?' + sd + '_').test(o.name)) b = o; }); return b; });
+  let lastDrop = 0;
+  function plant(w) { lastDrop = 0; if (!(w > 0) || !inner || !footB[0] || !footB[1]) return; let ext = -1e9, L = 0;
+    for (const [th, sh, ft] of [[B.thighL, B.shinL, footB[0]], [B.thighR, B.shinR, footB[1]]]) { th.getWorldPosition(_a); sh.getWorldPosition(_b); ft.getWorldPosition(_c); const e = _a.y - _c.y; if (e > ext) { ext = e; L = _a.distanceTo(_b) + _b.distanceTo(_c); } }
+    const drop = Math.max(0, L - ext) * w; if (drop < 0.01) return; lastDrop = drop;
+    inner.position.y -= drop / ((inner.parent && inner.parent.scale.y) || 1); inner.updateMatrixWorld(true); }
   function place(u, it) {   // u: 0 on his back .. 1 swung round in front of him, the pocket toward the camera
     const C = B.chest.matrixWorld; _m.multiplyMatrices(C, backLocal).decompose(_p, _q, _s);
     if (u > 0) {
@@ -191,19 +210,21 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
     cpts.geometry.attributes.position.needsUpdate = true; cpts.visible = any || !!bagAt;
   }
 
-  let F = null;
+  let F = null, gated = false, lastItemU = 0; const GATE = 0.53;
   const pose = dt => {
     dt = Math.min(dt, 0.1);
     lastPose = performance.now();
     const out = !!(rope && rope.out);   // the rope is out as a line: no coil in his hand, his arms are the rope's
-    if (moving() && (holding || job) && !(job && job.kind === 'stow') && !(out && holding === 'rope')) {
+    if (moving() && (holding || job) && !(job && job.kind === 'stow') && !(holding === 'rope' && rope && rope.busy)) {
       const why = 'interrupted: ' + movingWhy();
       if (job) { const j = job; lastWhy = why; job = { kind: 'stow', item: j.item, u: 1 - j.u, dur: 0.55, res: () => {} }; j.res({ ok: false, item: null, why }); }   // reversed from where it was
       else { lastWhy = 'stowed: ' + movingWhy(); run('stow', holding, true); } }
     // the take timeline (stow plays it backwards): swing off, flap open, item out into the hand, flap shut, swing back
+    if (!job) gated = false;
     let u = 1, swingU = 0, flapU = 0, itemU = holding && !out ? 1 : 0, itemName = holding, wShoulder = 0, wPocket = 0, wHold = holding && !out ? 1 : 0, wPack = 0;
     if (job) {
-      job.u = Math.min(1, job.u + dt / job.dur); u = job.kind === 'take' ? job.u : 1 - job.u; itemName = job.item;
+      job.u = Math.min(1, job.u + dt / job.dur); gated = false; if (job.gate && job.kind === 'stow' && job.u >= GATE && job.gate()) { job.u = GATE; gated = true; }   // item at the open mouth, his hand in it: held there while the coil goes in
+      u = job.kind === 'take' ? job.u : 1 - job.u; itemName = job.item;
       swingU = Math.min(sm(u / 0.3), 1 - sm((u - 0.82) / 0.18)); flapU = Math.min(sm((u - 0.26) / 0.14), 1 - sm((u - 0.72) / 0.12));
       itemU = u < 0.42 ? 0 : sm((u - 0.45) / 0.25) * 0.98 + 0.02;
       wShoulder = Math.sin(Math.PI * Math.min(1, u / 0.32)); wPocket = Math.min(sm((u - 0.3) / 0.12), 1 - sm((u - 0.5) / 0.2)); wHold = sm((u - 0.55) / 0.2); wPack = swingU;
@@ -228,6 +249,7 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
   const prevBR = scene.onBeforeRender;
   scene.onBeforeRender = (...a) => { prevBR.apply(scene, a); if (F) placeAll(F); };
   function placeAll({ dt, swingU, flapU, itemU, itemName, offW }) {
+    if (rope) plant(rope.plantW);
     // the pack: follow-through on a spring driven by the chest's acceleration (it lags a start, swings past a stop)
     B.chest.getWorldPosition(_p); _p.x += scrollX; _p.y -= scrollY;   // page space: a scroll is not a jolt
     if (lastC) { const v = _v.copy(_p).sub(lastC).divideScalar(Math.max(dt, 1e-3)), acc = _x.copy(v).sub(lastV).divideScalar(Math.max(dt, 1e-3)); lastV.copy(v);
@@ -242,6 +264,7 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
     lid.rotation.x = OPEN * flapU;
     for (const n of Object.keys(items)) if (n !== itemName) items[n].visible = false;
     if (itemName) placeItem(itemName, itemU);
+    lastItemU = itemName === 'rope' ? itemU : 0; if (itemName === 'rope' && rope && rope.busy) items.rope.visible = false;   // the coil is the line's own loops (rope.js) until the last of it is through the mouth
     let bagAt = null;
     if (holding === 'food' && shakeT > 0) {
       bagAt = items.food.getWorldPosition(new THREE.Vector3()).addScaledVector(_y.set(0, -1, 0), packW * 0.12);

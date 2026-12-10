@@ -568,15 +568,16 @@ window.SCION_BOOT = R => {
       case 'stretch_wing': a.stretchT = 1.1 + 0.8 * p.durK; a.stretchPh = 0.28 + 0.17 * p.amp; break;
       case 'sleep': a.sleepT = 8 + 8 * p.durK; a.restT = a.sleepT; break;
       case 'visit': { if (it.target) a.seen.add(it.target); const sp = spotOn(it.target); if (sp) go(sp, null); else window.MORTAL?.done('dove'); break; }
-      case 'eat': a.eatWish = performance.now() + 15000; break;   // the agent asked to eat: food wins its next beat even outside a meal
+      case 'eat': if ((REL.foods || []).some(f => f.st !== 'gone')) a.eatWish = performance.now() + 15000; else cant(); break;   // no food on the page: nothing to eat (never a peck at air)   // the agent asked to eat: food wins its next beat even outside a meal
       case 'explore': go(landingNear(scrollX + rand(80, innerWidth - 80), scrollY + rand(160, innerHeight - 60), a.spot), null); break;
       case 'approach_visitor':
+        if (!mouse) { cant(); break; }   // no visitor's hand on the page: nobody to go to
         if (performance.now() < (a.wary || 0)) { a.watchT = rand(2, 4); break; }   // still wary of you
         if (mouse && Math.hypot(mouse.x - a.x, mouse.y - a.y) > 160) takeOff({ follow: true, label: 'the visitor' }, null);
         else if (mouse) go(landingNear(mouse.x + rand(-220, 220), mouse.y + rand(-140, 100), a.spot), null);   // already close: a new spot near them
         a.watchT = 5; break;
       case 'visit_hugo': { const h = window.__hugo;   // the mind asked for it outside a moment with him (inside one it is only a bias)
-        if (h && h.floor) { go(landingNear(h.x + (Math.random() < 0.5 ? -1 : 1) * rand(40, 160), h.y), 'to Hugo'); REL.ev('dove', 'approach', 'hugo', 0.1); } break; }
+        if (h && h.floor) { go(landingNear(h.x + (Math.random() < 0.5 ? -1 : 1) * rand(40, 160), h.y), 'to Hugo'); REL.ev('dove', 'approach', 'hugo', 0.1); } else cant(); break; }
       case 'hide': go(seamNear(scrollX + rand(80, innerWidth - 80), scrollY + rand(160, innerHeight - 60)), 'behind the page'); break;
       case 'rest': a.restT = (5 + 5 * p.durK); break;
       case 'coo': if (a.mode === 'perch') { a.displayT = 2 + p.durK; speak('Rrroo-coo'); } else cant(); break;   // the bow-coo: puffed, bowing, turning back and forth
@@ -584,8 +585,8 @@ window.SCION_BOOT = R => {
         if (it.target === 'visitor') return act({ ...it, do: 'approach_visitor' });
         if (v) go(landingNear(v.x + (Math.random() < 0.5 ? -1 : 1) * rand(40, 120), v.y), 'to the mascot');
         else if (it.target !== 'void' && h && h.floor) { go(landingNear(h.x + (Math.random() < 0.5 ? -1 : 1) * rand(40, 140), h.y), 'to Hugo'); REL.ev('dove', 'approach', 'hugo', 0.1); } else cant(); break; }
-      case 'preen': if (a.mode === 'perch') a.preenT = (1.6 + 1.2 * p.durK) * p.amp; break;
-      case 'peck': if (a.mode === 'perch' && a.spot.s.range) { a.peckT = 0.9; setTimeout(() => a && a.mode === 'perch' && peckWord(), 450); } break;
+      case 'preen': if (a.mode === 'perch') a.preenT = (1.6 + 1.2 * p.durK) * p.amp; else cant(); break;
+      case 'peck': if (a.mode === 'perch' && a.spot.s.range) { a.peckT = 0.9; setTimeout(() => a && a.mode === 'perch' && peckWord(), 450); } else cant(); break;   // a peck needs a word under its beak
       case 'watch_visitor': a.watchT = 2.5 + 3 * p.durK; break;
     }
     if (a.intent === it && !it.p && window.MORTAL?.mark) window.MORTAL.mark('dove', 'mind:' + it.do, 'mind');   // the agent's own intents (BODY_INTENT) go on the record too

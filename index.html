@@ -18,17 +18,17 @@ try { if (localStorage.getItem('theme') === 'light') document.documentElement.da
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>   <!-- before the module preloads below: a module fetch ahead of the map would void it -->
 <!-- The agents' files, all fetched now in parallel instead of one after another from the end of the page; bootAgents (bottom) runs them in this order. Version tokens live here only. -->
-<link rel="preload" as="script" href="mortal-kernel.js?v=20261117a" data-agent>
+<link rel="preload" as="script" href="mortal-kernel.js?v=20261210c1" data-agent>
 <link rel="preload" as="script" href="readtag.js?v=20261116t2" data-agent>
 <link rel="preload" as="script" href="depth.js?v=20261116i1" data-agent>
 <link rel="preload" as="script" href="contact.js?v=20261123m1d1" data-agent>
-<link rel="preload" as="script" href="bond.js?v=20261123m1" data-agent>
-<link rel="preload" as="script" href="dove-agent.js?v=20261123m1d1" data-agent>
+<link rel="preload" as="script" href="bond.js?v=20261210c1" data-agent>
+<link rel="preload" as="script" href="dove-agent.js?v=20261210c1" data-agent>
 <link rel="modulepreload" href="dove3d.js?v=20261123d1" data-agent>
-<link rel="modulepreload" href="hugo3d.js?v=20261210r1" data-agent>
-<link rel="modulepreload" href="void3d.js?v=20261116b">
-<link rel="modulepreload" href="backpack.js?v=20261210r1">
-<link rel="modulepreload" href="rope.js?v=20261210r1">
+<link rel="modulepreload" href="hugo3d.js?v=20261210c1" data-agent>
+<link rel="modulepreload" href="void3d.js?v=20261210s1">
+<link rel="modulepreload" href="backpack.js?v=20261210c1">
+<link rel="modulepreload" href="rope.js?v=20261210c1">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js">
@@ -937,7 +937,7 @@ window.SCION_CONFIG = { size: matchMedia('(max-width:760px)').matches ? 16 : 26,
 }
 
 // The Void mascot (void3d.js): independent of the agents; lives only with the Void project.
-{ const s = document.createElement('script'); s.type = 'module'; s.src = 'void3d.js?v=20261116b'; document.head.append(s); }
+{ const s = document.createElement('script'); s.type = 'module'; s.src = 'void3d.js?v=20261210s1'; document.head.append(s); }
 
 // Phones keep an old copy of this page (restored tabs, back-forward cache): if the server has a newer one, reload once.
 addEventListener('pageshow', () => fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(r => {

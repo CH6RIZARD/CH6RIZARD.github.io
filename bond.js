@@ -343,9 +343,41 @@
     let n = r.n; if ((S.ph && S.ph.frame === 'play') || S.gentle) n = Math.min(2, n);
     return n;
   }
+  // World preconditions (owner 2026-12-10: "doing hardlocked actions, which should never be possible"): what has to be true in the
+  // world for an act, read from the bodies, not the motive. null = it holds, else why not (kept on S.refused and in the act log).
+  // Feeding needs the bird here, perched within reach, hungry, nothing to eat out already, him on his feet and the seed bag on him.
+  const seedBag = () => (SIM ? true : !!(G.__pack && !(G.__pack.rope && G.__pack.rope.out)));   // the bag lives in his pack (backpack.js take('food')); the sim's toy body always carries it
+  function preWhy(id, who, c) {
+    const d = c.d, h = c.h;
+    if (who === 'hugo') switch (id) {
+      case 'offer':
+        if (d.mode !== 'perch' || d.held) return 'the dove is not perched';
+        if (c.dist > 420) return 'the dove is out of reach';
+        if (S.drv.dove.hunger <= .3 && !(S.cur.dove && ['scrounge', 'approach', 'follow'].includes(S.cur.dove.ex))) return 'the dove is not hungry';   // hungry, or coming to him for food
+        if (S.crumb || S.food.some(it => it.st === 'held')) return 'food is already out';
+        if (h.air || h.held) return 'he is not on his feet';
+        return seedBag() ? null : 'no seed bag on him';
+      case 'groom': case 'pickup': case 'swat': case 'pounce': return d.mode === 'perch' && !d.held ? null : 'the dove is not perched';
+      case 'sit_with': return d.mode === 'perch' ? null : 'the dove is in the air';
+      case 'wait_below': return d.mode === 'perch' && d.y < h.y - 20 ? null : 'nobody above him';
+      case 'mimic': return recentAct('dove') ? null : 'nothing to copy';
+      default: return null;
+    }
+    switch (id) {
+      case 'offer': return S.crumb && Math.hypot(S.crumb.x - d.x, S.crumb.y - d.y) < 120 ? null : 'nothing to offer';   // the dove's bow-offer shows him food it is by
+      case 'groom': case 'sit_with': case 'ride': case 'comfort': return !h.air && !h.held ? null : 'he is not on his feet';
+      case 'mimic': return recentAct('hugo') ? null : 'nothing to copy';
+      default: return null;
+    }
+  }
+  const preSnap = c => (c.has ? { dove: c.d.mode, dist: Math.round(c.dist), dy: Math.round(c.dy), hunger: +S.drv.dove.hunger.toFixed(2), food: !!S.crumb, seed: seedBag(), hugo: c.h.air ? 'air' : c.h.held ? 'held' : 'feet' } : { alone: true });
+  function logAct(who, o, c, kind) {   // every act with its reason and the world it was chosen in (REL.actLog; the page also mirrors it on window.__hugo.actLog)
+    const L = S.actLog || (S.actLog = []); L.push({ t: +S.t.toFixed(2), who, ex: o.ex, kind, why: o.why, pre: o.pre || preSnap(c) }); if (L.length > 300) L.shift();
+  }
   function gateOK(e, who, c) {
     if (e.who !== 'both' && e.who !== who) return false;
     if (!c.has) return false;
+    if (preWhy(e.id, who, c)) return false;
     const fr = c.frame;
     if (e.fr === 'play' && fr !== 'play') return false;
     if (e.fr === 'sp' && fr === 'display') return false;
@@ -474,11 +506,12 @@
   const UNTIL = { pickup: 14, chase: 35, sit_with: 30, ride: 60, stalk: 20, display: 12, sulk: 20, follow: 12, dive_bomb: 25, reconcile: 20, comfort: 15, groom: 14, offer: 15 };
   function makeOrder(who, e, c, u, why) {
     const rung = takeRung(who, e.id);
-    const o = { id: who[0] + (++S.ids), ex: e.id, rung, u: +u.toFixed(3), why, until: S.t + (UNTIL[e.id] || 8), evalAt: S.t };
+    const o = { id: who[0] + (++S.ids), ex: e.id, rung, u: +u.toFixed(3), why, pre: preSnap(c), until: S.t + (UNTIL[e.id] || 8), evalAt: S.t };
     return who === 'hugo' ? hugoOrder(e, c, o) : doveOrder(e, c, o);
   }
   function startEx(who, o, c) {
     const ph = S.ph, o2 = OTHER[who], e = EXI[o.ex];
+    logAct(who, o, c, 'order');
     S.cool[who][o.ex] = S.t; S.lastAct = S.lastAct || {}; S.lastAct[who] = { name: actOf(o), t: S.t };
     S.exAt[who][o.ex] = S.t; S.exRun[who] = S.exRun[who] && S.exRun[who].id === o.ex ? { id: o.ex, n: S.exRun[who].n + 1 } : { id: o.ex, n: 1 };
     S.drv[who].boredom = clamp(S.drv[who].boredom - .05);
@@ -524,9 +557,12 @@
     }
     const c = ctx(who, extra);
     if (S.staged && S.staged.who === who && S.staged.exp > S.t) {
-      const st = S.staged; S.staged = null;
-      if (c.has) {
-        const e = EXI[st.ex], o = makeOrder(who, e, c, .5, 'staged');
+      const st = S.staged;
+      const e = EXI[st.ex], no = c.has ? preWhy(st.ex, who, c) : 'nobody there';
+      if (no) { if (!st.logged) { st.logged = 1; const L = S.actLog || (S.actLog = []); L.push({ t: +S.t.toFixed(2), who, ex: st.ex, kind: 'waits', why: no, pre: preSnap(c) }); if (L.length > 300) L.shift(); } }   // its world is not there yet: the chance waits (until it expires), never played to empty air
+      else {
+        S.staged = null;
+        const o = makeOrder(who, e, c, .5, `staged: ${st.why || 'the phase'} (${Object.keys(e.m)[0]})`);
         if (st.gap) o.gap = st.gap;
         S.cur[who] = o; startEx(who, o, c); return o;
       }
@@ -1157,9 +1193,9 @@
   function stage() {
     const h = getH(), d = getD(); if (!h || !d) return;
     const hun = S.drv.dove.hunger / .6, lon = Math.max(S.drv.hugo.lonely, S.drv.dove.lonely) / .5, bor = Math.max(S.drv.hugo.boredom, S.drv.dove.boredom) / .6;
-    if (hun >= lon && hun >= bor) { if (!S.crumb && SIM) ev(null, 'drop', 'dove', 0, { x: h.x + U(-60, 60), y: h.y }); else if (!S.crumb && h.floor) S.staged = { who: 'hugo', ex: 'offer', exp: S.t + 20 }; if (S.crumb) S.crumb.by = 'stage'; }   // on the page food never appears from nowhere: Hugo feeds it from his bag
-    else if (lon >= bor) S.staged = { who: 'hugo', ex: 'sit_with', exp: S.t + 20 };
-    else S.staged = { who: 'dove', ex: 'approach', gap: U(160, 220), exp: S.t + 20 };
+    if (hun >= lon && hun >= bor) { if (!S.crumb && SIM) ev(null, 'drop', 'dove', 0, { x: h.x + U(-60, 60), y: h.y }); else if (!S.crumb && h.floor) S.staged = { who: 'hugo', ex: 'offer', exp: S.t + 20, why: 'the bird is hungry' }; if (S.crumb) S.crumb.by = 'stage'; }   // on the page food never appears from nowhere: Hugo feeds it from his bag
+    else if (lon >= bor) S.staged = { who: 'hugo', ex: 'sit_with', exp: S.t + 20, why: 'lonely' };
+    else S.staged = { who: 'dove', ex: 'approach', gap: U(160, 220), exp: S.t + 20, why: 'bored' };
   }
   function forcedCand(F) {
     const pr = F.preset, mk = a => ({ aff: a[0], dom: a[1], aro: a[2] });
@@ -2063,6 +2099,7 @@
       const ph = S && S.ph; if (!ph) return null;
       return Object.freeze({ n: ph.n, stage: ph.stage, lead: ph.lead, frame: ph.frame, object: ph.object.kind, label: liveLabel(), band: ph.band, boss: ph.boss, t: S.t - ph.t0, dur: ph.dur, contacts: ph.contacts, sig0: ph.sig0 });
     },
+    get actLog() { return S && S.actLog ? S.actLog.slice() : []; },
     get crumb() { return S && S.crumb ? { x: S.crumb.x, y: S.crumb.y, by: S.crumb.by, id: S.crumb.id } : null; },
     // food and needs for the bodies (read-only views; bites and blocks go through these calls)
     get foods() { return S ? S.food.filter(it => it.st !== 'gone') : []; },

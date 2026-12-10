@@ -480,7 +480,11 @@
   }
   const answers = (d, ev) => !!(ev && d.on && d.on.includes(ev.type));
   const OLDER = new Set(['rest', 'flee']), YOUNGER = new Set(['move', 'fly', 'soar', 'play', 'glide']);
+  // d.pre(ctx): the world an act needs (its object there, in reach, the item carried). No world, no act: not by utility, not by a
+  // noticed event, not as a plan step (owner 2026-12-10: "hardlocked actions ... should never be possible").
+  const preOK = (d, ctx) => { try { return !d.pre || !!d.pre(ctx); } catch (e) { return false; } };
   function score(R, d, ctx, t, ev, lax) {
+    if (!preOK(d, ctx)) return 0;
     let u = Math.min(1, +(typeof d.u === 'function' ? d.u(ctx, ev) : d.u) || 0);
     if (answers(d, ev)) u = Math.max(u, .8) * 1.5;   // a noticed interrupt it can answer
     const k = u > 0 && match(R.who, d);   // what it believes: a belief that mentions this behaviour's words lifts it, one it avoids lowers it
@@ -553,7 +557,10 @@
     }
     if (R.plan) {   // the plan's next step, as decided (cooldowns do not apply inside a plan: the plan was the decision)
       const P = R.plan, st = P.def.steps[P.i], id = typeof st === 'string' ? st : st.id, d = R.defs.get(id);
-      if (!d) { R.plan = null; return next(who, ctx); }
+      // each step is decided again from the world as it is now: its purpose still there (plan.keep, the need behind it) and the
+      // step's own world (pre). A plan is a purpose, never a sequence that plays out over an empty world.
+      const lost = !d ? 'no such step' : P.def.keep && !P.def.keep(ctx) ? 'its purpose is gone' : !preOK(d, ctx) ? `${id}: its world is not there` : null;
+      if (lost) { R.trace.push({ t: +t.toFixed(2), id: 'plan:' + P.def.goal, dropped: lost }); if (R.trace.length > 600) R.trace.shift(); R.plan = null; return next(who, ctx); }
       return begin(who, R, d, typeof st === 'string' ? null : st, t, true, null, ctx);
     }
     const c = [];
