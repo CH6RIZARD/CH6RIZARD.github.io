@@ -100,7 +100,7 @@ const _wShow=(pool,a,why)=>{const P=_wP(),last=_WL.shown.slice(-3).map(s=>s.name
   for(const {n} of c){const g=_sv('will_'+n,_WD[n][0]);if(!g)continue;const job={n,g,a,why,until:t+6};_WL.q.push(job);return n;}
   _wLog('refused',{pool:pool.join(','),why});return null;};
 setInterval(()=>{if(!_WL.q.length)return;_WL.q=_WL.q.filter(j=>j.until>t);const j=_WL.q[0];if(!j||!_wFree()||t<(st.__wGest?st.__wGest.t0+st.__wGest.dur:0))return;
-  try{if((_WOWN[j.n]||_WD[j.n][1])(j.g,j.a)){_WL.q.shift();_WL.shown.push({at:+t.toFixed(2),name:j.n,why:j.why,key:j.a&&j.a.key});if(_WL.shown.length>60)_WL.shown.shift();_wLog('show',{name:j.n,why:j.why,key:j.a&&j.a.key});}}catch(e){_WL.q.shift();}},150);
+  try{const H=window.__bodyDisplay;if((typeof H==='function'&&H(j.n,j.g,j.a))||(_WOWN[j.n]||_WD[j.n][1])(j.g,j.a)){_WL.q.shift();_WL.shown.push({at:+t.toFixed(2),name:j.n,why:j.why,key:j.a&&j.a.key});if(_WL.shown.length>60)_WL.shown.shift();_wLog('show',{name:j.n,why:j.why,key:j.a&&j.a.key});}}catch(e){_WL.q.shift();}},150);
 // ---- attempts and outcomes
 const _wOpen=(key,kind,f,x,y,by)=>{if(_WL.att&&_WL.att.key===key)return _WL.att;_wClose(null,'switched');
   const m=_WL.mem[key]||(_WL.mem[key]={key,kind,by:{},tries:0,fails:0,streak:0,wins:0,last:-1e9,avoidUntil:0,digestUntil:0,det:false,routed:0,f,x,y});
@@ -175,7 +175,7 @@ setInterval(_wWantGo,500);
 setInterval(()=>{if(_WL.want)return;const P=_wP();for(const k in _WL.mem){const m=_WL.mem[k];if(m.fails>0&&m.avoidUntil>0&&t>m.avoidUntil&&t<m.avoidUntil+30&&!m.came&&m.f&&_wFid(m.f)!=='-'&&k.startsWith('at:')){m.came=1;if(Math.random()<0.25+0.6*P.bold){_WL.want={id:_wFid(m.f),x:m.x,key:k,from:'comeback'};_wLog('comeback',{key:k});}break;}}},2000);
 // a display played at once with the middle of its ranges, beside him at side s (scripts/will_sheet.py: every display at his real size, headless)
 const _wDemo=(n,s)=>{const D=_WD[n];if(!D)return false;const g={};for(const k in D[0]){const r=D[0][k];g[k]=typeof r[0]==='number'?(r[0]+r[1])/2:r[(Math.random()*r.length)|0];}return (_WOWN[n]||D[1])(g,{x:st.x+(s||1)*220,y:st.y-60,key:'demo'});};
-window.__will={demo:_wDemo,names:Object.keys(_WD),get frustration(){return _WL.fr},get attempt(){const a=_WL.att;return a&&{key:a.key,kind:a.kind,by:a.by,streak:a.m.streak}},mem:_WL.mem,log:_WL.log,shown:_WL.shown,get want(){return _WL.want},
+window.__will={demo:_wDemo,names:Object.keys(_WD),get frustration(){return _WL.fr},get attempt(){const a=_WL.att;return a&&{key:a.key,kind:a.kind,by:a.by,streak:a.m.streak}},mem:_WL.mem,log:_WL.log,shown:_WL.shown,get wanting(){return _WL.want},   // want(id, x) below asks for one (a getter of the same name was hidden by it)
   want:(id,x)=>{_WL.want=id?{id,x,from:'asked'}:null;_WL.wantAt=0;return true;},
   factor:id=>{let k=1;for(const key in _WL.mem){const m=_WL.mem[key];if(!m.by[id])continue;const sh=m.by[id]/Math.max(1,m.tries);if(m.avoidUntil>t)k*=1-0.85*sh;else if(m.digestUntil>t)k*=1-0.5*sh;}
     if(_WL.fr>0.5&&/^(climb_up|test_ledge|edge_)/.test(id))k*=1-0.5*(_WL.fr-0.5);return Math.max(0.05,k);},

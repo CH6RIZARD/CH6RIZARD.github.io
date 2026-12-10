@@ -23,20 +23,12 @@ const _pApply=()=>{const p=st.beh&&st.beh.p;if(!p||typeof p!=='object')return;le
   const f={speed:1,amp:1,before:1};for(const key in _pOff){const o=_pOff[key];for(const k in o){if(o[k].until<t){delete o[k];continue;}if(k in f)f[k]*=o[k].v;}if(!Object.keys(o).length)delete _pOff[key];}
   for(const k in _PB){if(b[k]==null)continue;p[k]=Math.min(_PB[k][1],Math.max(_PB[k][0],b[k]*Math.min(_PF[1],Math.max(_PF[0],f[k]))));}};
 window.__pOffsets={get live(){return JSON.parse(JSON.stringify(_pOff))}};window.__pMod=_pMod;setInterval(_pApply,50);
-// the judge: desktop asks __hugoLang.soul (entity-plug-in lang/, not in soul-core). Here each range is drawn by the emergent wave + softargmax
-// (never a bare Math.random over a list) and a drawn tuple already seen is pushed off (never-repeat), through the motion field when present
-const _svSeen=[];
-const _sv=(id,spec)=>{try{const E=window.__emergent,sp=window.__mf&&window.__mf.spec?window.__mf.spec(id,spec):spec,g={};
-  for(const k in sp){const r=sp[k];if(!Array.isArray(r))continue;if(typeof r[0]==='number'){const w=E?E.wave(0.016):0;g[k]=r[0]+(r[1]-r[0])*Math.min(1,Math.max(0,0.5+0.5*w*Math.random()+0.5*(Math.random()-0.5)));}
-    else g[k]=E?E.softargmax(r.map(v=>({v,s:Math.random()})),0.6).v:r[0];}
-  const key=id+':'+JSON.stringify(g);if(_svSeen.includes(key))return null;_svSeen.push(key);if(_svSeen.length>400)_svSeen.shift();return g;}catch(e){return null;}};
-const _idleOk=()=>!st.goal&&!st.held&&!st.air&&!st.dead&&st.mode!=='walk';
-let _restLvl=0,_moodE=0.5,_moodC=0.5,_moodU=0,_startleCD=0,_behGap=0,_brOU=0;
-// personality: seeded once per being (hugo.json priors are null = born random), OU drift around the seeded means (section 4)
-const _pSeedKey='hugo.dorm.personality';let _pMean;try{_pMean=JSON.parse(localStorage.getItem(_pSeedKey)||'null');}catch(e){_pMean=null;}
-if(!_pMean){_pMean={bold:0.3+0.4*Math.random(),tempo:0.3+0.4*Math.random(),social:0.3+0.4*Math.random(),play:0.3+0.4*Math.random(),rest:0.3+0.4*Math.random()};try{localStorage.setItem(_pSeedKey,JSON.stringify(_pMean));}catch(e){}}
-let _pT=Object.assign({},_pMean);window.__personality=_pT;
-setInterval(()=>{for(const k in _pMean)_pT[k]=Math.min(1,Math.max(0,_pT[k]+0.002*(_pMean[k]-_pT[k])+0.015*(Math.random()-0.5)));window.__personality=_pT;},2000);
+// the core scope opener (soul-core soul/01_scope.js, loaded after 00_emergent) defines the rest of the shared state: _idleOk,
+// _restLvl, _behGap, _brOU, _fidgets, _view, the personality OU _pT (priors from window.__character, hugo.json: null = born random)
+// and the judge _sv (emergent wave + softargmax, never-repeat). Only 50_inner_life's mood/startle state is the host's to open.
+let _moodE=0.5,_moodC=0.5,_moodU=0,_startleCD=0;
+// one visit, one life (Mortal framing): soul-core 03_life keeps his lifetime memory in this page only, it dies with the tab
+window.__lifeEphemeral=true;
 // the kernel's rig handles 85_will's whole-body displays would drive: the dorm body is recorded physics, so they stay empty (a display is
 // shown as one of his real clips by 99_dorm_close.js, or not at all)
 let gest=null,gestAt=0,lookGoal=0;const eyes=[],B={};const mix=()=>{},armMix=()=>{};

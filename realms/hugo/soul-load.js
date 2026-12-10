@@ -5,9 +5,11 @@
 // (http://127.0.0.1:8774/) when served locally; on the public site the mind is off ('' : no model is called from a visitor's page).
 window.__soulLoad=async function(base){
   base=base||'../../soul-core/';
-  const HOST=['00_dorm_open.js','01_world.js','99_dorm_close.js'];
+  const HOST=['00_dorm_open.js','01_world.js','99_dorm_close.js'],HOSTV='h2';   // bump HOSTV when a host file changes
   const src=await (await fetch(base+'SOURCE.json',{cache:'no-cache'})).json();
-  const by={};for(const f of src.soul)by[f]=base+'soul/'+f+'?v='+src.commit.slice(0,7);for(const f of HOST)by[f]='soul/'+f+'?v='+src.commit.slice(0,7);
+  const by={};for(const f of src.soul)by[f]=base+'soul/'+f+'?v='+src.commit.slice(0,7);for(const f of HOST)by[f]='soul/'+f+'?v='+src.commit.slice(0,7)+HOSTV;
+  // the character is data (soul-core characters/hugo.json): 01_scope reads its priors (null = born random each life)
+  try{const c=await (await fetch(base+'characters/hugo.json?v='+src.commit.slice(0,7))).json();window.__character=Object.assign({},window.__character,{id:c.id,priors:c.priors});}catch(e){}
   const names=Object.keys(by).sort(),texts=await Promise.all(names.map(n=>fetch(by[n],{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(n+' '+r.status);return r.text();})));
   const q=new URLSearchParams(location.search),local=/^(127\.0\.0\.[0-9]+|localhost)$/.test(location.hostname);
   let mind=q.get('mind');if(mind==null){try{mind=localStorage.getItem('soul.mindUrl');}catch(e){}}if(mind==null)mind=local?'http://127.0.0.1:8774/':'';
