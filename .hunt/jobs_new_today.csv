@@ -1,26 +1,62 @@
 tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
-0,11,smartsheet,Technical Support Specialist - II (Remote Eligible - Costa Rica),"San Jose, CR",,2026-12-15,1,https://job-boards.greenhouse.io/smartsheet/jobs/8485775,greenhouse,2026-12-15
-0,8,iterable,Solutions Consultant,REMOTE - US remote,"$194K – $274K • Offers Commission • The listed salary range is the US annual cash compensation for this role and includes annual base salary and target variable pay (actual payout is subject to the percentage attainment of specific sales goals). The total compensation package also includes equity and a range of benefits, including medical, dental, vision, and financial. In addition, we offer perks such as generous stipends for health & fitness and learning & development.",2026-12-15,3,https://jobs.ashbyhq.com/iterable/64d9398d-fbaf-4ba6-8f96-1fe578ca113b,ashby,2026-12-15
-0,29,amplitude,"Software Engineer II, Session Replay - Product Engineering",San Francisco,$160K – $240K • Offers Equity • Offers Bonus,2026-12-14,2,https://jobs.ashbyhq.com/amplitude/10e009bb-1c27-4e01-8221-a706fc065e58,ashby,2026-12-15
-0,17,lucidmotors,"Engineer, Plant Modeling and Simulations","Southfield, MI",,2026-12-14,1,https://lucidmotors.com/careers/search/5313951007?gh_jid=5313951007,greenhouse,2026-12-15
-0,14,fanduel,"Commercial Analyst, Generosity Experimentation ",New York City,"$90,000 - $112,000",2026-12-14,3,https://www.fanduel.careers/open-positions?gh_jid=8473780,greenhouse,2026-12-15
-0,9,andurilindustries,"Product Sourcing Engineer, Advanced Effects Electronics","Costa Mesa, California, United States",,2026-12-14,3,https://boards.greenhouse.io/andurilindustries/jobs/5326677007?gh_jid=5326677007,greenhouse,2026-12-15
-0,9,vast,Development Test Engineer,"Long Beach, California, United States",,2026-12-14,0,https://boards.greenhouse.io/vast/jobs/4735509006?gh_jid=4735509006,greenhouse,2026-12-15
-0,8,vast,"Test Engineer I, Structures Test","Long Beach, California, United States",,2026-12-14,1,https://boards.greenhouse.io/vast/jobs/4736423006?gh_jid=4736423006,greenhouse,2026-12-15
-0,4,tailscale,Security Operations Engineer,Remote (United States),,2026-12-14,0,https://job-boards.greenhouse.io/tailscale/jobs/4764384005,greenhouse,2026-12-15
-0,2,andurilindustries,Failure Analysis & Supplier Quality Engineer (Electronics/PCBA),"Broomfield, Colorado, United States; Fort Collins, Colorado, United States",,2026-12-14,3,https://boards.greenhouse.io/andurilindustries/jobs/5326946007?gh_jid=5326946007,greenhouse,2026-12-15
-1,15,databricks,AI Engineer – Forward Deployed Engineering (AI FDE),United States,,2026-12-14,0,https://databricks.com/company/careers/open-positions/job?gh_jid=8410762002,greenhouse,2026-12-15
-1,14,robinhood,"iOS Engineer II, Government Products","Menlo Park, CA",,2026-12-14,3,https://boards.greenhouse.io/robinhood/jobs/8477846?t=gh_src=&gh_jid=8477846,greenhouse,2026-12-15
-1,12,robinhood,"Android Engineer, Crypto Core Trading","Menlo Park, CA",,2026-12-14,3,https://boards.greenhouse.io/robinhood/jobs/8477674?t=gh_src=&gh_jid=8477674,greenhouse,2026-12-15
-1,12,robinhood,"Android Engineer II, Social","Menlo Park, CA; New York, NY",,2026-12-14,3,https://boards.greenhouse.io/robinhood/jobs/8477801?t=gh_src=&gh_jid=8477801,greenhouse,2026-12-15
-1,10,robinhood,"Android Engineer II, Government Products","New York, NY",,2026-12-14,3,https://boards.greenhouse.io/robinhood/jobs/8486131?t=gh_src=&gh_jid=8486131,greenhouse,2026-12-15
-1,10,robinhood,"Android Engineer II, Money Experience","Menlo Park, CA",,2026-12-14,3,https://boards.greenhouse.io/robinhood/jobs/8477799?t=gh_src=&gh_jid=8477799,greenhouse,2026-12-15
-1,9,spacex,Propulsion Engineer (Raptor Flight),"Hawthorne, CA",,2026-12-14,1,https://boards.greenhouse.io/spacex/jobs/8986245002?gh_jid=8986245002,greenhouse,2026-12-15
-1,9,robinhood,"Software Engineer II, Backend","Menlo Park, CA; New York, NY",,2026-12-14,2,https://boards.greenhouse.io/robinhood/jobs/8477890?t=gh_src=&gh_jid=8477890,greenhouse,2026-12-15
-1,8,spacex,Quality Inspector (Starship) - 2nd Shift,"Hawthorne, CA",,2026-12-14,2,https://boards.greenhouse.io/spacex/jobs/8985991002?gh_jid=8985991002,greenhouse,2026-12-15
-1,8,spacex,"Test Engineer, Integration (Starship)","Starbase, TX",,2026-12-14,1,https://boards.greenhouse.io/spacex/jobs/8986172002?gh_jid=8986172002,greenhouse,2026-12-15
-1,8,palantir,Full Stack Software Engineer - Sovereign AI Platform,"New York, NY hybrid",,2026-12-14,2,https://jobs.lever.co/palantir/8ed92b23-7e85-4659-84fb-87229d35632c,lever,2026-12-15
-1,5,spacex,"Automation & Controls Engineer, Launch Pad (Starship)","Starbase, TX",,2026-12-14,1,https://boards.greenhouse.io/spacex/jobs/8984318002?gh_jid=8984318002,greenhouse,2026-12-15
-1,4,spacex,"Procurement Specialist, Infrastructure (Supercomputer)","Starbase, TX",,2026-12-14,1,https://boards.greenhouse.io/spacex/jobs/8986212002?gh_jid=8986212002,greenhouse,2026-12-15
-1,3,spacex,"Antenna Test Lab Specialist, Satellites (Starlink)","Redmond, WA",,2026-12-14,2,https://boards.greenhouse.io/spacex/jobs/8977610002?gh_jid=8977610002,greenhouse,2026-12-15
-1,3,spacex,Data Center Technician (TS/SCI),"Hawthorne, CA",,2026-12-14,0,https://boards.greenhouse.io/spacex/jobs/8986187002?gh_jid=8986187002,greenhouse,2026-12-15
+0,11,benchling,Security Response Engineer,"San Francisco, CA remote",$156K – $212K • Offers Equity,2026-12-16,2,https://jobs.ashbyhq.com/benchling/bc878e2a-b544-4d66-9f2a-8fd0879e90f7,ashby,2026-12-16
+0,21,roblox,"[2027] Engine Software Engineer, Early Career","San Mateo, CA, United States",,2026-12-15,0,https://careers.roblox.com/jobs/8435831?gh_jid=8435831,greenhouse,2026-12-16
+0,21,roblox,"[2027] Machine Learning Engineer, Early Career","San Mateo, CA, United States",,2026-12-15,0,https://careers.roblox.com/jobs/8486186?gh_jid=8486186,greenhouse,2026-12-16
+0,18,roblox,"[2027] Frontend Software Engineer, Early Career","San Mateo, CA, United States",,2026-12-15,0,https://careers.roblox.com/jobs/8430269?gh_jid=8430269,greenhouse,2026-12-16
+0,18,andurilindustries,Software Engineer,"Broomfield, Colorado, United States; Fort Collins, Colorado, United States",,2026-12-15,0,https://boards.greenhouse.io/andurilindustries/jobs/5327905007?gh_jid=5327905007,greenhouse,2026-12-16
+0,16,linear,Solutions Engineer,North America remote,,2026-12-15,2,https://jobs.ashbyhq.com/linear/a8041e0e-350e-47d0-9190-454089216fb8,ashby,2026-12-16
+0,15,newrelic,Solutions Consultant II,"Denver, Colorado, USA; Las Vegas, Nevada, USA; Los Angeles, California, USA; Phoenix, Arizona, USA; Portland, Oregon, USA; Salt Lake City, Utah, USA; San Diego, California, USA; San Francisco, California, USA; Seattle, Washington, USA",,2026-12-15,3,https://job-boards.greenhouse.io/newrelic/jobs/5497796008,greenhouse,2026-12-16
+0,14,checkr,Website Production Specialist,"San Francisco, California, United States",,2026-12-15,0,https://job-boards.greenhouse.io/checkr/jobs/8485681,greenhouse,2026-12-16
+0,13,figure,Loan Analyst,Remote,,2026-12-15,2,https://job-boards.greenhouse.io/figure/jobs/8984285002,greenhouse,2026-12-16
+0,13,hiddenlayer,AI Red Teamer,Remote- US,,2026-12-15,3,https://job-boards.greenhouse.io/hiddenlayer/jobs/5327751007,greenhouse,2026-12-16
+0,13,tenstorrent,"RTL Engineer, Die-to-Die Link Layer","Santa Clara, California, United States",,2026-12-15,0,https://job-boards.greenhouse.io/tenstorrent/jobs/5324902007,greenhouse,2026-12-16
+0,12,andurilindustries,Actuation Test Engineer,"Costa Mesa, California, United States",,2026-12-15,2,https://boards.greenhouse.io/andurilindustries/jobs/5327668007?gh_jid=5327668007,greenhouse,2026-12-16
+0,12,andurilindustries,"Software Engineer, Radar","Broomfield, Colorado, United States; Fort Collins, Colorado, United States",,2026-12-15,2,https://boards.greenhouse.io/andurilindustries/jobs/5327747007?gh_jid=5327747007,greenhouse,2026-12-16
+0,11,dropbox," Business Development Representative, DBX Agent Cloud",Remote - US: Select locations,,2026-12-15,3,https://jobs.dropbox.com/listing/8457829?gh_jid=8457829,greenhouse,2026-12-16
+0,11,andurilindustries,Systems Integration & Test,"Costa Mesa, California, United States",,2026-12-15,0,https://boards.greenhouse.io/andurilindustries/jobs/5322097007?gh_jid=5322097007,greenhouse,2026-12-16
+0,11,carvana,Data Entry Specialist ,"Philadelphia, PA",,2026-12-15,1,https://www.carvana.com/careers/apply?gh_jid=8487418,greenhouse,2026-12-16
+0,11,carvana,"Quality Associate, Post Production","Belton, MO",,2026-12-15,0,https://www.carvana.com/careers/apply?gh_jid=8488082,greenhouse,2026-12-16
+0,11,clickup,Strategic Solutions Engineer | Enterprise (Boston),United States - Boston Office remote,$160K – $260K,2026-12-15,2,https://jobs.ashbyhq.com/clickup/a92ff58c-7dc7-442b-a743-60dafd1c5531,ashby,2026-12-16
+0,11,clickup,Strategic Solutions Engineer | Enterprise (Chicago),United States - Chicago Office remote,$160K – $260K,2026-12-15,2,https://jobs.ashbyhq.com/clickup/3c4bf712-1728-44b3-a8bf-c72efea3e046,ashby,2026-12-16
+0,11,clickup,Strategic Solutions Engineer | Enterprise (Seattle),United States - Seattle Office remote,$160K – $260K,2026-12-15,2,https://jobs.ashbyhq.com/clickup/9337e140-6f5d-44fb-8a9d-bad5b66d2502,ashby,2026-12-16
+0,11,clickup,Strategic Solutions Engineer | Enterprise (San Diego),United States - San Diego Office remote,$160K – $260K,2026-12-15,2,https://jobs.ashbyhq.com/clickup/69e49934-bde7-46c7-a183-841e63dae0b4,ashby,2026-12-16
+0,10,roblox,"[2027] Security Software Engineer, Early Career","San Mateo, CA, United States",,2026-12-15,0,https://careers.roblox.com/jobs/8431693?gh_jid=8431693,greenhouse,2026-12-16
+0,10,standardbots,Manual QA Tester (Contract 3+ months) ,"Glen Cove, NY",$25 – $30 per hour,2026-12-15,2,https://jobs.ashbyhq.com/StandardBots/f2863bb6-6938-4906-be71-31de9cf3fe2d,ashby,2026-12-16
+0,7,andurilindustries,Test Site Specialist,"Fort Stockton, Texas, United States",,2026-12-15,0,https://boards.greenhouse.io/andurilindustries/jobs/5326294007?gh_jid=5326294007,greenhouse,2026-12-16
+0,6,andurilindustries,Camera Test Engineer,"Waltham, Massachusetts, United States",,2026-12-15,3,https://boards.greenhouse.io/andurilindustries/jobs/5327483007?gh_jid=5327483007,greenhouse,2026-12-16
+0,5,huntress,HRIS Analyst ,United States of America,"$105,000 to $120,000",2026-12-15,3,https://job-boards.greenhouse.io/huntress/jobs/8234851003,greenhouse,2026-12-16
+0,4,mongodb,"Software Engineer 2, Atlas Growth Partner Integrations",New York City,,2026-12-15,1,https://www.mongodb.com/careers/job/?gh_jid=8383896,greenhouse,2026-12-16
+0,4,andurilindustries,Integration & Test Technician,"Costa Mesa, California, United States",,2026-12-15,0,https://boards.greenhouse.io/andurilindustries/jobs/5322101007?gh_jid=5322101007,greenhouse,2026-12-16
+0,4,etched,"Systems Engineer, Datacenter Networking",San Jose,$150K – $350K • Offers Equity,2026-12-15,0,https://jobs.ashbyhq.com/Etched/b3df12eb-21b0-4111-8c2b-983747fed89e,ashby,2026-12-16
+0,3,huntress,Associate Triage Analyst,United States of America,"$65,000 to $70,000",2026-12-15,2,https://job-boards.greenhouse.io/huntress/jobs/8224017003,greenhouse,2026-12-16
+0,3,carvana,Security Associate - 2nd Shift ,"Tolleson, AZ",,2026-12-15,2,https://www.carvana.com/careers/apply?gh_jid=8487704,greenhouse,2026-12-16
+0,3,carvana,Winter Security Associate,"Greenfield, IN",,2026-12-15,2,https://www.carvana.com/careers/apply?gh_jid=8487699,greenhouse,2026-12-16
+0,2,commercetools,"Solutions Engineer, Security Specialist","Boston, Massachusetts, United States (Hybrid)",,2026-12-15,0,https://job-boards.greenhouse.io/commercetools/jobs/8235851003,greenhouse,2026-12-16
+0,2,andurilindustries,Assistant Facility Security Officer,"Reston, Virginia, United States",,2026-12-15,3,https://boards.greenhouse.io/andurilindustries/jobs/5322260007?gh_jid=5322260007,greenhouse,2026-12-16
+0,17,rocketlab,Flight Analysis Software Engineer,"Auckland, NZ",,2026-12-14,1,https://job-boards.greenhouse.io/rocketlab/jobs/8234904003,greenhouse,2026-12-16
+0,7,qualtrics,Technical Services Consultant - Healthcare,"Provo, Utah, United States",,2026-12-14,3,https://www.qualtrics.com/careers/us/en/job/8476009?gh_jid=8476009,greenhouse,2026-12-16
+0,7,qualtrics,Technical Services Consultant - Healthcare,"Chicago, Illinois, United States",,2026-12-14,3,https://www.qualtrics.com/careers/us/en/job/8476035?gh_jid=8476035,greenhouse,2026-12-16
+0,7,qualtrics,Technical Services Specialist II - Healthcare,"Provo, Utah, United States",,2026-12-14,3,https://www.qualtrics.com/careers/us/en/job/8476037?gh_jid=8476037,greenhouse,2026-12-16
+1,28,spacex,Full Stack Software Engineer (CI/CD),"Hawthorne, CA",,2026-12-15,1,https://boards.greenhouse.io/spacex/jobs/8987261002?gh_jid=8987261002,greenhouse,2026-12-16
+1,19,spacex,"Antenna Engineer, Satellites (Starlink)","Redmond, WA",,2026-12-15,1,https://boards.greenhouse.io/spacex/jobs/8977587002?gh_jid=8977587002,greenhouse,2026-12-16
+1,15,spacex,Industrial Engineer (Starship) ,"Starbase, TX",,2026-12-15,1,https://boards.greenhouse.io/spacex/jobs/8985594002?gh_jid=8985594002,greenhouse,2026-12-16
+1,13,openai,"Software Engineer, Youth Well-Being",San Francisco,$266K – $445K • Offers Equity,2026-12-15,0,https://jobs.ashbyhq.com/openai/f4e8a433-ae96-44ac-a7f9-97070335395f,ashby,2026-12-16
+1,10,spacex,Acoustic Engineer,"Memphis, TN",,2026-12-15,3,https://boards.greenhouse.io/spacex/jobs/8986038002?gh_jid=8986038002,greenhouse,2026-12-16
+1,10,spacex,"Instrumentation & Controls Technician, Mobile Construction ","Starbase, TX",,2026-12-15,1,https://boards.greenhouse.io/spacex/jobs/8987236002?gh_jid=8987236002,greenhouse,2026-12-16
+1,9,coinbase,Software Engineer (Prime Spot),Remote - USA,,2026-12-15,3,https://www.coinbase.com/careers/positions/8401028?gh_jid=8401028,greenhouse,2026-12-16
+1,8,spacex,"Boilermaker, Mobile Construction ","Starbase, TX",,2026-12-15,2,https://boards.greenhouse.io/spacex/jobs/8987259002?gh_jid=8987259002,greenhouse,2026-12-16
+1,8,spacex,"Electrician, Mobile Construction","Starbase, TX",,2026-12-15,3,https://boards.greenhouse.io/spacex/jobs/8987171002?gh_jid=8987171002,greenhouse,2026-12-16
+1,8,spacex,"Fiber Operations Technician, Data Center","Starbase, TX",,2026-12-15,3,https://boards.greenhouse.io/spacex/jobs/8986892002?gh_jid=8986892002,greenhouse,2026-12-16
+1,8,spacex,"Foreman, Mobile Construction","Starbase, TX",,2026-12-15,2,https://boards.greenhouse.io/spacex/jobs/8987177002?gh_jid=8987177002,greenhouse,2026-12-16
+1,8,spacex,"Ironworker, Mobile Construction ","Starbase, TX",,2026-12-15,3,https://boards.greenhouse.io/spacex/jobs/8987260002?gh_jid=8987260002,greenhouse,2026-12-16
+1,8,spacex,"Pipe Welder, Mobile Construction","Starbase, TX",,2026-12-15,1,https://boards.greenhouse.io/spacex/jobs/8987149002?gh_jid=8987149002,greenhouse,2026-12-16
+1,8,spacex,"Superintendent, Mobile Construction ","Starbase, TX",,2026-12-15,3,https://boards.greenhouse.io/spacex/jobs/8987175002?gh_jid=8987175002,greenhouse,2026-12-16
+1,8,spacex,"Supervisor, Mobile Construction ","Starbase, TX",,2026-12-15,2,https://boards.greenhouse.io/spacex/jobs/8987242002?gh_jid=8987242002,greenhouse,2026-12-16
+1,8,spacex,"Technician, Mobile Construction ","Starbase, TX",,2026-12-15,1,https://boards.greenhouse.io/spacex/jobs/8987251002?gh_jid=8987251002,greenhouse,2026-12-16
+1,8,spacex,"Technician, Mobile Construction ","Starbase, TX",,2026-12-15,1,https://boards.greenhouse.io/spacex/jobs/8987247002?gh_jid=8987247002,greenhouse,2026-12-16
+1,7,spacex,Electromagnetic Effects Test Engineer (Space Environments),"Hawthorne, CA",,2026-12-15,1,https://boards.greenhouse.io/spacex/jobs/8987366002?gh_jid=8987366002,greenhouse,2026-12-16
+1,7,spacex,Network Operations Technician (Starlink Mobile),"Redmond, WA",,2026-12-15,0,https://boards.greenhouse.io/spacex/jobs/8987656002?gh_jid=8987656002,greenhouse,2026-12-16
+1,7,spacex,"Software Engineer, Ground Network Systems (Starlink)","Redmond, WA",,2026-12-15,1,https://boards.greenhouse.io/spacex/jobs/8985662002?gh_jid=8985662002,greenhouse,2026-12-16
+1,7,openai,"Technical Sourcer, Research",San Francisco remote,$136.8K – $240K • Offers Equity • Multiple Ranges,2026-12-15,0,https://jobs.ashbyhq.com/openai/fdf2201f-e2ad-4b4a-9da4-776f64b4fa62,ashby,2026-12-16
+1,2,spacex,Build Reliability Engineer (Starship Structures),"Hawthorne, CA",,2026-12-15,1,https://boards.greenhouse.io/spacex/jobs/8987492002?gh_jid=8987492002,greenhouse,2026-12-16
+1,4,anthropic,"Workday Business Systems Analyst, PATT","San Francisco, CA | New York City, NY",,2026-12-14,0,https://job-boards.greenhouse.io/anthropic/jobs/5509366008,greenhouse,2026-12-16
