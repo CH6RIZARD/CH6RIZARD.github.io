@@ -34,6 +34,10 @@ export function bootRope({ st, armMix, mix, B, aim, handGrip, pack, hand, moving
   const toPage = v => { const f = persp / (persp - v.z); return { x: v.x * f + innerWidth / 2 + scrollX, y: innerHeight / 2 - v.y * f + scrollY }; };   // the camera's own projection, page px
   const grip = side => { handGrip(side, _v); return toPage(_v); };   // his palm
   const other = () => (hand() === 'R' ? 'L' : 'R');
+  const _s = new THREE.Vector3(), boneAt = b => toPage(b.getWorldPosition(_s));
+  const shoulder = () => boneAt(other() === 'L' ? B.armL : B.armR);   // the reaching arm's shoulder, page px
+  const _e = new THREE.Vector3(), _h = new THREE.Vector3();
+  const armLen = () => { const L = other() === 'L'; (L ? B.armL : B.armR).getWorldPosition(_s); (L ? B.foreL : B.foreR).getWorldPosition(_e); handGrip(other(), _h); return (_s.distanceTo(_e) + _e.distanceTo(_h)) * persp / (persp - _s.z); };   // shoulder to elbow to palm, its true length in page px (bent or not)
   // The line is a verlet chain in page px (scroll is only the camera): gravity, fixed segment lengths, a tether to the anchor so it never
   // stretches, contact with the ledges' solids, friction where it lies. On the way down he is a heavy point gripped on it at the length he
   // has let out, so his weight pulls the line above him taut and the pendulum that makes is his sway (hx). Once it is free, points held in
@@ -81,7 +85,7 @@ export function bootRope({ st, armMix, mix, B, aim, handGrip, pack, hand, moving
     const ka = 1 - Math.exp(-h * 30), vcap = size * 3.2 * h;   // a hand closing on the line: the point comes into the palm at a hand's speed (~3 body heights/s at most), it does not teleport there
     for (let i = 0; i <= n; i++) if (att[i] && !pin[i]) { const q = att[i] === 3 ? R.mp : R.pp; if (q) { let dx = (q.x - x[i]) * ka, dy = (q.y - y[i]) * ka; const d = Math.hypot(dx, dy); if (d > vcap) { dx *= vcap / d; dy *= vcap / d; } x[i] += dx; y[i] += dy; } }
     for (let it = 0; it < ITER; it++) {
-      for (let i = 0; i <= n; i++) if (pin[i]) { const q = pinAt(pin[i]); if (q) { const c = pin[i] === 1; x[i] = px[i] = q.x + (c ? P.ox[i] : 0); y[i] = py[i] = q.y + (c ? P.oy[i] : 0); } }
+      for (let i = 0; i <= n; i++) if (pin[i]) { const q = pinAt(pin[i]); if (q) { const c = pin[i] < 3; x[i] = px[i] = q.x + (c ? P.ox[i] : 0); y[i] = py[i] = q.y + (c ? P.oy[i] : 0); } }
       for (let i = 0; i < n; i++) {   // segment lengths
         const dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], d = Math.hypot(dx, dy), ws = w[i] + w[i + 1]; if (d < 1e-6 || !ws) continue;
         const c = (d - P.rest) / d / ws; x[i] += dx * c * w[i]; y[i] += dy * c * w[i]; x[i + 1] -= dx * c * w[i + 1]; y[i + 1] -= dy * c * w[i + 1]; }
@@ -117,25 +121,41 @@ export function bootRope({ st, armMix, mix, B, aim, handGrip, pack, hand, moving
     if (!s) {
       if (rl.fA <= 0 && rl.fT >= n) { if (!rl.doneAt) rl.doneAt = now + J(0.3, 0.55); if (now >= rl.doneAt && coiledAll()) toStow(now); return; }   // the last bight in: he holds the made coil a beat before it goes in
       if (now < rl.next) return;
-      const len = size * J(0.45, 0.65), m = Math.max(2, Math.round(len / P.rest)), iT = rl.fT < n ? Math.min(n, rl.fT + m) : null, iA = rl.fA > 0 ? Math.max(0, rl.fA - m) : null;   // both strands from the fist together, as a doubled line is coiled
-      const tgt = () => { const a = [iT, iA].filter(i => i != null); return { x: a.reduce((s, i) => s + P.x[i], 0) / a.length, y: a.reduce((s, i) => s + P.y[i], 0) / a.length }; };
-      const q = tgt(), d = Math.hypot(q.x - palm.x, q.y - palm.y);
-      rl.s = { ph: 'reach', t0: now, dur: Math.min(0.42, J(0.12, 0.2) + d / (size * J(3.5, 5))), iT, iA, tgt, m }; return;
+      const tail = (f, dir, e) => { if ((e - f) * dir > 2) return false; for (let i = f + dir; (i - e) * dir <= 0; i += dir) if (Math.hypot(P.x[i] - R.cp.x, P.y[i] - R.cp.y) > 2.5 * P.rest) return false; return true; };   // the end of a strand already dangles from the fist
+      { let took = false; if (rl.fT < n && tail(rl.fT, 1, n)) { for (let i = rl.fT + 1; i <= n; i++) coil(rl, i); rl.fT = n; took = true; } if (rl.fA > 0 && tail(rl.fA, -1, 0)) { for (let i = rl.fA - 1; i >= 0; i--) coil(rl, i); rl.fA = 0; took = true; }
+        if (took) { rl.next = now + J(0.08, 0.2); return; } }   // his fingers fold it into the coil, no reach for it
+      // He runs his free hand out along the line: it meets the line at the fist, then slides out toward the point he means to take (the furthest
+      // one his arm can get to, a loop's length at most) with the line running through his fingers. What is in his palm when it stops is what he
+      // closes on, so he never takes the line where his hand is not. Out of reach, the line he has in his fingers comes up with the hand.
+      const sh = shoulder(), AL = armLen(), m0 = Math.max(2, Math.round(size * J(0.45, 0.65) / P.rest)), lim = AL * J(0.8, 0.9);
+      const within = (f, dir, end) => { let b = null; for (let i = f + 2 * dir; dir > 0 ? i <= end : i >= end; i += dir) if (Math.hypot(P.x[i] - sh.x, P.y[i] - sh.y) <= lim) b = i; return b ?? Math.max(0, Math.min(n, f + 2 * dir)); };
+      const iT = rl.fT < n ? within(rl.fT, 1, Math.min(n, rl.fT + m0)) : null, iA = rl.fA > 0 ? within(rl.fA, -1, Math.max(0, rl.fA - m0)) : null;   // both strands from the fist together, as a doubled line is coiled
+      const s1 = { ph: 'reach', t0: now, iT, iA, m: m0, meet: true, dm: J(0.1, 0.16), onT: iT != null ? rl.fT : null, onA: iA != null ? rl.fA : null };
+      s1.tgt = () => { if (s1.meet) return { x: R.cp.x, y: R.cp.y }; const a = [s1.iT, s1.iA].filter(i => i != null); return { x: a.reduce((s, i) => s + P.x[i], 0) / a.length, y: a.reduce((s, i) => s + P.y[i], 0) / a.length }; };
+      const q = s1.tgt(), d = Math.hypot(P.x[iT ?? iA] - R.cp.x, P.y[iT ?? iA] - R.cp.y); s1.dur = s1.dm + Math.min(0.4, J(0.12, 0.2) + d / (size * J(2.5, 3.5)));
+      rl.s = s1; return;
     }
-    const k = now - s.t0, near = [s.iT, s.iA].filter(i => i != null).every(i => Math.hypot(P.x[i] - palm.x, P.y[i] - palm.y) < Math.max(3, 0.03 * size));
+    const k = now - s.t0, CT = Math.max(3, 0.045 * size, 1.2 * P.rest), gap = i => Math.hypot(P.x[i] - palm.x, P.y[i] - palm.y);   // in his palm: within a hand's width
+    const hold2 = i => { setPin(i, 2); P.ox[i] = P.x[i] - palm.x; P.oy[i] = P.y[i] - palm.y; };   // into his fingers from where it is (eased in, no snap)
     if (s.ph === 'reach') {
-      if (k > s.dur * 0.55 && !s.closing) { s.closing = true;   // the hand closes on the line where it actually is: the point of each strand nearest the palm, a bight's length out at most
-        const pick = (f, dir, end) => { let b = null, bd = 1e9; for (let i = f + Math.max(2, Math.round(s.m * 0.7)) * dir; dir > 0 ? i <= end : i >= end; i += dir) { const d = Math.hypot(P.x[i] - palm.x, P.y[i] - palm.y); if (d < bd) { bd = d; b = i; } } return b ?? end; };
-        if (s.iT != null) s.iT = pick(rl.fT, 1, Math.min(n, rl.fT + 2 * s.m)); if (s.iA != null) s.iA = pick(rl.fA, -1, Math.max(0, rl.fA - 2 * s.m)); }
-      if (s.closing) for (const i of [s.iT, s.iA]) if (i != null && !P.pin[i]) P.att[i] = 2;
-      if (k >= s.dur && (near || k >= s.dur + 0.25)) { for (const i of [s.iT, s.iA]) if (i != null) setPin(i, 2); s.ph = 'pull'; s.t0 = now; s.dur = J(0.2, 0.3) * Math.max(0.75, Math.min(1.35, Math.hypot(palm.x - R.cp.x, palm.y - R.cp.y) / (size * 0.3))); s.from = { ...palm }; }
+      if (s.meet && (k >= s.dm || Math.hypot(palm.x - R.cp.x, palm.y - R.cp.y) < CT)) { s.meet = false;   // the hands are together at the coil: he takes the line beside the fist
+        if (s.onT != null) hold2(s.onT = rl.fT + 1); if (s.onA != null) hold2(s.onA = rl.fA - 1); }
+      if (!s.meet) {   // the line slides through his loose fingers: once it is taut between his hands, the next bit of it comes into them (a loop's length at most)
+        const D = Math.hypot(palm.x - R.cp.x, palm.y - R.cp.y);
+        const slide = (on, f, dir, to) => { if (on == null) return null; while ((on - f) * dir < s.m && (on - to) * dir < 0 && D > (on - f) * dir * P.rest * 0.8) { setPin(on, 0); on += dir; hold2(on); } return on; };
+        s.onT = slide(s.onT, rl.fT, 1, Math.min(n, (s.iT ?? n) + 2)); s.onA = slide(s.onA, rl.fA, -1, Math.max(0, (s.iA ?? 0) - 2));
+      }
+      const far = i => i == null || Math.hypot(P.x[i] - R.cp.x, P.y[i] - R.cp.y) <= Math.hypot(palm.x - R.cp.x, palm.y - R.cp.y) + CT;
+      if (!s.meet && (k >= s.dur || (s.onT === s.iT && s.onA === s.iA && far(s.iT) && far(s.iA)))) {   // he closes his hand on what is in it
+        s.iT = s.onT; s.iA = s.onA; s.g = Math.max(...[s.iT, s.iA].filter(i => i != null).map(gap));
+        s.ph = 'pull'; s.t0 = now; s.dur = J(0.2, 0.3) * Math.max(0.75, Math.min(1.35, Math.hypot(palm.x - R.cp.x, palm.y - R.cp.y) / (size * 0.3))); s.from = { ...palm }; rl.tries = 0; }
       return;
     }
     if (s.ph === 'pull') {   // the pulled bight hangs between his hands; at the fist the hand gives it over (no snap: the last 40 % of the pull carries it into the fist)
       const u = sm((k / s.dur - 0.6) / 0.4); R.pp = { x: palm.x + (R.cp.x - palm.x) * u, y: palm.y + (R.cp.y - palm.y) * u };
       if (k >= s.dur) { const mT = s.iT != null ? s.iT - rl.fT : 0, mA = s.iA != null ? rl.fA - s.iA : 0; for (let t = 1; t <= Math.max(mT, mA); t++) { const k0 = rl.k; if (t <= mT) coil(rl, rl.fT + t); if (t <= mA) { const i = rl.fA - t, two = t <= mT; if (two) rl.k = k0; coil(rl, i); if (two && P.pin[i] === 1) { P.tx[i] += 1.6 * RAD; rl.k = Math.max(rl.k, k0 + 1); } } }
         const fed = ((s.iT != null ? s.iT - rl.fT : 0) + (s.iA != null ? rl.fA - s.iA : 0)) * P.rest;
-        if (s.iT != null) rl.fT = s.iT; if (s.iA != null) rl.fA = s.iA; rl.coiled += fed; rl.strokes.push({ t: now, fed: +fed.toFixed(1), dur: +(now - s.t0).toFixed(3) });
+        if (s.iT != null) rl.fT = s.iT; if (s.iA != null) rl.fA = s.iA; rl.coiled += fed; rl.strokes.push({ t: now, fed: +fed.toFixed(1), dur: +(now - s.t0).toFixed(3), gap: +(s.g || 0).toFixed(1), ct: +CT.toFixed(1), miss: s.miss || 0 });
         rl.s = null; rl.next = now + J(0.02, 0.1); }
     }
   }
@@ -175,7 +195,7 @@ export function bootRope({ st, armMix, mix, B, aim, handGrip, pack, hand, moving
     }
     if ((R.ph === 'reel' || R.ph === 'stow') && P) {   // coil points ease onto their loops at a hand's pace (no snap); in the stow the coil draws up tight over the open mouth
       const e = Math.min(1, dt * 10), near = R.ph === 'stow' && R.mp && R.cp ? (pack.gated ? 1 : 1 - sm(Math.hypot(R.cp.x - R.mp.x, R.cp.y - R.mp.y) / (0.4 * size))) : 0, g = 1 - 0.65 * near;   // nearing the mouth the coil draws up tight over it
-      for (let i = 0; i <= P.n; i++) if (P.pin[i] === 1) { const tx = P.tx[i] * g, ty = (P.ty[i] - near * 2.1 * (R.rl ? R.rl.lr : 0.09 * size)) * g; P.ox[i] += (tx - P.ox[i]) * e; P.oy[i] += (ty - P.oy[i]) * e; }
+      for (let i = 0; i <= P.n; i++) if (P.pin[i] === 2) { P.ox[i] *= 1 - e; P.oy[i] *= 1 - e; } else if (P.pin[i] === 1) { const tx = P.tx[i] * g, ty = (P.ty[i] - near * 2.1 * (R.rl ? R.rl.lr : 0.09 * size)) * g; P.ox[i] += (tx - P.ox[i]) * e; P.oy[i] += (ty - P.oy[i]) * e; }
     }
     if (R.ph === 'reel' || R.ph === 'stow') {
       const busy = st.held || st.air || !hs.length;
@@ -199,7 +219,7 @@ export function bootRope({ st, armMix, mix, B, aim, handGrip, pack, hand, moving
     path.setAttribute('d', d); svg.style.display = ''; const inBag = R.ph === 'stow' && R.mp && R.cp && (pack.gated || Math.hypot(R.cp.x - R.mp.x, R.cp.y - R.mp.y) < 0.12 * size); svg.style.zIndex = R.ph === 'stow' ? 9999 : 9997;   // the coil in his fist is in front of the swung pack if (inBag) { rim.setAttribute('height', 1e5 + R.mp.y); path.setAttribute('clip-path', `url(#${cid})`); } else path.removeAttribute('clip-path');   // going in through the mouth it is over the pack (the open pack faces him), else under his canvas: his hands and body cover it
     const rl = R.rl, fd = R.fd;
     dbg = { ph: R.ph, sub: R.sub, d, hands: hs, ax: P.ax, ay: P.ay, n: P.n, seg: P.seg, fi: P.fi, x: Array.from(P.x), y: Array.from(P.y), vx: Array.from(P.x, (v, i) => (v - P.px[i]) / (h || 1)), vy: Array.from(P.y, (v, i) => (v - P.py[i]) / (h || 1)), on: Array.from(P.on, (j, i) => (j >= 0 ? F[j].t - RAD : (q => q ? q.t - RAD : null)(F.find(q => !q.one && P.x[i] > q.l - RAD && P.x[i] < q.r + RAD && q.t - RAD >= P.y[i] && q.t - RAD - P.y[i] < 14 * RAD)))), H: P.h && { x: P.h.x, y: P.h.y },
-      pin: Array.from(P.pin), cp: R.cp, pp: R.pp, mp: R.mp, coiled: rl ? rl.coiled : 0, strokes: rl ? rl.strokes : [], stroke: rl && rl.s ? rl.s.ph : null, fed: fd ? fd.at.length : 0, fedAt: fd ? fd.at : [], gated: !!pack.gated, plant: plantW };
+      pin: Array.from(P.pin), cp: R.cp, pp: R.pp, rs: rl && rl.s ? { fT: rl.fT, fA: rl.fA, iT: rl.s.iT, iA: rl.s.iA, q: rl.s.tgt(), sh: shoulder(), AL: armLen(), tries: rl.tries || 0 } : null, mp: R.mp, coiled: rl ? rl.coiled : 0, strokes: rl ? rl.strokes : [], stroke: rl && rl.s ? rl.s.ph : null, fed: fd ? fd.at.length : 0, fedAt: fd ? fd.at : [], gated: !!pack.gated, plant: plantW };
   }
   const mixv = (a, b, w) => a.map((v, i) => v + (b[i] - v) * w);
   const legs = (tL, sL, tR, sR, w) => { if (w <= 0) return; mix(B.thighL, tL, 0, 0, w); mix(B.shinL, sL, 0, 0, w); mix(B.thighR, tR, 0, 0, w); mix(B.shinR, sR, 0, 0, w); };
@@ -248,7 +268,11 @@ export function bootRope({ st, armMix, mix, B, aim, handGrip, pack, hand, moving
       if (R.ph === 'reel') {   // the fist at his belly holds the coil; the other hand reaches out along the line and pulls each bight back to it
         armMix(hand(), HOLD[0], HOLD[1], 1);
         const s = R.rl && R.rl.s; if (!s || !aim) { armMix(other(), HOLD[0], HOLD[1], 0.85); return; }
-        const k = now - s.t0, q = s.tgt(), dir = aim(other(), q.x, q.y);
+        const k = now - s.t0, q = s.tgt();
+        if (s.ph === 'reach' && R.pp && k > s.dur * 0.5) {   // he watches his hand onto the line: the aim is corrected by where the palm actually is (his turn and the arm's bend throw a plain aim off)
+          const dt = Math.min(1 / 30, Math.max(0, now - (s.lt || now))); s.cx = (s.cx || 0) + (q.x - R.pp.x) * Math.min(1, dt * 9); s.cy = (s.cy || 0) + (q.y - R.pp.y) * Math.min(1, dt * 9);
+          const c = Math.hypot(s.cx, s.cy), cap = size * 0.25; if (c > cap) { s.cx *= cap / c; s.cy *= cap / c; } }
+        s.lt = now; const dir = aim(other(), q.x + (s.cx || 0), q.y + (s.cy || 0));
         if (s.ph === 'reach') { const e = sm(k / s.dur); armMix(other(), mixv(HOLD[0], dir, e), mixv(HOLD[1], dir, e), 1); s.dir = dir; }
         else { const e = sm(k / s.dur), d0 = s.dir || dir; armMix(other(), mixv(d0, HOLD[0], e), mixv(d0, HOLD[1], e), 1); }
       }
