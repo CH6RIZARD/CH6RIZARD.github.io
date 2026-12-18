@@ -25,6 +25,8 @@ export function bootRope({ st, armMix, mix, B, aim, handGrip, pack, hand, moving
   const K = size / 150, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = svg.appendChild(document.createElementNS(NS, 'path'));
   svg.setAttribute('aria-hidden', 'true');
+  const clip = svg.appendChild(document.createElementNS(NS, 'clipPath')), rim = clip.appendChild(document.createElementNS(NS, 'rect')), cid = 'ropeRim' + Math.random().toString(36).slice(2, 7);
+  clip.id = cid; rim.setAttribute('x', -1e5); rim.setAttribute('width', 2e5); rim.setAttribute('y', -1e5);   // going in: below the pack's rim the line is inside it, unseen
   Object.assign(svg.style, { position: 'absolute', left: 0, top: 0, width: '1px', height: '1px', overflow: 'visible', pointerEvents: 'none', zIndex: 9997, display: 'none' });   // under his canvas: his hands and body cover it
   Object.assign(path.style, { fill: 'none', stroke: '#9a7b56', strokeWidth: Math.max(1.2, 1.8 * K) + 'px', strokeLinecap: 'round', strokeLinejoin: 'round' });
   canvas.parentNode.insertBefore(svg, canvas);
@@ -40,11 +42,11 @@ export function bootRope({ st, armMix, mix, B, aim, handGrip, pack, hand, moving
   let R = null, P = null, dbg = null, last = 0, plantW = 0;
   const end = () => { R = null; P = null; dbg = null; plantW = 0; svg.style.display = 'none'; };
   function finish() { const cb = R && R.cb; end(); if (cb) cb(); }
-  function quiet() { const cb = R && R.cb; end(); if (pack.holding === 'rope') pack.stow(); if (cb) cb(); }   // out of sight: put away unseen, so he is free to come back
+  function quiet() { const cb = R && R.cb; end(); if (pack.holding === 'rope') setHolding(null); if (cb) cb(); }   // out of sight: put away unseen, so he is free to come back
   function build(ax, ay, fy) {   // the rope as it leaves the pack: a tight zigzag coil just under the anchor, about to fall
     const L = Math.max(size, fy - ay) + size * 1.1, n = Math.max(24, Math.min(90, Math.ceil(L / (6 * K)))), seg = L / n, x = new Float64Array(n + 1), y = new Float64Array(n + 1);
     for (let i = 0; i <= n; i++) { x[i] = ax + (i % 2 ? 1 : -1) * (0.2 + 0.3 * Math.random()) * seg * (i ? 1 : 0); y[i] = ay + i * seg * 0.1; }   // loose loops, never the same twice: it lands as a heap, not a stack
-    return { n, seg, x, y, px: x.slice(), py: y.slice(), w: new Float64Array(n + 1).fill(1), on: new Int16Array(n + 1).fill(-1), hit: new Uint8Array(n + 1), pin: new Uint8Array(n + 1), att: new Uint8Array(n + 1), ax, ay, pinned: true, rest: seg, fi: 0, h: null };
+    return { n, seg, x, y, px: x.slice(), py: y.slice(), w: new Float64Array(n + 1).fill(1), on: new Int16Array(n + 1).fill(-1), hit: new Uint8Array(n + 1), pin: new Uint8Array(n + 1), att: new Uint8Array(n + 1), ox: new Float64Array(n + 1), oy: new Float64Array(n + 1), tx: new Float64Array(n + 1), ty: new Float64Array(n + 1), ax, ay, pinned: true, rest: seg, fi: 0, h: null };
   }
   const floorsNow = () => { const f = (window.__hugoFloors ? window.__hugoFloors() : []).filter(f => f.support !== false); if (st.climb && st.climb.f && !f.includes(st.climb.f)) f.push(st.climb.f); return f; };
   // Every ledge is a solid, not a line: a heading is its letters (each run of glyph columns a block from its own ink top down to the
@@ -79,7 +81,7 @@ export function bootRope({ st, armMix, mix, B, aim, handGrip, pack, hand, moving
     const ka = 1 - Math.exp(-h * 30), vcap = size * 3.2 * h;   // a hand closing on the line: the point comes into the palm at a hand's speed (~3 body heights/s at most), it does not teleport there
     for (let i = 0; i <= n; i++) if (att[i] && !pin[i]) { const q = att[i] === 3 ? R.mp : R.pp; if (q) { let dx = (q.x - x[i]) * ka, dy = (q.y - y[i]) * ka; const d = Math.hypot(dx, dy); if (d > vcap) { dx *= vcap / d; dy *= vcap / d; } x[i] += dx; y[i] += dy; } }
     for (let it = 0; it < ITER; it++) {
-      for (let i = 0; i <= n; i++) if (pin[i]) { const q = pinAt(pin[i]); if (q) { x[i] = px[i] = q.x; y[i] = py[i] = q.y; } }
+      for (let i = 0; i <= n; i++) if (pin[i]) { const q = pinAt(pin[i]); if (q) { const c = pin[i] === 1; x[i] = px[i] = q.x + (c ? P.ox[i] : 0); y[i] = py[i] = q.y + (c ? P.oy[i] : 0); } }
       for (let i = 0; i < n; i++) {   // segment lengths
         const dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], d = Math.hypot(dx, dy), ws = w[i] + w[i + 1]; if (d < 1e-6 || !ws) continue;
         const c = (d - P.rest) / d / ws; x[i] += dx * c * w[i]; y[i] += dy * c * w[i]; x[i + 1] -= dx * c * w[i + 1]; y[i + 1] -= dy * c * w[i + 1]; }
@@ -99,13 +101,21 @@ export function bootRope({ st, armMix, mix, B, aim, handGrip, pack, hand, moving
   const setPin = (i, k) => { if (i == null || i < 0 || i > P.n) return; P.pin[i] = k; P.w[i] = k ? 0 : 1; if (k) P.att[i] = 0; else { P.px[i] = P.x[i]; P.py[i] = P.y[i]; } };
   function toReel(now) {   // free at the top: the fist that held it keeps the point it held; the rest falls and is gathered from there
     P.pinned = false; P.h = null; R.ph = 'reel'; R.t0 = now; const g = Math.max(0, Math.min(P.n, Math.round(P.fi)));
-    P.w[0] = 1; setPin(g, 1); R.rl = { fA: g, fT: g, s: null, next: now + J(0.05, 0.2), coiled: 0, strokes: [] };
+    P.w[0] = 1; setPin(g, 1); P.ox[g] = P.oy[g] = P.tx[g] = P.ty[g] = 0; R.rl = { fA: g, fT: g, s: null, next: now + J(0.05, 0.2), coiled: 0, strokes: [], k: 0, lr: Math.min(size * J(0.075, 0.095), Math.max(4 * K, P.n * P.rest / 2 / (2 * Math.PI * 3.2))), tilt: J(-0.25, 0.25), side: Math.random() < 0.5 ? -1 : 1 };
   }
+  function loopAt(rl, j) {   // where coil ordinal j lies, relative to the fist: loops hanging from it, each a little larger and turned than the last (a real coil, never two alike)
+    const per = Math.max(6, Math.round(2 * Math.PI * rl.lr / P.rest)), L = Math.floor(j / per), th = 2 * Math.PI * (j % per) / per, r = rl.lr * (1 + 0.05 * Math.min(L, 3)), a = rl.tilt + 0.18 * Math.sin(L * 2.1 + rl.tilt * 7);
+    const lx = rl.side * r * Math.sin(th) * 0.8, ly = r * (1 - Math.cos(th)); return [lx * Math.cos(a) - ly * Math.sin(a), lx * Math.sin(a) + ly * Math.cos(a)];
+  }
+  function coil(rl, i) {   // point i joins the coil in his fist: it keeps where it is now, then lays itself onto its loop
+    if (i == null || i < 0 || i > P.n || P.pin[i] === 1) return; const q = R.cp; setPin(i, 1); P.ox[i] = P.x[i] - q.x; P.oy[i] = P.y[i] - q.y; const [tx, ty] = loopAt(rl, rl.k++); P.tx[i] = tx; P.ty[i] = ty;
+  }
+  const coiledAll = () => { for (let i = 0; i <= P.n; i++) if (P.pin[i] !== 1 || Math.hypot(P.ox[i] - P.tx[i], P.oy[i] - P.ty[i]) > 1.5) return false; return true; };   // every point on its loop: the coil is made
   function toStow(now) { R.ph = 'stow'; R.t0 = now; R.fd = { i: 0, left: Math.round(J(3, 5.4)), s: null, next: 0, at: [] }; }
   function stroke(now, palm, hs) {   // one pull of hand over hand: reach out along the line, close on it, pull it back to the fist, hand it over
     const rl = R.rl, s = rl.s, n = P.n;
     if (!s) {
-      if (rl.fA <= 0 && rl.fT >= n) { toStow(now); return; }
+      if (rl.fA <= 0 && rl.fT >= n) { if (!rl.doneAt) rl.doneAt = now + J(0.3, 0.55); if (now >= rl.doneAt && coiledAll()) toStow(now); return; }   // the last bight in: he holds the made coil a beat before it goes in
       if (now < rl.next) return;
       const len = size * J(0.45, 0.65), m = Math.max(2, Math.round(len / P.rest)), iT = rl.fT < n ? Math.min(n, rl.fT + m) : null, iA = rl.fA > 0 ? Math.max(0, rl.fA - m) : null;   // both strands from the fist together, as a doubled line is coiled
       const tgt = () => { const a = [iT, iA].filter(i => i != null); return { x: a.reduce((s, i) => s + P.x[i], 0) / a.length, y: a.reduce((s, i) => s + P.y[i], 0) / a.length }; };
@@ -123,7 +133,7 @@ export function bootRope({ st, armMix, mix, B, aim, handGrip, pack, hand, moving
     }
     if (s.ph === 'pull') {   // the pulled bight hangs between his hands; at the fist the hand gives it over (no snap: the last 40 % of the pull carries it into the fist)
       const u = sm((k / s.dur - 0.6) / 0.4); R.pp = { x: palm.x + (R.cp.x - palm.x) * u, y: palm.y + (R.cp.y - palm.y) * u };
-      if (k >= s.dur) { for (const i of [s.iT, s.iA]) if (i != null) setPin(i, 1);
+      if (k >= s.dur) { const mT = s.iT != null ? s.iT - rl.fT : 0, mA = s.iA != null ? rl.fA - s.iA : 0; for (let t = 1; t <= Math.max(mT, mA); t++) { const k0 = rl.k; if (t <= mT) coil(rl, rl.fT + t); if (t <= mA) { const i = rl.fA - t, two = t <= mT; if (two) rl.k = k0; coil(rl, i); if (two && P.pin[i] === 1) { P.tx[i] += 1.6 * RAD; rl.k = Math.max(rl.k, k0 + 1); } } }
         const fed = ((s.iT != null ? s.iT - rl.fT : 0) + (s.iA != null ? rl.fA - s.iA : 0)) * P.rest;
         if (s.iT != null) rl.fT = s.iT; if (s.iA != null) rl.fA = s.iA; rl.coiled += fed; rl.strokes.push({ t: now, fed: +fed.toFixed(1), dur: +(now - s.t0).toFixed(3) });
         rl.s = null; rl.next = now + J(0.02, 0.1); }
@@ -163,6 +173,10 @@ export function bootRope({ st, armMix, mix, B, aim, handGrip, pack, hand, moving
       else if (R.sub === 'seat' && !C) { const sat = st.mode === 'sit' && (st.sitK || 0) > 0.97; if ((sat || (st.mode !== 'sit' && k > R.ab.wait)) && !R.ready) R.ready = now + J(0.08, 0.3); if (R.ready && now >= R.ready) { R.sub = 'yank'; R.s0 = now; R.yk = { at: J(0.16, 0.26), dur: J(0.45, 0.62) }; } }
       else if (R.sub === 'yank') { if (P.pinned && k >= R.yk.at + 0.07) P.pinned = false; if (k >= R.yk.dur) toReel(now); }   // the jerk frees the top end
     }
+    if ((R.ph === 'reel' || R.ph === 'stow') && P) {   // coil points ease onto their loops at a hand's pace (no snap); in the stow the coil draws up tight over the open mouth
+      const e = Math.min(1, dt * 10), near = R.ph === 'stow' && R.mp && R.cp ? (pack.gated ? 1 : 1 - sm(Math.hypot(R.cp.x - R.mp.x, R.cp.y - R.mp.y) / (0.4 * size))) : 0, g = 1 - 0.65 * near;   // nearing the mouth the coil draws up tight over it
+      for (let i = 0; i <= P.n; i++) if (P.pin[i] === 1) { const tx = P.tx[i] * g, ty = (P.ty[i] - near * 2.1 * (R.rl ? R.rl.lr : 0.09 * size)) * g; P.ox[i] += (tx - P.ox[i]) * e; P.oy[i] += (ty - P.oy[i]) * e; }
+    }
     if (R.ph === 'reel' || R.ph === 'stow') {
       const busy = st.held || st.air || !hs.length;
       R.cp = hs.length ? grip(hand()) : { x: st.x, y: st.y - size * 0.6 };
@@ -178,10 +192,11 @@ export function bootRope({ st, armMix, mix, B, aim, handGrip, pack, hand, moving
     }
     P.w[0] = P.pinned || P.pin[0] ? 0 : 1; if (P.pinned) { P.x[0] = P.px[0] = P.ax; P.y[0] = P.py[0] = P.ay; }
     const h = dt / SUB; if (h > 0) for (let i = 0; i < SUB; i++) step(h, F, hold, steer);
-    let d = `M${P.x[0].toFixed(1)} ${P.y[0].toFixed(1)}`;
-    for (let i = 1; i < P.n; i++) d += `Q${P.x[i].toFixed(1)} ${P.y[i].toFixed(1)} ${((P.x[i] + P.x[i + 1]) / 2).toFixed(1)} ${((P.y[i] + P.y[i + 1]) / 2).toFixed(1)}`;
+    const i0 = R.ph === 'stow' && R.fd.i > 0 && R.mp ? R.fd.i : 0;   // what is through the mouth is inside the pack: the line ends at the opening
+    let d = i0 ? `M${R.mp.x.toFixed(1)} ${R.mp.y.toFixed(1)}L${P.x[i0].toFixed(1)} ${P.y[i0].toFixed(1)}` : `M${P.x[0].toFixed(1)} ${P.y[0].toFixed(1)}`;
+    for (let i = i0 + 1; i < P.n; i++) d += `Q${P.x[i].toFixed(1)} ${P.y[i].toFixed(1)} ${((P.x[i] + P.x[i + 1]) / 2).toFixed(1)} ${((P.y[i] + P.y[i + 1]) / 2).toFixed(1)}`;
     d += `L${P.x[P.n].toFixed(1)} ${P.y[P.n].toFixed(1)}`;
-    path.setAttribute('d', d); svg.style.display = '';
+    path.setAttribute('d', d); svg.style.display = ''; const inBag = R.ph === 'stow' && R.mp && R.cp && (pack.gated || Math.hypot(R.cp.x - R.mp.x, R.cp.y - R.mp.y) < 0.12 * size); svg.style.zIndex = R.ph === 'stow' ? 9999 : 9997;   // the coil in his fist is in front of the swung pack if (inBag) { rim.setAttribute('height', 1e5 + R.mp.y); path.setAttribute('clip-path', `url(#${cid})`); } else path.removeAttribute('clip-path');   // going in through the mouth it is over the pack (the open pack faces him), else under his canvas: his hands and body cover it
     const rl = R.rl, fd = R.fd;
     dbg = { ph: R.ph, sub: R.sub, d, hands: hs, ax: P.ax, ay: P.ay, n: P.n, seg: P.seg, fi: P.fi, x: Array.from(P.x), y: Array.from(P.y), vx: Array.from(P.x, (v, i) => (v - P.px[i]) / (h || 1)), vy: Array.from(P.y, (v, i) => (v - P.py[i]) / (h || 1)), on: Array.from(P.on, (j, i) => (j >= 0 ? F[j].t - RAD : (q => q ? q.t - RAD : null)(F.find(q => !q.one && P.x[i] > q.l - RAD && P.x[i] < q.r + RAD && q.t - RAD >= P.y[i] && q.t - RAD - P.y[i] < 14 * RAD)))), H: P.h && { x: P.h.x, y: P.h.y },
       pin: Array.from(P.pin), cp: R.cp, pp: R.pp, mp: R.mp, coiled: rl ? rl.coiled : 0, strokes: rl ? rl.strokes : [], stroke: rl && rl.s ? rl.s.ph : null, fed: fd ? fd.at.length : 0, fedAt: fd ? fd.at : [], gated: !!pack.gated, plant: plantW };
