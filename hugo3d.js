@@ -526,7 +526,8 @@ function scan() {
       const pe = n.parentElement, cap = !fr && ENV.DEPTH ? ENV.DEPTH.inkInset(pe, n.textContent) : 0, name = !fr && !!pe.closest('#mast h1');   // a text ledge is the tops of its letters, not the line box (depth.js inkInset)
       const sc = clipFor(n);
       // Only the big headings (h1/h2, 28px+ type) are ledges; body text, labels and captions are ink he walks in front of, never on
-      const ledge = support({ text: true, heading: !!pe.closest('h1,h2'), fontSize: parseFloat(getComputedStyle(pe).fontSize) }) && (!window.INK || window.INK.textInk(pe));   // ink.js: faded-out or page-coloured letters hold nobody
+      const own = !fr && !!(ALT && ALT.ledge && ALT.ledge(pe));   // ALT.ledge: a label the being names as its own ledge (cast3d.js: Zion's CH6RIZARD seat on desktop)
+      const ledge = (own || support({ text: true, heading: !!pe.closest('h1,h2'), fontSize: parseFloat(getComputedStyle(pe).fontSize) })) && (!window.INK || window.INK.textInk(pe));   // ink.js: faded-out or page-coloured letters hold nobody
       if (window.INK && !window.INK.textInk(pe)) continue;   // ink.js: letters faded out or in the page colour are air: no ledge, no wall
       const runsL = ledge && !fr && ENV.DEPTH && ENV.DEPTH.inkRuns ? ENV.DEPTH.inkRuns(pe, n) : null;   // the ledge's heightmap: per character ink tops, by client rect index
       for (const [li, r] of [...range.getClientRects()].entries()) if (r.width > 0 && near(fo ? { top: r.top + fo.top, bottom: r.bottom + fo.top } : r)) {
@@ -534,7 +535,7 @@ function scan() {
         const q = add(ink, { l: r.left + ox, t: r.top + oy + cap, r: r.right + ox, b: r.bottom + oy, runs, hd: ledge, soft: !!ALT && (ledge || parseFloat(getComputedStyle(pe).fontSize) <= 13) }, sc); if (!q) continue;
         textInk.push(q);
         const isp = runs && window.INK ? window.INK.span(runs) : null;   // ink.js: the ledge runs from its first letter's ink to its last, never the line box's empty ends
-        if (ledge && (r.width > 120 || name) && (isp || !runsL)) add(floors, { y: r.top + oy + cap, x1: isp ? isp.x1 : r.left + ox, x2: isp ? isp.x2 : r.right + ox, el: pe, text: true, fr, name, support: true, runs, yb: r.bottom + oy, elTop: pe.getBoundingClientRect().top + oy }, sc);   // elTop now: set later, a shift in between was lost and the ledge sat px off its own line
+        if (ledge && (r.width > 120 || name || own) && (isp || !runsL)) add(floors, { y: r.top + oy + cap, x1: isp ? isp.x1 : r.left + ox, x2: isp ? isp.x2 : r.right + ox, el: pe, text: true, fr, name, own, support: true, runs, yb: r.bottom + oy, elTop: pe.getBoundingClientRect().top + oy }, sc);   // elTop now: set later, a shift in between was lost and the ledge sat px off its own line
       }
     }
   };
@@ -549,7 +550,7 @@ function scan() {
     if (ROOF) floors.push({ y: groundY(), x1: 0, x2: docW(), el: host, ground: true, support: true }); }   // and its bottom edge, where that has standing room
   else floors.push({ y: groundY(), x1: 0, x2: document.documentElement.scrollWidth, el: document.body, ground: true, support: true });   // the page bottom; Read less: the screen's bottom edge (a one-screen room has a solid floor)
   floors.forEach(fit); seams.forEach(fit);   // only ledges with standing room somewhere along them (no climbing into a gap and crawling there)
-  floors = floors.filter(f => f.ground || f.name || f.x2 - f.x1 < 2 * HALF_W || [0, 1, 2, 3, 4, 5, 6, 7, 8].some(i => clear(f.x1 + HALF_W + (f.x2 - f.x1 - 2 * HALF_W) * i / 8, f.y, CFG.size + 4)));
+  floors = floors.filter(f => f.ground || f.name || f.own || f.x2 - f.x1 < 2 * HALF_W || [0, 1, 2, 3, 4, 5, 6, 7, 8].some(i => clear(f.x1 + HALF_W + (f.x2 - f.x1 - 2 * HALF_W) * i / 8, f.y, CFG.size + 4)));
   // The back lane's own floor: each section's bottom edge (support:false, so food never settles there)
   const secs = ENV.DEPTH ? ENV.DEPTH.sections : [];
   secs.forEach((sec, i) => { if (sec.top + sec.h < O.y - vh * 1.5 || sec.top + sec.h > O.y + vh * 2.5) return;
