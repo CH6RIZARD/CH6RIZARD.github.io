@@ -101,7 +101,7 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
       if (job) return no('busy: ' + job.kind + ' ' + job.item);
       if (moving()) return no('refused: ' + movingWhy());
       if (holding === item) return Promise.resolve({ ok: true, item, why: 'already holding it' });
-      return holding ? api.stow().then(() => api.take(item)) : run('take', item); },   // busy at once, so a caller's next check sees it
+      return holding ? api.stow().then(r => r.ok ? api.take(item) : r) : run('take', item); },   // a refused stow (rope still out) ends the take; retrying at once looped forever in microtasks and froze the page   // busy at once, so a caller's next check sees it
     get why() { return lastWhy; },
     stow(gate) { if (holding === 'rope' && api.rope && api.rope.out) return no('busy: the rope is out');   // he is on it, or tugging it free: rope.js stows it itself
       if (!holding && !job) return Promise.resolve({ ok: true, item: null, why: 'nothing in hand' }); if (job) return new Promise(r => { const j = job, f = j.res; j.res = v => { f(v); r(api.stow(gate)); }; }); return run('stow', holding, false, gate); },
