@@ -11,7 +11,7 @@ import * as THREE from 'three';
 
 const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const J = (a, b) => a + (b - a) * Math.random();
-const LEAD = 0.6;   // s: the rope falls in before he follows it
+const LEAD = 0.3;   // s: the rope falls in before he follows it (its free end must lie still on the ledge before his feet get there)
 const HOLD = [[0.15, -0.8, 0.4], [0.1, 0.1, 1]];   // the coil fist at his belly: the pack's own hold pose, where the coil is handed over
 const UP = [[0.15, 0.78, 0.55], [0.03, 1, 0.33]];   // a hand up on the rope above him
 

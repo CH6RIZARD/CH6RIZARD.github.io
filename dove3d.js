@@ -97,6 +97,7 @@ const D2R = Math.PI / 180;
 // changes, so each frame starts by putting back the clean pose (unpose) and these offsets never accumulate.
 const bone = n => model.getObjectByName(n) || model.getObjectByName(n.replace('.', ''));
 const neck = bone('Bone.003'), head = bone('Bone.004'), tail = bone('Bone.001'), eyes = ['Sphere', 'Sphere.001'].map(bone).filter(Boolean);
+const toes = ['Bone.017_end', 'Bone.018_end'].map(bone).filter(Boolean);   // the two toe tips (the leg chains 013-015-017 / 014-016-018)
 const eyeS = eyes.map(e => e.scale.clone()), posed = [neck, head, tail].filter(Boolean), clean = posed.map(b => b.quaternion.clone());
 const unpose = () => posed.forEach((b, i) => b.quaternion.copy(clean[i]));
 function livePose(o) {
@@ -132,6 +133,12 @@ function frame(now) {
   group.rotation.set((st.roll + (st.mode === 'perch' ? st.lean || 0 : 0)) * D2R, st.heading * D2R, -st.pitchD * D2R);
   const k = st.scale || 1;   // perched lane scale (depth.js): smaller on a back-lane seam, about its feet
   group.scale.set((1 - st.breath * 0.4) * (1 + 0.12 * st.puff) * k, (1 + st.breath) * k, (1 - st.breath * 0.4) * (1 + 0.12 * st.puff) * k);
+  // Perched, its drawn toes are what stands (ink.js: the owner's hard invariant): whatever the pose (a wing flash, a peck, a turn) the lowest
+  // toe tip is put on the perch point, and R.toes reports both tips in page px for dove-agent.js to check against the page's ink.
+  view.updateMatrixWorld(true); R.toes = null;
+  if (toes.length) { const P = CFG.perspective, tw = toes.map(b => b.getWorldPosition(new THREE.Vector3()));
+    if (st.mode === 'perch') { const low = Math.min(...tw.map(v => v.y)); view.position.y += view.position.y - low; view.updateMatrixWorld(true); for (let i = 0; i < toes.length; i++) toes[i].getWorldPosition(tw[i]); }
+    R.toes = tw.map(v => { const q = P / (P - v.z); return { x: v.x * q + innerWidth / 2 + scrollX, y: innerHeight / 2 - v.y * q + scrollY }; }); R.toesFor = { x: st.x, y: st.y, mode: st.mode, at: now }; }
 
   const W = pageW, sy = st.y - scrollY;
   const ox = Math.max(0, Math.min(W - BOX, Math.round(st.x - scrollX - BOX / 2))), oy = Math.round(sy - 20 - BOX / 2);

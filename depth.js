@@ -199,6 +199,7 @@
   if (DOM && document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { inkMemo.clear(); colMemo.clear(); runMemo = new WeakMap(); window.dispatchEvent(new Event('resize')); });
   function inkRuns(el, node) {
     if (!DOM || !el || !node || node.nodeType !== 3) return null;
+    if (G.INK && G.INK.runsFor) return G.INK.runsFor(el, node);   // ink.js: the one ink mask (each glyph's own pixels); below: before it has loaded
     const cs = getComputedStyle(el), font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, loaded = !document.fonts || document.fonts.status === 'loaded';
     const text = node.textContent, key = font + '|' + text + '|' + Math.round(el.getBoundingClientRect().width), m0 = runMemo.get(node);
     if (m0 && m0.key === key && (m0.loaded || !loaded)) return m0.out;

@@ -271,7 +271,16 @@ window.SCION_BOOT = R => {
   // A surface is a live anchor: an element's top edge, or one line of text (a Range's client rect).
   const surfRect = s => s.range ? s.range.getClientRects()[s.line] : s.el.getBoundingClientRect();
   // the perch height at x on a surface (page y): on a text line the top of the letter under its feet (the highest within 8 px either side), else the line's ink top
-  const perchY = (s, r, px) => { let y = null; if (s.runs) for (const u of s.runs) if (u.x2 > px - (r.left + scrollX) - 8 && u.x1 < px - (r.left + scrollX) + 8 && (y === null || u.top < y)) y = u.top; return r.top + scrollY + (y ?? s.ink ?? 0); };
+  // ink.js: a card's drawn top edge, or the letter's ink exactly under its feet; over a space, between letters or above the glyphs: null (air, no perch)
+  const INK = window.INK;
+  const perchY = (s, r, px) => { if (s.kind === 'card') return r.top + scrollY; const y = INK ? INK.topAt(s.runs, px - (r.left + scrollX)) : null; return y === null ? null : r.top + scrollY + y; };
+  // its two feet (page px): each on ink within 1 px (ink.js mask), the one test every perch passes
+  // the drawn toe tips (dove3d.js R.toes, the toe bones projected to the page) as offsets from the point they were drawn at, laid on (x, y):
+  // each toe within 1 px of ink (a stepping toe may be up while it walks); before the first perched frame, two feet either side of x
+  const toeOffs = () => { const T = R.toes, F = R.toesFor; return T && F && F.mode === 'perch' && performance.now() - F.at < 250 ? T.map(t => ({ dx: t.x - F.x, dy: t.y - F.y })) : null; };
+  const feetOnInk = (x, y) => { if (!INK || !INK.contact) return true; const o = toeOffs();
+    if (o) { const n = o.filter(q => INK.contact(x + q.dx - 1.5, x + q.dx + 1.5, y + q.dy, 1).n > 0).length; return n >= (a && a.walk ? 1 : o.length); }
+    const k = CFG.size / 82, f = 1.5 * k, g = 4.5 * k; return INK.contact(x - g, x - f, y, 1).n > 0 && INK.contact(x + f, x + g, y, 1).n > 0; };
   let surfaces = [], ink = [], surfAt = 0;   // ink: every piece of visible text, for the never-cover rule
   function scanSurfaces() {
     const out = [], inkOut = [], vh = innerHeight, near = r => r.bottom > -vh && r.top < vh * 2 && r.width > 50;
@@ -285,7 +294,7 @@ window.SCION_BOOT = R => {
       if (!near(r) || r.height < 8) continue;
       const cs = getComputedStyle(e);
       if (cs.visibility === 'hidden' || cs.display === 'none' || cs.opacity === '0') continue;
-      const boxed = parseFloat(cs.borderTopWidth) > 0 || (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && e !== document.body);
+      const boxed = e !== document.body && INK && INK.topSolid(e, cs);   // a drawn top edge (a border or fill off the page colour); a box the page's own colour is air
       if (boxed && r.width > 120 && r.height > 30) out.push({ el: e, kind: 'card', occluder: parseFloat(cs.borderTopWidth) > 0 && r.width < innerWidth * 0.9, clip: clipBox(e) });
     }
     // Every line of visible text on the page.
@@ -301,8 +310,9 @@ window.SCION_BOOT = R => {
       // a perch only on what carries Hugo too (depth.js support: the name, h1/h2, 28px+ type), never a body-text line; ink: the glyph tops sit below the line's rect top
       const D = window.DEPTH, kind = e.closest('h1,h2,h3,h4') ? 'heading' : 'text';
       if (D ? !D.support({ text: true, heading: !!e.closest('h1,h2'), fontSize: parseFloat(getComputedStyle(e).fontSize) }) : kind !== 'heading') continue;
+      if (INK && !INK.textInk(e)) continue;   // letters faded out or drawn in the page colour are air
       const ink = D ? D.inkInset(e, n.textContent) : 0, runsL = D && D.inkRuns ? D.inkRuns(e, n) : null;   // runs: the line's per-character ink tops (depth.js inkRuns), so it perches on the letter under its feet, never floating over the lowercase
-      [...range.getClientRects()].forEach((r, line) => { if (r.width > 40) out.push({ range, line, el: e, kind, clip, ink, runs: runsL && runsL[line] || null,
+      [...range.getClientRects()].forEach((r, line) => { if (r.width > 40 && runsL && runsL[line] && runsL[line].length) out.push({ range, line, el: e, kind, clip, ink, runs: runsL && runsL[line] || null,
         abs: { l: r.left + scrollX, t: r.top + scrollY, r: r.right + scrollX, b: r.bottom + scrollY } }); });
     }
     surfaces = out; ink = inkOut; surfAt = performance.now();
@@ -347,10 +357,14 @@ window.SCION_BOOT = R => {
       // only the stretch you can see: inside the screen, and inside its carousel's box (a card swiped off screen is not a perch)
       const c = s.clip, lo = Math.max(r.left + scrollX + 24, scrollX + 16, c ? c.l + 16 : -1e9), hi = Math.min(r.right + scrollX - 24, scrollX + innerWidth - 16, c ? c.r - 16 : 1e9);
       if (hi < lo) continue;
-      const fx = clamp(x, lo, hi), sy = perchY(s, r, fx); if (sy < top + CFG.size * 2 || sy > bottom || (c && (sy < c.t || sy > c.b))) continue;  // room above for the bird (its own height, so a phone screen has perches too)
+      let fx = clamp(x, lo, hi), sy = perchY(s, r, fx);
+      if (s.kind !== 'card') { const L = r.left + scrollX, sn = INK && INK.snap(s.runs, fx - L, lo - L, hi - L, 8, 3); if (!sn) continue; fx = L + sn.x; sy = r.top + scrollY + sn.top; }   // feet onto the nearest letter's ink (a run 8 px+ wide when there is one), never the gap beside it
+      if (sy === null || sy < top + CFG.size * 2 || sy > bottom || (c && (sy < c.t || sy > c.b))) continue;  // room above for the bird (its own height, so a phone screen has perches too)
       const d = Math.hypot(fx - x, (sy - y) * 1.3) + (s === avoid ? 400 : 0) + (s.kind === 'text' ? 0 : 20) + (fresh ? 0 : stale(s) * 260);
       // The cover test (it scans every line of text) runs only for a spot that would win.
-      if (d < bd && !covers(fx, sy, s)) { bd = d; best = { s, dx: fx - (r.left + scrollX), x: fx, y: sy }; }
+      if (d < bd && !covers(fx, sy, s)) {
+        if (!feetOnInk(fx, sy)) { let ok = false; for (let k = 1; k <= 10 && !ok; k++) for (const q of [fx - k, fx + k]) { const qy = perchY(s, r, q); if (q >= lo && q <= hi && qy !== null && feetOnInk(q, qy)) { fx = q; sy = qy; ok = true; break; } } if (!ok) continue; }   // both feet on ink, or not a perch
+        bd = d; best = { s, dx: fx - (r.left + scrollX), x: fx, y: sy }; }
     }
     // A standing head (Hugo's, the mascot's) is a perch like any other, a little less inviting (it moves), and not right after a ride.
     if (performance.now() - rodeHugo > 30000) for (const who of ['hugo', 'void']) {
@@ -370,8 +384,10 @@ window.SCION_BOOT = R => {
     const r = el.getBoundingClientRect(); if (!r.width || !r.height) return null;
     const top = r.top + scrollY, bottom = r.bottom + scrollY;
     const edge = f.text ? 'text' : Math.abs(f.y - bottom) < Math.abs(f.y - top) ? 'bottom' : 'top';
-    const fx = clamp(x, f.x1 + 20, f.x2 - 20); if ((!back && covers(fx, f.y)) || f.y - CFG.size < scrollY + navB()) return null;   // behind the content it may sit under words: they hide it; never up under the nav bar
-    return { s: { kind: 'floor', el, edge, off: f.y - top, w: f.x2 - f.x1, lx: f.x1 - (r.left + scrollX) }, dx: fx - f.x1, x: fx, y: f.y, label: back ? 'behind' : 'by Hugo', z: back ? -1 : 0 };
+    let fx = clamp(x, f.x1 + 20, f.x2 - 20), fy = f.y;
+    if (f.text) { const sn = INK && INK.snap(f.runs, fx, f.x1 + 20, f.x2 - 20, 8, 3); if (!sn) return null; fx = sn.x; fy = sn.top; }   // his text ledge: only on a letter's ink (ink.js), the run's own top (his scan keeps only drawn edges otherwise)
+    if ((!back && covers(fx, fy)) || fy - CFG.size < scrollY + navB()) return null;   // behind the content it may sit under words: they hide it; never up under the nav bar
+    return { s: { kind: 'floor', el, edge, off: fy - top, w: f.x2 - f.x1, lx: f.x1 - (r.left + scrollX) }, dx: fx - f.x1, x: fx, y: fy, label: back ? 'behind' : 'by Hugo', z: back ? -1 : 0 };
   }
   // A perch in the back lane: a hairline seam in view whose section has its back lane open now (w in range).
   function seamNear(x, y) {
@@ -415,7 +431,11 @@ window.SCION_BOOT = R => {
       const hh = h.headH || 150, sh = sp.s.where === 'shoulder', y = h.y - (sh ? hh * 0.78 : hh - 4), x = h.x + (sh ? (h.dir || 1) * 14 : 0);
       return { x, y, r: { left: x - 20 - scrollX, right: x + 20 - scrollX, width: 40, top: y - scrollY } };
     }
-    const r = surfRect(sp.s); return r ? { x: r.left + scrollX + sp.dx, y: perchY(sp.s, r, r.left + scrollX + sp.dx), r } : null;
+    const r = surfRect(sp.s); if (!r) return null; let y = perchY(sp.s, r, r.left + scrollX + sp.dx);
+    if (y === null) {   // its feet came off the ink (a step along the line, a reflow): onto the nearest letter, ahead when walking; none near: no perch
+      const w = a && a.spot === sp && a.walk ? Math.sign(a.walk.to - a.x) : 0, sn = INK && INK.snap(sp.s.runs, sp.dx, sp.dx - (w > 0 ? 0 : w ? 24 : 12), sp.dx + (w < 0 ? 0 : w ? 24 : 12), 0, 1);
+      if (!sn) return null; sp.dx = sn.x; y = r.top + scrollY + sn.top; }
+    return { x: r.left + scrollX + sp.dx, y, r };
   };
   const headingOf = s => {
     if (s.kind === 'hugo') return '';
@@ -1067,6 +1087,15 @@ window.SCION_BOOT = R => {
     if (cb && (pos.x < cb.l + 8 || pos.x > cb.r - 8)) return takeOff(null, 'perch swiped away');   // its card left the carousel's view
     if (a.spot.z < 0 && window.DEPTH && !window.DEPTH.at(pos.y).lanes.includes(-1)) { const sp = landingNear(a.x, a.y, a.spot); return takeOff(sp ? { spot: sp } : null, 'the back lane closed'); }   // w left its range
     a.x = pos.x; a.y = pos.y;
+    // ink.js HARD invariant: both feet on the page's own ink (glyph pixels, a drawn rule, painted UI) within 1 px, every frame; else the
+    // nearest ink within a hop of 12 px, else off (a body is not page: riding Hugo is exempt)
+    if (INK && INK.contact && a.spot.s.kind !== 'hugo' && !feetOnInk(a.x, a.y)) {
+      const s = a.spot.s, r = pos.r; let fix = null;
+      for (let d = 1; d <= 12 && !fix; d++) for (const dx of [-d, d]) { const x = a.x + dx, y = s.range ? perchY(s, { left: r.left, top: r.top }, x) : a.y; if (y !== null && feetOnInk(x, y)) { fix = { dx, y }; break; } }
+      if (!fix && INK.refresh) { INK.refresh(); if (feetOnInk(a.x, a.y)) fix = { dx: 0, y: a.y }; }   // measured again before it is judged on air
+      if (!fix) { a.crouch = -1; return takeOff(null, 'no ink under its feet'); }   // at once, no crouch: there is nothing to crouch on
+      a.spot.dx += fix.dx; a.x += fix.dx; a.y = fix.y;
+    }
     const dazed = REL.body('dove').dazed > 0, rel = a.rel && !a.rel.fin ? a.rel : null;
     for (const k of ['watchHugo', 'displayT', 'seenT', 'bobT', 'wingT']) a[k] = (a[k] || 0) - dt;
     const minX = pos.r.left + scrollX + 16, maxX = pos.r.right + scrollX - 16;
@@ -1149,7 +1178,7 @@ window.SCION_BOOT = R => {
     }
     // Breathing, faster as time pressure rises.
     if (a.wingT > 0) row = 'flap';   // a flash of the wings
-    if (a.stretchT > 0 && !a.walk) { row = 'flap'; lift += 1.5; }   // a stretch: wings held open (the phase is set below), up on its toes
+    if (a.stretchT > 0 && !a.walk) row = 'flap';   // a stretch: wings held open (the phase is set below); its toes stay on the ink (ink.js)
     if (a.sleepT > 0 && !a.walk) { row = 'preen'; a.head = 'preen'; }   // asleep: head tucked, slow breathing
     const breath = a.crouch > 0 ? -0.14 : a.walk ? 0 : Math.sin(now / 1000 * Math.PI * 2 * CFG.breathHz * (a.sleepT > 0 ? 0.5 : 1 + p)) * (a.sleepT > 0 ? 0.022 : 0.016);   // crouching: squashed, wings opening
     let sx = a.x, sy = a.y - lift;
@@ -1295,6 +1324,7 @@ window.SCION_BOOT = R => {
 
   // Body contact (contact.js): a small light body. In flight it glances off Hugo and the mascot; coming down onto a standing
   // head it lands there and rides; perched, it is anchored but gets out of the way at once (no crouch) when walked into; a hard knock or a fast body brushing past sends it off in a panic.
+  if (/[?&]debug/.test(location.search)) window.__doveSpot = () => (a && a.mode === 'perch' && a.spot ? { kind: a.spot.s.kind, edge: a.spot.s.edge, z: a.spot.z || 0, x: a.x, y: a.y, ink: a.spot.s.kind === 'hugo' ? null : feetOnInk(a.x, a.y), toes: R.toes && R.toesFor && R.toesFor.mode === 'perch' ? R.toes.map(t => ({ x: t.x - R.toesFor.x + a.x, y: t.y - R.toesFor.y + a.y })) : null, drawn: R.toes && R.toesFor && R.toesFor.mode === 'perch' ? R.toes : null, k: CFG.size / 82 } : null);   // read-only peek (ink_probe.py)
   if (window.CONTACT) {
     window.CONTACT.add('dove', () => { if (!a || a.held || a.hiddenUntil || corpse) return null; const r = CFG.size * 0.5, s = depthScale(a.z || 0), fly = a.mode !== 'perch';
       return { x: a.x, y: a.y + (fly ? R.bodyAbove || r : 0), r, headH: 2 * r, vx: fly ? a.vx : 0, vy: fly ? a.vy : 0, m: 0.03, lane: s >= 1 ? (s - 1) / 0.15 : -(1 - s) / 0.15,   // lane: its depth scale read as depth.js lanes (+-.15 a lane)

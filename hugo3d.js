@@ -88,10 +88,13 @@ const mix = (b, x, y, z, w) => { if (!b || w <= 0) return; const T = tgt.get(b) 
 function springK(w, z, dt) { z = Math.min(z, 0.999); const wz = w * z, al = w * Math.sqrt(1 - z * z), ex = Math.exp(-wz * dt), c = Math.cos(al * dt), s = Math.sin(al * dt), es = ex * s / al, ezs = ex * wz * s / al;
   return [ex * c + ezs, es, -es * al * al - wz * ezs, ex * c - ezs]; }   // [pos<-pos, pos<-vel, vel<-pos, vel<-vel]
 const RATE = new Map([[B.head, [18, 0.35]], [B.chest, [22, 0.7]], [B.hips, [22, 0.7]], [B.thighL, [28, 0.8]], [B.thighR, [28, 0.8]], [B.shinL, [30, 0.8]], [B.shinR, [30, 0.8]]]);
+// On his feet the legs follow the gait closely (owner 12-19 "he glides"): a 28 rad/s spring put the rendered foot ~0.05 of a
+// cycle behind the gait's plan, so it met the floor still swinging forward and skated in.
+let legFirm = false; const LEGB = new Set([B.thighL, B.thighR, B.shinL, B.shinR]);
 function applyPose(dt, stiff) {
   for (const [b, T] of tgt) {
     let C = cur.get(b); if (!C) cur.set(b, C = [...T, 0, 0, 0]);   // angle x3, angular velocity x3
-    const [w, z] = stiff ? [40, 1] : RATE.get(b) || [20, 0.7], [pp, pv, vp, vv] = springK(w, z, dt);
+    const [w, z] = stiff ? [40, 1] : legFirm && LEGB.has(b) ? [90, 1] : RATE.get(b) || [20, 0.7], [pp, pv, vp, vv] = springK(w, z, dt);
     for (let i = 0; i < 3; i++) { const p = C[i] - T[i], v = C[i + 3]; C[i] = p * pp + v * pv + T[i]; C[i + 3] = p * vp + v * vv; }
     b.quaternion.copy(rest.get(b)).multiply(_q.setFromEuler(_e.set(C[0], C[1], C[2])));
   }
@@ -137,18 +140,44 @@ const frac = x => x - Math.floor(x);
 const bump = (p, c, w) => { const d = frac(p - c + 0.5) - 0.5; return Math.exp(-(d * d) / (2 * w * w)); };
 const gait = a => a * a * (3 - 2 * a);   // stride amount -> speed share: he pushes off from a standstill and settles over two steps, never a step change
 const jitterT = (v, s) => v * (1 - (s || 0.15) + 2 * (s || 0.15) * Math.random());   // stochastic timing: every pause and transition varies +-15 % (Disney principle #9: no two beats alike)
-function poseStand(ph, amt) {          // ph: walk phase 0..1, amt: 0 still .. 1 full stride
+// Each leg's stride (poseStand latch): s, the stride of its stance (fixed from heel strike to toe-off); o, the stride it left the
+// floor with; w, its stride now. The legs are still settling while either has a stride left (the phase runs on until they close).
+const LA = { L: { s: 0, o: 0, w: 0, q: null }, R: { s: 0, o: 0, w: 0, q: null } };
+const legsBusy = () => t - (LA.f ?? -1e9) < 0.15 && ['L', 'R'].some(k => LA[k].q != null && (LA[k].s > 0.06 || LA[k].w > 0.06));   // a last sliver of stride is left as a slightly open stance: stepping it shut only scooted the foot
+function legAmp(sd, q, amt) {
+  if (t - (LA.f ?? -1e9) > 0.15) LA.L.q = LA.R.q = null;   // he was off his feet (air, a sit, a climb): his legs start from this stride
+  LA.f = t; const A = LA[sd];
+  if (A.q == null) A.s = A.o = A.w = amt;
+  else if (q < 0.5 && A.q >= 0.5) A.s = A.w;   // heel strike: it keeps the stride it landed with until it lifts
+  else if (q >= 0.5 && A.q < 0.5) A.o = A.s;   // toe-off: the swing starts from the stride it had
+  A.q = q;
+  if (q < 0.5) return (A.w = A.s);
+  const u = (q - 0.5) * 2; return (A.w = A.o + (amt - A.o) * u * u * (3 - 2 * u));   // in the air it reaches for the stride he wants now
+}
+function poseStand(ph, amt, latch) {          // ph: walk phase 0..1, amt: 0 still .. 1 full stride
   // Per leg, phase 0 = heel strike: hip flexed forward, then extends back through stance, swings forward from ~0.6.
   // Knee: a small give as the foot takes weight (~0.12), a big bend to clear the ground mid-swing (~0.72).
   // Stance (0..0.5) sweeps the foot back at an even speed under the hip (foot offset LEG*sin(thigh) linear in phase), so the
   // body the planted foot carries (plant()) moves evenly; a cosine sweep stopped the body dead at every heel strike.
-  // Swing (0.5..1) brings it forward again, slow at both ends.
-  const leg = p => { const q = frac(p), s = q < 0.5 ? 1 - 4 * q : -Math.cos(Math.PI * (q - 0.5) * 2);
-    return [-Math.asin(s * Math.sin(sty.hip)) * amt, (0.06 + 0.2 * bump(p, 0.12, 0.07) + 1.05 * bump(p, 0.72, 0.1)) * amt + 0.04]; };
-  const [hL, kL] = leg(ph), [hR, kR] = leg(ph + 0.5);
+  // Swing (0.5..1) brings it forward again, slow at both ends. The swing's lift scales with sqrt(its stride) (owner 12-18: "he
+  // slides"): a short first or last step still clears the ground instead of shuffling along it.
+  // latch (owner 12-19 "he glides"): a leg keeps the stride it landed with for its whole stance and only a lifted, swinging leg
+  // changes length, so speeding up or slowing down never spreads or closes the feet along the floor.
+  // latch: the swing is a Hermite in foot offset (X, stride units ahead of the hip): it leaves the floor moving back under him at
+  // the other leg's stance speed and lands moving back at its own new stance speed, so at toe-off and heel strike the foot stands
+  // still on the page (a cosine swing skated in at his walking speed, and a first step from a standstill rode along with the body).
+  // The knee stays bent until just before the strike; the lift goes by the longest stride involved, so a first or closing step clears the floor.
+  const leg = (p, sd) => { const q = frac(p); let X, a, lift;
+    if (latch) { a = legAmp(sd, q, amt); const A = LA[sd], So = LA[sd === 'L' ? 'R' : 'L'].s || 0; lift = Math.max(A.o, amt, So, amt > 0.005 || legsBusy() ? 0.45 : 0);   // a step always lifts the foot a step's height, even the first short one from a standstill
+      if (q < 0.5) X = (1 - 4 * q) * A.s;
+      else { const u0 = 2 * q - 1, u = So < 0.15 ? Math.max(0, (u0 - 0.15) / 0.85) : u0, u2 = u * u, u3 = u2 * u; X = -(2 * u3 - 3 * u2 + 1) * A.o - 2 * (u3 - 2 * u2 + u) * So + (3 * u2 - 2 * u3) * amt - 2 * (u3 - u2) * So; } }   // both ends move back at the speed the other (loaded) leg is carrying him, so it leaves and lands at rest on the page even while he speeds up or slows down
+    else { a = lift = amt; X = (q < 0.5 ? 1 - 4 * q : -Math.cos(Math.PI * (q - 0.5) * 2)) * amt; }
+    return [-Math.asin(Math.max(-1, Math.min(1, X * Math.sin(sty.hip)))), (0.06 + 0.2 * bump(p, 0.12, 0.07)) * a + (1.05 * bump(p, 0.72, 0.1) + (latch ? 0.9 * bump(p, 0.91, 0.04) + 0.9 * bump(p, 0.555, 0.04) : 0)) * Math.sqrt(lift) + 0.04 + (latch && PL.clr ? PL.clr[sd] : 0)]; };
+  if (!latch) LA.L.q = LA.R.q = null;
+  const [hL, kL] = leg(ph, 'L'), [hR, kR] = leg(ph + 0.5, 'R');
   rot(B.thighL, hL); rot(B.shinL, kL); rot(B.thighR, hR); rot(B.shinR, kR);
   // At rest he is never a mannequin: the weight sits on one leg (contrapposto), shifts to the other every 4-8 s, and sways a little between
-  const w0 = 1 - Math.min(1, amt * 3), sd = st.stance || 0, ws = Math.sin(t * 0.9) * 0.5;
+  const w0 = 1 - Math.min(1, Math.max(amt, latch ? LA.L.w : 0, latch ? LA.R.w : 0) * 3), sd = st.stance || 0, ws = Math.sin(t * 0.9) * 0.5;
   sty.sway = -(sd * 0.04 + ws * 0.04) * w0;   // the chest's counter-roll, written with the chest in frame()
   if (w0 > 0) { const free = sd > 0 ? 'R' : 'L', k = Math.abs(sd) * w0; mix(B['thigh' + free], -0.12, 0, 0, k); mix(B['shin' + free], 0.25, 0, 0, k); }
   const s = -Math.cos(2 * Math.PI * ph) * amt;   // >0 while the left leg is back: the left arm swings forward
@@ -210,6 +239,15 @@ const feet = new THREE.Vector3((standBox.min.x + standBox.max.x) / 2, standBox.m
 // His ankles, and where each sits with the leg straight (rest pose, model space): plant() holds the stance ankle there in height.
 const FOOT = { L: ALT ? B.footL || null : bone(/^DEF-foot.?L_/), R: ALT ? B.footR || null : bone(/^DEF-foot.?R_/) }, ankle0 = {};
 if (FOOT.L && FOOT.R) for (const sd of ['L', 'R']) ankle0[sd] = model.worldToLocal(FOOT[sd].getWorldPosition(new THREE.Vector3()));
+// The feet stay flat on the floor while they bear him (owner 12-19 "he glides"): the shin's sweep used to tip the foot about the
+// pinned ankle, so the toes skated a few px every step. footRel: each foot's rest orientation in his model frame; foot0: its own local rest.
+const footRel = {}, foot0 = {}; if (FOOT.L && FOOT.R) for (const sd of ['L', 'R']) { foot0[sd] = FOOT[sd].quaternion.clone(); footRel[sd] = model.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(FOOT[sd].getWorldQuaternion(new THREE.Quaternion())); }
+const _fq1 = new THREE.Quaternion(), _fq2 = new THREE.Quaternion(), _fq3 = new THREE.Quaternion();
+const TOE = { L: ALT ? null : bone(/^DEF-toe.?L_/), R: ALT ? null : bone(/^DEF-toe.?R_/) };   // the balls of his feet: what he pivots on in a turn
+const _fq4 = new THREE.Quaternion(), _fq5 = new THREE.Quaternion(), _fx = new THREE.Vector3(1, 0, 0), _fz = new THREE.Vector3(0, 0, 1);
+function flatFeet() { if (!foot0.L) return; model.getWorldQuaternion(_fq1);
+  if (view.parent) { view.parent.getWorldQuaternion(_fq4).multiply(_fq5.setFromAxisAngle(_fx, view.rotation.x)); _fq5.setFromAxisAngle(_fz, -view.rotation.z); _fq1.premultiply(_fq4.clone().multiply(_fq5).multiply(_fq4.invert())); }   // level with the floor, not with his lean into a step (the lean tipped the planted foot and its toes slid)
+  for (const q of ['L', 'R']) { _fq2.copy(_fq1).multiply(footRel[q]); FOOT[q].parent.getWorldQuaternion(_fq3); FOOT[q].quaternion.copy(_fq3.invert().multiply(_fq2)); FOOT[q].updateMatrixWorld(true); } }
 model.updateMatrixWorld(true);
 { const wl = B.armL.getWorldPosition(new THREE.Vector3()), wr = B.armR.getWorldPosition(new THREE.Vector3()), inv = model.getWorldQuaternion(new THREE.Quaternion()).invert();
   const left = wl.sub(wr).applyQuaternion(inv); left.y = 0; left.normalize(); const up = new THREE.Vector3(0, 1, 0);
@@ -228,6 +266,11 @@ const seatBox = new THREE.Box3().setFromObject(model, true);
 const hipY = B.thighL ? B.thighL.getWorldPosition(new THREE.Vector3()).y : seatBox.min.y + (seatBox.max.y - seatBox.min.y) * 0.45;
 const seat = new THREE.Vector3((seatBox.min.x + seatBox.max.x) / 2, hipY - (ALT ? alt.seatDrop : (seatBox.max.y - seatBox.min.y) * 0.06), 0);
 const SIT_H = (seatBox.max.y - seat.y) * S, HALF_W = ALT ? Math.round(CFG.size * 0.18) : 26;   // ALT: his own half width
+// his seated contacts, read off this sit pose turned to the seated yaw (-0.35): thighs (hips to knees) as x offsets from his x, and his
+// knees; a seat is planned with these (ALT.seat, ink.js) and hugo3d's inkGuard checks the live pose against the same rule every frame
+const SIT_TPL = (() => { const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -0.35), o = b => b ? b.getWorldPosition(new THREE.Vector3()).sub(seat).applyQuaternion(q).x * S : null;
+  const h = [o(B.thighL), o(B.thighR)].filter(v => v != null), k = [o(B.shinL), o(B.shinR)].filter(v => v != null), all = h.concat(k);
+  return all.length ? { a: Math.min(...all) - CFG.size * 0.03, b: Math.max(...all) + CFG.size * 0.03, knees: k } : null; })();
 // Crawling, measured off his own skeleton: on hands and knees his thighs and arms hang straight down, so his hips sit
 // one thigh above the floor, his shoulders one arm above it, and his back pitches forward until it spans the two.
 const _w1 = new THREE.Vector3(), _w2 = new THREE.Vector3();
@@ -324,43 +367,88 @@ function lowNow(e) {
 // the one sweeping back under him fastest (it is what pushes); it changes hands when the other overtakes it, and is planted
 // where it is at that moment. In height, the stance ankle is held where his straight leg puts it, so his hips sink as the leg
 // angles and rise over it (the walk's bob, from his own legs, not a curve).
-const PL = { sd: null, A: null, o: { L: null, R: null }, y: 0 }, _pv = new THREE.Vector3();
+const PL = { sd: null, A: null, o: { L: null, R: null }, y: 0, lx: null }, _pv = new THREE.Vector3();
+const turnFoot = () => st.turn ? (st.turn.foot ??= (!legsBusy() && !(st.amt > 0.005) && PL.sd ? PL.sd : frac(st.ph) < 0.5 ? 'L' : 'R')) : null;   // the foot he turns on: the one bearing him as the turn starts
 const pgOf = v => { const k = CFG.perspective / (CFG.perspective - v.z); return { x: v.x * k + innerWidth / 2 + O.x, y: innerHeight / 2 - v.y * k + O.y, k }; };
 function plant(on, f, dt) {
   if (!FOOT.L || !FOOT.R) return;
-  if (!on) { PL.sd = null; PL.A = null; PL.o.L = PL.o.R = null; PL.y *= Math.exp(-dt * 12); view.position.y -= PL.y; return; }
-  view.updateMatrixWorld(true);
+  if (foot0.L) { FOOT.L.quaternion.copy(foot0.L); FOOT.R.quaternion.copy(foot0.R); }   // the flat-foot hold is redone every frame (never left on in the air)
+  if (!on) { PL.sd = null; PL.A = null; PL.lx = null; PL.res = null; PL.lb = null; PL.lt = null; PL.o.L = PL.o.R = null; PL.y *= Math.exp(-dt * 12); view.position.y -= PL.y; return; }
+  if (PL.res && PL.res.q === PL.sd) { const R = PL.res, k = Math.exp(-dt * 10); R.v *= k; R.w *= k;   // a foot that landed with its knee up (or its thigh held) keeps that and lets it go on the floor: the body moves, the foot does not pop
+    if (R.v > 0.003 && B['shin' + R.q]) B['shin' + R.q].quaternion.multiply(_pq.setFromAxisAngle(_ax.set(1, 0, 0), R.v)); if (Math.abs(R.w) > 0.003 && B['thigh' + R.q]) B['thigh' + R.q].quaternion.multiply(_pq.setFromAxisAngle(_ax.set(1, 0, 0), R.w)); if (R.v <= 0.003 && Math.abs(R.w) <= 0.003) PL.res = null; }
+  view.updateMatrixWorld(true); flatFeet();
   const P = { L: pgOf(FOOT.L.getWorldPosition(_pv)), R: pgOf(FOOT.R.getWorldPosition(_pv)) }, dir = st.dir || 1;
+  const PA = { L: P.L.x, R: P.R.x }, PT = TOE.L && TOE.R ? { L: pgOf(TOE.L.getWorldPosition(_pv)).x, R: pgOf(TOE.R.getWorldPosition(_pv)).x } : PA;   // ankles and balls of the feet
+  if (st.turn) for (const q of ['L', 'R']) P[q].x = PT[q];   // a turn pivots on the ball of the foot: that point stays put, the heel comes round
+  const pt = st.turn ? 't' : 'a', swap = PL.pt != null && PL.pt !== pt; PL.pt = pt;   // ankle or ball: on a change this frame's carry still uses the old point, then the new one is planted where it is
+  // On letters each foot stands on the ink right under it (window.INK, depth.js glyph tops), not on the tallest letter under his
+  // whole width (st.y): an 'o' beside an 'l' is lower, and the foot over it goes down to it. Over a gap between letters: st.y.
+  const runs = f && f.runs, inkDrop = q => { if (!runs) return 0; const x = P[q].x, y = window.INK ? window.INK.topIn(runs, x - 4, x + 4) : null; return y == null ? 0 : Math.max(0, Math.min(CFG.size * 0.1, y - st.y)); };
+  const still = !st.turn && !(st.amt > 0.005) && !legsBusy();   // standing: the foot over the lower ink takes his weight and the other knee gives over the taller letter
   let sd = PL.sd;
-  if (PL.o.L != null) { const bL = -(P.L.x - st.x - PL.o.L) * dir, bR = -(P.R.x - st.x - PL.o.R) * dir; if (!sd || ((bL > bR ? 'L' : 'R') !== sd && Math.abs(bL - bR) > 0.02)) sd = bL > bR ? 'L' : 'R'; }
+  if (st.turn) sd = turnFoot();   // a step-turn: the loaded foot stays put and the body turns over it (frame() lifts the other)
+  else if (still && runs) { const dL = inkDrop('L'), dR = inkDrop('R'); if (!sd || Math.abs(dL - dR) > 0.5) sd = dL >= dR ? 'L' : 'R'; }
+  else if (still) sd = (st.stance || 0) > 0 ? 'L' : 'R';   // standing on a flat floor: the leg his weight is on (poseStand's contrapposto bends the other)
+  else if (st.mode === 'walk' || st.mode === 'idle') {   // stepping: the leg the gait has in stance; a reaching foot that touches the floor early (last frame's free-foot depth) lands there and then, instead of being kneed up out of the floor and popping forward at the strike
+    const qq = { L: frac(st.ph), R: frac(st.ph + 0.5) }, ph0 = qq.L < 0.5 ? 'L' : 'R', ot = s => (s === 'L' ? 'R' : 'L');
+    sd = PL.sd && (qq[PL.sd] < 0.5 || qq[PL.sd] >= 0.82) ? PL.sd : ph0;
+    if (PL.sd === sd && qq[ot(sd)] >= 0.82 && (PL.pen0 ?? -1) > 0) sd = ot(sd); }   // stepping: the leg the gait has in stance (poseStand latch: q 0..0.5). Inferring it from how the feet moved lagged ~0.07 of a cycle, and the landed foot skated meanwhile
+  else if (PL.o.L != null) { const bL = -(P.L.x - st.x - PL.o.L) * dir, bR = -(P.R.x - st.x - PL.o.R) * dir; if (!sd || ((bL > bR ? 'L' : 'R') !== sd && Math.abs(bL - bR) > 0.02)) sd = bL > bR ? 'L' : 'R'; }
   else sd = P.L.y > P.R.y ? 'L' : 'R';   // first frame of a walk: the lower foot
+  const Fx = PL.sd != null && sd !== PL.sd && PL.F && PL.F.q === sd ? PL.F.x : null, oA = PL.A ? PL.A.x : null, oS = PL.sd;   // at a switch: where the landing foot was held, and where the old stance foot stands
+  if (PL.sd != null && sd !== PL.sd) { PL.res = null; const kv = PL.lb && PL.lb.q === sd ? PL.lb.v : 0, tv = PL.lt && PL.lt.q === sd ? PL.lt.v : 0;
+    if ((kv > 0.01 || Math.abs(tv) > 0.01) && B['shin' + sd] && B['thigh' + sd]) { B['shin' + sd].quaternion.multiply(_pq.setFromAxisAngle(_ax.set(1, 0, 0), kv)); B['thigh' + sd].quaternion.multiply(_pq.setFromAxisAngle(_ax.set(1, 0, 0), tv)); view.updateMatrixWorld(true); P[sd] = pgOf(FOOT[sd].getWorldPosition(_pv)); if (st.turn && TOE[sd]) P[sd].x = pgOf(TOE[sd].getWorldPosition(_pv)).x; PL.res = { q: sd, v: kv, w: tv }; } }
   PL.o.L = P.L.x - st.x; PL.o.R = P.R.x - st.x;
   let dx = 0;
-  if (PL.sd && PL.A) { dx = (PL.A.x - P[PL.sd].x) / P[PL.sd].k;   // world units: page px at his depth
+  if (still && PL.A && PL.sd && PL.lx != null) PL.A.x += (st.x - PL.lx) * P[PL.sd].k;   // standing, a move of his own (an idle shuffle onto ink) carries the foot with it; only the pose's sway is undone
+  if (PL.sd && PL.A) { dx = (PL.A.x - (swap ? (pt === 't' ? PA : PT)[PL.sd] : P[PL.sd].x)) / P[PL.sd].k;   // world units: page px at his depth (owner 12-19: idle poses moved planted feet; standing, the hips move instead)
     if (Math.abs(dx) < CFG.size * 0.2 && (!f || onFloor(f, st.x + dx))) { st.x += dx; view.position.x += dx; } else dx = 0; }
+  PL.lx = st.x; if (swap) PL.A = null;
   // the floor under each ankle: its own spot (x and depth, his model space) at the height a straight leg puts it
   const floorAt = q => { const v = model.worldToLocal(FOOT[q].getWorldPosition(_pv)); v.y = ankle0[q].y; return pgOf(model.localToWorld(v)); };
   if (sd !== PL.sd || !PL.A || dx === 0 && PL.A && Math.abs(PL.A.x - P[PL.sd].x) > 0.01)   // a new stance foot (or a carry he could not make): planted where it is now, on the floor
-    PL.A = { x: P[sd].x + dx * P[sd].k, y: sd !== PL.sd || !PL.A ? floorAt(sd).y : PL.A.y, fy: st.y };
-  PL.sd = sd;
+    PL.A = { x: P[sd].x + dx * P[sd].k, y: sd !== PL.sd || !PL.A ? floorAt(sd).y + inkDrop(sd) : PL.A.y, fy: st.y };
+  if (Fx != null) { const d2 = (Fx - PL.A.x) / P[sd].k;   // the landing foot goes down where it was held, not where this frame's pose put it: the body takes up the difference
+    if (Math.abs(d2) < CFG.size * 0.1 && (!f || onFloor(f, st.x + d2))) { st.x += d2; view.position.x += d2; PL.lx = st.x; PL.A.x = Fx; } }
+  if (oA != null && oS && sd !== oS) PL.F = { q: oS, x: oA };   // and the foot it took over from stays where it stood until it lifts
+  const sw = PL.sd != null && sd !== PL.sd; PL.sd = sd;
+  if (still) { PL.A.y = floorAt(sd).y + inkDrop(sd); PL.A.fy = st.y; }   // standing (an idle shuffle onto ink may move him): the ink under that foot now
   PL.A.y += st.y - PL.A.fy; PL.A.fy = st.y;   // the floor itself moved (letters, a hop down a run): so does the foot on it
-  const yT = PL.A.y - P[sd].y, lo = -0.05 * CFG.size, hi = 0.12 * CFG.size;   // the body sinks or rises by what keeps it there
-  PL.y = Math.max(lo, Math.min(hi, yT)); if (PL.y !== yT) PL.A.y = P[sd].y + PL.y;
-  const oo = sd === 'L' ? 'R' : 'L', fo = floorAt(oo).y;   // the floor under the other foot, before the body moves (the floor stays)
+  const heel = 0;   // (the feet are held flat on the floor: no heel-off lift)
+  const yT = PL.A.y - heel - P[sd].y, lo = -0.05 * CFG.size, hi = 0.12 * CFG.size;   // the body sinks or rises by what keeps it there
+  PL.y = Math.max(lo, Math.min(hi, yT)); if (PL.y !== yT) PL.A.y = P[sd].y + PL.y + heel;
+  const oo = sd === 'L' ? 'R' : 'L', fo = floorAt(oo).y + inkDrop(oo);   // the floor under the other foot (its own letter's ink), before the body moves (the floor stays)
   view.position.y -= PL.y / P[sd].k;
   // the other foot never goes through the floor: lagging a little behind its phase, the reaching leg comes down while the back
   // one still bears him; its knee takes up whatever is below the floor (a few Newton steps on his own rig, after the springs)
   const o = sd === 'L' ? 'R' : 'L', sh = B['shin' + o]; if (!sh) return;
-  view.updateMatrixWorld(true);
-  for (let i = 0, tot = 0; i < 3; i++) {
+  view.updateMatrixWorld(true); PL.pen0 = pgOf(FOOT[o].getWorldPosition(_pv)).y - fo;
+  { const qo = frac(st.ph + (o === 'L' ? 0 : 0.5)), C = PL.clr || (PL.clr = { L: 0, R: 0 });   // toe clearance (owner 12-19): a reaching foot that comes within 4 px of the floor before its strike gets more knee next frame, so it never skims along it
+    if (!still && !st.turn && qo >= 0.52 && qo < 0.97) C[o] = Math.max(0, Math.min(0.9, C[o] + (PL.pen0 + 4) * 0.015)); else C[o] *= Math.exp(-dt * 12);
+    C[sd] *= Math.exp(-dt * 20); }   // how far the free foot would go through the floor (toe clearance below; debug read)
+  let tot = 0;
+  for (let i = 0; i < 3; i++) {
     const pen = pgOf(FOOT[o].getWorldPosition(_pv)).y - fo; if (pen < 0.2) break;
     sh.quaternion.multiply(_pq.setFromAxisAngle(_ax.set(1, 0, 0), 0.05)); sh.updateMatrixWorld(true);
     const g = (pen - (pgOf(FOOT[o].getWorldPosition(_pv)).y - fo)) / 0.05;   // px raised per radian
     sh.quaternion.multiply(_pq.setFromAxisAngle(_ax.set(1, 0, 0), -0.05));
     if (!(g > 1)) break; const d = Math.min(1.2 - tot, pen / g); tot += d; sh.quaternion.multiply(_pq.setFromAxisAngle(_ax.set(1, 0, 0), d)); sh.updateMatrixWorld(true);
   }
+  PL.lb = { q: o, v: tot };   // how far its knee was bent up to keep it out of the floor (taken over if it lands next frame)
+  const qf = frac(st.ph + (o === 'L' ? 0 : 0.5)), nearF = still || (PL.pen0 > (st.turn ? -2.5 : -3.5) && (st.turn || qf >= 0.85 || qf < 0.62 || (PL.F && PL.F.q === o)));
+  let tw = 0;
+  if (nearF) {   // a free foot at the floor (resting, just lifting, or just landing) stays where it is on the page (its knee and the sway moved it along the floor); a few Newton steps on its thigh
+    const th = B['thigh' + o]; if (th) { const fx = pgOf(FOOT[o].getWorldPosition(_pv)).x;
+      if (!PL.F || PL.F.q !== o || Math.abs(PL.F.x - fx) > 8) PL.F = { q: o, x: fx };
+      for (let i = 0; i < 2; i++) { const e = pgOf(FOOT[o].getWorldPosition(_pv)).x - PL.F.x; if (Math.abs(e) < 0.05) break;
+        th.quaternion.multiply(_pq.setFromAxisAngle(_ax.set(1, 0, 0), 0.02)); th.updateMatrixWorld(true); const g = (pgOf(FOOT[o].getWorldPosition(_pv)).x - PL.F.x - e) / 0.02;
+        th.quaternion.multiply(_pq.setFromAxisAngle(_ax.set(1, 0, 0), -0.02)); if (!(Math.abs(g) > 1)) break;
+        const dth = Math.max(-0.15, Math.min(0.15, -e / g)); tw += dth; th.quaternion.multiply(_pq.setFromAxisAngle(_ax.set(1, 0, 0), dth)); th.updateMatrixWorld(true); } } }
+  else PL.F = null;
+  PL.lt = { q: o, v: tw };
+  flatFeet();   // the free foot's knee may have moved: both feet level again (flat on the floor, and flat as the free one comes down)
 }
-if (/[?&]debug/.test(location.search)) ENV.__hugoPlant = PL;
+if (/[?&]debug/.test(location.search)) { ENV.__hugoPlant = PL; ENV.__hugoFeet = () => FOOT.L && FOOT.R ? Object.fromEntries(['L', 'R'].map(q => { const w = FOOT[q].getWorldPosition(new THREE.Vector3()), p = pgOf(w); p.h = view.worldToLocal(w).y; const tb = (ENV.__toes ??= { L: bone(/^DEF-toe.?L_/), R: bone(/^DEF-toe.?R_/) })[q]; if (tb) { const tw = tb.getWorldPosition(new THREE.Vector3()), tp = pgOf(tw); p.tx = tp.x; p.th = view.worldToLocal(tw).y; } return [q, p]; })) : null; }   // debug: his ankles in page px, h their height in his untilted frame (foot_probe.py)
 
 // Dust: a hard landing (above half the usual fall speed) kicks 3-8 grey motes up from his feet for ~0.4 s (Celeste's landing gate). Points on his own canvas.
 const DUST_N = 8, dustPos = new Float32Array(DUST_N * 3).fill(1e5), dust = Array.from({ length: DUST_N }, () => ({ life: 0, vx: 0, vy: 0 }));
@@ -425,10 +513,11 @@ function scan() {
       const wrapper = od && (fr ? r.width > view.innerWidth - 4 && r.height > view.innerHeight * 0.8 : e.contains(os));   // the frame and its page-sized wrappers: not walls, and their edge-to-edge tops are traps, not ledges
       const sc = clipFor(e);
       // A 1px rule with nothing behind it is a seam, not a shelf: no standing on it (support:false), food falls past it too.
-      if ((bt > 0 || boxed) && !wrapper) { const sup = support({ card, bt }); add(sup ? floors : seams, { y: r.top + oy, x1: r.left + ox, x2: r.right + ox, el: e, fr, support: sup, box: boxed, vis, bh: r.height }, sc); }
-      if (bb > 0 && !wrapper) { const sup = support({ card, bt: bb }); add(sup ? floors : seams, { y: r.bottom + oy, x1: r.left + ox, x2: r.right + ox, el: e, fr, support: sup }, sc); }
+      // ink.js: an edge holds only where it is drawn (a border or fill off the page colour, a picture); a box in the page's own colour is air
+      if ((bt > 0 || boxed) && !wrapper && (!window.INK || window.INK.topSolid(e, cs))) { const sup = support({ card, bt }); add(sup ? floors : seams, { y: r.top + oy, x1: r.left + ox, x2: r.right + ox, el: e, fr, support: sup, box: boxed, vis, bh: r.height }, sc); }
+      if (bb > 0 && !wrapper && (!window.INK || window.INK.bottomSolid(e, cs))) { const sup = support({ card, bt: bb }); add(sup ? floors : seams, { y: r.bottom + oy, x1: r.left + ox, x2: r.right + ox, el: e, fr, support: sup }, sc); }
       if (!ALT && card && r.height > 30 && !wrapper && r.width < pageW * 0.9) add(cards, { l: r.left + ox, t: r.top + oy, r: r.right + ox, b: r.bottom + oy }, sc);   // what hides the back lane
-      if (boxed && r.height > 30 && !wrapper) add(ink, { l: r.left + ox, t: r.top + oy, r: r.right + ox, b: (fr ? Math.min(r.bottom, view.innerHeight) : r.bottom) + oy }, sc);   // boxes are solid
+      if (boxed && r.height > 30 && !wrapper && (!window.INK || window.INK.visibleBox(e, cs))) add(ink, { l: r.left + ox, t: r.top + oy, r: r.right + ox, b: (fr ? Math.min(r.bottom, view.innerHeight) : r.bottom) + oy }, sc);   // boxes are solid
     }
     const walk = (fr ? fr.contentDocument : document).createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n =>
       n.textContent.trim() && !n.parentElement.closest(skipSel) && !(phone() && hidden(n.parentElement)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
@@ -437,13 +526,15 @@ function scan() {
       const pe = n.parentElement, cap = !fr && ENV.DEPTH ? ENV.DEPTH.inkInset(pe, n.textContent) : 0, name = !fr && !!pe.closest('#mast h1');   // a text ledge is the tops of its letters, not the line box (depth.js inkInset)
       const sc = clipFor(n);
       // Only the big headings (h1/h2, 28px+ type) are ledges; body text, labels and captions are ink he walks in front of, never on
-      const ledge = support({ text: true, heading: !!pe.closest('h1,h2'), fontSize: parseFloat(getComputedStyle(pe).fontSize) });
+      const ledge = support({ text: true, heading: !!pe.closest('h1,h2'), fontSize: parseFloat(getComputedStyle(pe).fontSize) }) && (!window.INK || window.INK.textInk(pe));   // ink.js: faded-out or page-coloured letters hold nobody
+      if (window.INK && !window.INK.textInk(pe)) continue;   // ink.js: letters faded out or in the page colour are air: no ledge, no wall
       const runsL = ledge && !fr && ENV.DEPTH && ENV.DEPTH.inkRuns ? ENV.DEPTH.inkRuns(pe, n) : null;   // the ledge's heightmap: per character ink tops, by client rect index
       for (const [li, r] of [...range.getClientRects()].entries()) if (r.width > 0 && near(fo ? { top: r.top + fo.top, bottom: r.bottom + fo.top } : r)) {
         const runs = runsL && runsL[li] ? runsL[li].map(u => ({ x1: r.left + ox + u.x1, x2: r.left + ox + u.x2, top: r.top + oy + u.top })) : null;
         const q = add(ink, { l: r.left + ox, t: r.top + oy + cap, r: r.right + ox, b: r.bottom + oy, runs, hd: ledge, soft: !!ALT && (ledge || parseFloat(getComputedStyle(pe).fontSize) <= 13) }, sc); if (!q) continue;
         textInk.push(q);
-        if (ledge && (r.width > 120 || name)) add(floors, { y: r.top + oy + cap, x1: r.left + ox, x2: r.right + ox, el: pe, text: true, fr, name, support: true, runs, yb: r.bottom + oy, elTop: pe.getBoundingClientRect().top + oy }, sc);   // elTop now: set later, a shift in between was lost and the ledge sat px off its own line
+        const isp = runs && window.INK ? window.INK.span(runs) : null;   // ink.js: the ledge runs from its first letter's ink to its last, never the line box's empty ends
+        if (ledge && (r.width > 120 || name) && (isp || !runsL)) add(floors, { y: r.top + oy + cap, x1: isp ? isp.x1 : r.left + ox, x2: isp ? isp.x2 : r.right + ox, el: pe, text: true, fr, name, support: true, runs, yb: r.bottom + oy, elTop: pe.getBoundingClientRect().top + oy }, sc);   // elTop now: set later, a shift in between was lost and the ledge sat px off its own line
       }
     }
   };
@@ -462,11 +553,12 @@ function scan() {
   // The back lane's own floor: each section's bottom edge (support:false, so food never settles there)
   const secs = ENV.DEPTH ? ENV.DEPTH.sections : [];
   secs.forEach((sec, i) => { if (sec.top + sec.h < O.y - vh * 1.5 || sec.top + sec.h > O.y + vh * 2.5) return;
+    if (window.INK && !((secs[i + 1] && window.INK.topSolid(secs[i + 1].el)) || window.INK.bottomSolid(sec.el))) return;   // ink.js: an undrawn section edge is air, not a floor
     const q = { y: sec.top + sec.h, x1: 0, x2: pageW, el: secs[i + 1] ? secs[i + 1].el : sec.el, support: false, section: true }; fit(q); seams.push(q); });   // el: the edge it is glued to (the next section's top)
   allFloors = floors.concat(seams);
   // A rescan makes new floor objects; he, his goal and his route stay on the ones they were on (same element, same edge), or a goal on
   // his own floor reads as a twin "below him" and he steps off it, and the route graph has no node for where he stands.
-  const twin = f => (f && !f.screen && !f.ground && allFloors.find(q => q.el === f.el && Math.abs(q.y - f.y) < 6 && !!q.text === !!f.text && !!q.section === !!f.section)) || f;
+  const twin = f => (f && !f.screen && !f.ground && allFloors.find(q => q.el === f.el && Math.abs(q.y - f.y) < 6 && q.x2 > f.x1 && q.x1 < f.x2 && !!q.text === !!f.text && !!q.section === !!f.section)) || f;
   if (st.floor) st.floor = twin(st.floor); if (st.goal) st.goal.f = twin(st.goal.f); if (st.route) for (const n of st.route) n.f = twin(n.f);
   ENV.DEPTH?.publish({ cards, text: textInk, floors, seams });   // one measured scene for both agents (page coords)
   dirty = false; scanAt = performance.now();
@@ -480,6 +572,58 @@ const support = q => ALT ? (q.text ? q.heading && q.fontSize >= 18 : true) : !q.
 // serif, never floating over the lowercase); a stretch with no ink under him (a space) has no top, the line's cap top stands in.
 const runTop = (runs, x) => { let y = null; for (const u of runs) if (u.x2 > x - HALF_W && u.x1 < x + HALF_W && (y === null || u.top < y)) y = u.top; return y; };
 const footY = (f, x) => (f.runs && runTop(f.runs, x)) ?? f.y;
+// ---- ink.js HARD invariant (owner 2026-12-19): every resting contact (each sole standing, the seat and thighs sitting) has the page's
+// own ink (window.INK's mask: glyph pixels, drawn rules, visibly painted UI) under it, checked every frame on the ground (inkGuard, the
+// one choke point after his support height is set). No ink there: he shifts onto ink he can reach, or falls. The page bottom is exempt.
+const INKM = window.INK && window.INK.contact ? window.INK : null, _cv = new THREE.Vector3();
+const pgx = x => x - O.x + scrollX, pgy = y => y - O.y + scrollY;
+function contactsNow() {   // his contacts as drawn last frame (his coords): { sit, soles: [[a, b]...], seat: [a, b], knees: [x...] }
+  const sole = CFG.size * 0.045, out = { sit: st.mode === 'sit' || (st.sitK || 0) > 0.5, soles: [], seat: null, knees: [] };
+  const P = b => (b ? pgOf(b.getWorldPosition(_cv)).x : null);
+  if (out.sit && SIT_TPL && !(Math.abs(st.yaw ?? 0) > 1)) { out.seat = [st.x + SIT_TPL.a, st.x + SIT_TPL.b]; out.knees = SIT_TPL.knees.map(k => st.x + k); }   // his sit pose's own thighs and knees (the seat planner uses the same), while he faces out; turned side-on: the live bones below
+  else if (out.sit) { const hx = [P(B.thighL), P(B.thighR)].filter(v => v != null), kx = [P(B.shinL), P(B.shinR)].filter(v => v != null);
+    const all = hx.concat(kx); out.seat = all.length ? [Math.min(...all) - CFG.size * 0.03, Math.max(...all) + CFG.size * 0.03] : [st.x - HALF_W, st.x + HALF_W * 0.35]; out.knees = kx; }
+  else for (const q of ['L', 'R']) { const x = FOOT[q] ? P(FOOT[q]) : st.x + (q === 'L' ? -1 : 1) * HALF_W * 0.45; out.soles.push([x - sole, x + sole]); }
+  return out;
+}
+// does this set of contacts, moved by dx and resting at y (his coords), hold on ink? (soles: ink within a straight leg's reach under
+// each one, 1 px up; seat: ink within 1.5 px of y under both ends of the thighs, at most a fifth of them out over air; knees: a letter
+// face or a box under each, not air past a word's end)
+function inkOK(c, dx, y, detail) {
+  if (!INKM) return true;
+  if (c.sit) { const a = c.seat[0] + dx, b = c.seat[1] + dx, w = b - a, k = INKM.contact(pgx(a), pgx(b), pgy(y), 1.5);
+    const ok = k.n > 0 && k.l - pgx(a) <= w * 0.2 && pgx(b) - k.r <= w * 0.2 && c.knees.every(x => INKM.supportTop(pgx(x + dx) - 1, pgx(x + dx) + 1, pgy(y) - 1, pgy(y) + CFG.size * 0.5) !== null);
+    if (detail) detail.push({ kind: 'seat', x0: pgx(a), x1: pgx(b), y: pgy(y), ok, n: k.n });
+    return ok; }
+  let n = 0; for (const [a, b] of c.soles) { const s = INKM.supportTop(pgx(a + dx), pgx(b + dx), pgy(y) - 1, pgy(y) + CFG.size * 0.1); if (s !== null) n++;
+    if (detail) detail.push({ kind: 'sole', x0: pgx(a + dx), x1: pgx(b + dx), y: s ?? pgy(y), ok: s !== null }); }
+  const moving = st.amt > 0.05 || st.mode === 'crawl' || st.mode === 'lane' || st.mode === 'prep';
+  return n >= (moving ? 1 : c.soles.length);
+}
+const inkFloorOK = (f, x) => !INKM || f.ground || INKM.supportTop(pgx(x - HALF_W), pgx(x + HALF_W), pgy(footY(f, x)) - 1, pgy(footY(f, x)) + 1.5) !== null;   // a ledge only catches him where its ink is under him
+function inkGuard(f, dt) {
+  if (!INKM || f.ground || st.held || st.air || window.__inkFreeze) return false;   // __inkFreeze: tmp/cast/sprites.py only, while it paints the page out for a still
+  const c = contactsNow(); if (inkOK(c, 0, st.y)) { st.inkBad = 0; return false; }
+  if ((st.inkBad = (st.inkBad || 0) + 1) < 3) return false;   // three frames running (a page measured mid-reflow is not air under him)
+  if (INKM.refresh) { INKM.refresh(); if (inkOK(c, 0, st.y)) { st.inkBad = 0; return false; } }   // the page measured again before he is judged on air
+  const R = CFG.size * (c.sit ? 1.2 : 0.5), h = (c.sit ? SIT_H : CFG.size) + 4;   // seated he scoots further along his ledge before he gives up the seat
+  for (let d = 1; d <= R; d++) for (const dx of [-d, d]) { const x = st.x + dx; if (!onFloor(f, x)) continue; const y = footY(f, x); if (!inkOK(c, dx, y)) continue;
+    if (d <= 6) { st.x = x; st.y = y; return false; }   // a shuffle onto the ink right beside him
+    if (c.sit) { st.x += Math.sign(dx) * Math.min(d, 90 * dt); st.y = footY(f, st.x); return false; }   // seated: he scoots along the ledge onto the ink (a bum-shuffle), never pops up off his seat
+    if (!pass(x, f.y, h)) continue;
+    if (st.inkHop && t - st.inkHop.t < 3 && st.inkHop.n >= 3) break;   // three hops and still on air: let him fall
+    (st.inkLog || (st.inkLog = [])).push({ t: +t.toFixed(2), ev: 'hop', dx, mode: st.mode }); if (st.inkLog.length > 20) st.inkLog.shift();
+    st.inkHop = { t, n: st.inkHop && t - st.inkHop.t < 3 ? st.inkHop.n + 1 : 1 };
+    const vy = Math.sqrt(2 * G * (Math.max(0, st.y - y) + 14 * K)), T = vy / G + Math.sqrt(2 * Math.max(0, vy * vy / (2 * G) + y - st.y) / G);   // up to the apex, down to the ink's height
+    st.mode = 'walk'; st.sitK = 0; st.amt = 0; st.dropF = f; st.air = true; st.hop = true; st.floor = null; st.vy = -vy; st.vx = dx / Math.max(0.15, T); st.dir = Math.sign(dx) || st.dir; return true; }
+  (st.inkLog || (st.inkLog = [])).push({ t: +t.toFixed(2), ev: 'fell', x: Math.round(st.x), y: Math.round(st.y), sit: c.sit, mode: st.mode, seat: c.seat && c.seat.map(Math.round) }); if (st.inkLog.length > 20) st.inkLog.shift();
+  st.inkFell = { f, x: st.x, t }; st.floor = null; st.air = true; st.hop = false; st.vx = 0; st.vy = 0; st.mode = 'walk'; st.sitK = 0; st.amt = 0; st.route = null; return true;   // nothing to stand on within reach: gravity
+}
+if (/[?&]debug/.test(location.search)) ENV.__sitTpl = () => ({ tpl: SIT_TPL, holds: x => { const f = floors.filter(q => q.text && x >= q.x1 && x <= q.x2).sort((a, b) => a.y - b.y)[0]; if (!f || !SIT_TPL) return null; const d = []; const ok = inkOK({ sit: true, seat: [x + SIT_TPL.a, x + SIT_TPL.b], knees: SIT_TPL.knees.map(k => x + k) }, 0, footY(f, x), d); return { ok, d, fy: footY(f, x) }; } });
+if (/[?&]debug/.test(location.search)) ENV.__inkContacts = () => { if (!st.bornOnce || st.dead || st.air || st.held || !st.floor || st.mode === 'climb' || (ALT && !host)) return null;   // ink_audit.py: his contacts now (page px) and whether they hold
+  if (ALT) { const r = host.getBoundingClientRect(); O.x = -(r.left + host.clientLeft); O.y = -(r.top + host.clientTop); }   // his realm's corner now (off screen, frame() stops updating it)
+  const d = [], ok = st.floor.ground ? true : inkOK(contactsNow(), 0, st.y, d), bp = b => { if (!b) return null; const p = pgOf(b.getWorldPosition(_cv)); return { x: pgx(p.x), y: pgy(p.y) }; };
+  return { ok, ground: !!st.floor.ground, mode: st.mode, x: pgx(st.x), y: pgy(st.y), d, bones: { hipL: bp(B.thighL), hipR: bp(B.thighR), kneeL: bp(B.shinL), kneeR: bp(B.shinR), footL: bp(FOOT.L), footR: bp(FOOT.R) } }; };   // bones: the drawn joints (page px)
 // That line is the highest letter top across his whole width, so over a lower letter or a gap beside a tall one he rests on nothing
 // (the owner, 2026-11-16: "invisible edge"). inkUnder: the share of [x + a, x + b] where the ink itself comes up to his line (2 px).
 // Seated (he faces a little left: thighs and seat reach from -33 to +9 px of his x at size 150, read off his render) most of that span
@@ -488,7 +632,7 @@ const inkUnder = (f, x, a, b) => { const y = footY(f, x); let n = 0, k = 0; for 
 const lineAt = (x, y) => { let f = null; for (const q of floors) if (q.runs && x >= q.x1 && x <= q.x2 && q.y <= y + 3 && y - q.y < 80 && (!f || q.y > f.y)) f = q; return f; };
 const seatInk = (x, y) => { const f = lineAt(x, y); return !f || inkUnder(f, x, -33, 9) >= 0.6; };
 const standInk = (f, x) => !f.runs || (inkUnder(f, x, -18, -3) >= 0.4 && inkUnder(f, x, 3, 18) >= 0.4);
-const bodyAt = x => ['hugo', 'void'].some(id => { const b = id !== WHO && window.CONTACT && window.CONTACT.get(id); return b && !b.held && Math.abs(b.y - (st.y - O.y + scrollY)) < 20 && Math.abs(b.x - (x - O.x + scrollX)) < b.r + HALF_W * 0.85; });   // another being stands there (contact.js would only push him off it)
+const bodyAt = x => ['hugo', 'void', 'ricky', 'zion'].some(id => { const b = id !== WHO && window.CONTACT && window.CONTACT.get(id); return b && !b.held && Math.abs(b.y - (st.y - O.y + scrollY)) < 20 && Math.abs(b.x - (x - O.x + scrollX)) < b.r + HALF_W * 0.85; });   // another being stands there (contact.js would only push him off it)
 const inkSpot = f => { for (let k = 1; k < 300; k++) for (const x of [st.x + k * 2, st.x - k * 2]) if (onFloor(f, x) && standInk(f, x) && !bodyAt(x)) return x; return null; };
 // ALT sits with his shins over the edge: never over body text (a heading's own letters and a box's face are fine), never out of his realm's bottom
 // On a heading's letters he sits only at the END of the line, turned outward, so his shins hang beside the ink, not over it (sideOf: 1 / -1 the end he
@@ -878,7 +1022,7 @@ const hugoAct0 = (act, target, o = {}) => {   // o: the mind's extras (dance: {s
   if (!act || st.dead || !st.bornOnce || st.enter || st.held || st.air || st.relOrder || (st.floor && st.floor.screen) || (gest && gest.name === 'mad') || ['climb', 'prep', 'crawl', 'lane'].includes(st.mode) || (st.crawlK || 0) > 0.05) return 'busy';
   const p = target && target !== 'cursor' ? places.find((q, i) => 'p' + (i + 1) === target) : null;
   const cp = { x: pointer.cx + O.x, y: pointer.cy + O.y };
-  const who = id => id === 'dove' ? dovePt() : id === 'void' || id === 'hugo' ? otherPt(id) : null;
+  const who = id => id === 'dove' ? dovePt() : /^(void|hugo|ricky|zion)$/.test(id) ? otherPt(id) : null;
   const stand = (name, dur) => { if (st.mode === 'sit') return; if (st.beh) behEnd(false); st.goal = null; st.route = null; st.mode = 'idle'; st.amt = 0; st.idleUntil = t + dur; gest = { name, t0: t, dur, side: Math.random() < 0.5 ? -1 : 1, amp: 0.8 + Math.random() * 0.3, f: 0.8 + Math.random() * 0.5 }; };   // the wish replaces what he was on his way to
   const goTo = (x, y, why) => { const g = floorNear(x, y); if (!g) return 'no way there'; st.goal = { f: g.f, x: g.x, until: t + 30, mind: why }; if (st.mode !== 'walk') { st.mode = 'walk'; restyle(); } return 'ok'; };
   switch (act) {
@@ -1111,7 +1255,8 @@ function landingBelow(x, y) {   // nearest floor under (x, y), however far down:
   let best = null;
   // The bottom of the page always catches him, words or not; otherwise he fell straight through it and out of the world.
   // Phones: not behind words (Read less: the monitor and its caption sit on it); past it he falls out of the world and is born again in view.
-  for (const f of (st.z < 0 ? allFloors : floors)) if (f.y > y + 2 && onFloor(f, x) && (f.ground || pass(x, f.y, CFG.size + 4)) && (!best || f.y < best.y)) best = f;
+  const fell = st.inkFell && t - st.inkFell.t < 1.5 && Math.abs(st.inkFell.x - x) < CFG.size * 0.6 ? st.inkFell.f : null;   // the ledge he just fell through (no ink under him there) does not catch him again
+  for (const f of (st.z < 0 ? allFloors : floors)) if (f.y > y + 2 && f !== fell && onFloor(f, x) && (f.ground || pass(x, f.y, CFG.size + 4)) && inkFloorOK(f, x) && (!best || f.y < best.y)) best = f;
   return best;
 }
 // ---------- him and the dove ----------
@@ -1140,7 +1285,7 @@ function fallBehind(x, y0, y1) { if (st.z === 0 && crossesCard(x, y0, y1)) { st.
 const holds = C => { if (C.wait) return 'pack';   // born: waiting above the view, out of sight, for the pack (the rope) to load
   if (C.rope) { const R = ENV.__pack && ENV.__pack.rope; return R && R.out ? 'rope' : null; }
   if (C.down) return ALT || (C.up && C.f.vis && Math.min(Math.abs(C.x0 - C.f.x1), Math.abs(C.x0 - C.f.x2)) <= HALF_W + 8) ? 'side' : null;   // a box's own side, one you can see
-  return C.hx >= C.f.x1 && C.hx <= C.f.x2 && (!C.f.runs || standInk(C.f, C.hx)) ? 'ledge' : null; };   // up: his hands on the ledge's top, inside its ends
+  return C.hx >= C.f.x1 && C.hx <= C.f.x2 && (!C.f.runs || standInk(C.f, C.hx)) && (!INKM || INKM.supportTop(pgx(C.hx - HALF_W * 0.6), pgx(C.hx + HALF_W * 0.6), pgy(footY(C.f, C.hx)) - 1, pgy(footY(C.f, C.hx)) + 1.5) !== null) ? 'ledge' : null; };   // up: his hands on the ledge's top, inside its ends, on its ink (ink.js)
 // Off the screen's bottom edge: the nearest ledge in view above him he can get onto, a leap up (UP) or a visible box's side (the walk climbs it).
 function edgeWay() {
   let best = null;
@@ -1545,6 +1690,7 @@ function born() {   // first appearance (patch 5, item 0): an entrance, never a 
     const now = performance.now(), first = !realm.sat;   // first: his load realm. He is seated at home there at once, wherever it is on the page, so the visitor scrolling to him finds him already sitting
     if (!first && now - realm.at < 500) return false; if (!first && scanAt < realm.at + 450) { dirty = true; return false; }
     if (first) { if (now - (realm.full || 0) < 400) return false; realm.full = now; scanAll = true; try { scan(); } finally { scanAll = false; } }   // his whole realm measured (at most every 0.4 s until he is seated)   // a sheet slides in for a moment: he is seated once it has settled and been measured
+    if (first && ALT.seat) { const q = ALT.seat(floors, footY, (f, x) => !SIT_TPL || inkOK({ sit: true, seat: [x + SIT_TPL.a, x + SIT_TPL.b], knees: SIT_TPL.knees.map(k => x + k) }, 0, footY(f, x))); if (!q) return false; Object.assign(st, { floor: q.f, x: q.x, y: q.y ?? footY(q.f, q.x), dir: q.dir || 1, mode: 'sit', sitK: 1, amt: 0, bornOnce: true, yaw: null, sitAt: t, welcome: true, idleUntil: Infinity }); realm.sat = true; return true; }   // cast3d.js: the being names its own load seat (Ricky and Zion on the hero's "Oliver")
     const c = []; for (const f of floors) if (!f.ground && (first ? !ROOF || f.y > SIT_H + 8 : f.y > O.y + SIT_H + 8 && f.y < O.y + innerHeight - CFG.size * 0.4)) for (let x = f.x1 + HALF_W; x <= f.x2 - HALF_W; x += 6) if (x > O.x + HALF_W && x < O.x + innerWidth - HALF_W && sitRoom(x, f.y)) c.push({ f, x });
     if (!c.length) return false;
     const by = new Map(); for (const q of c) (by.get(q.f) || by.set(q.f, []).get(q.f)).push(q);   // a ledge first (the title's letters before a box top, a box top before a hairline), then a seat on it
@@ -1593,7 +1739,8 @@ function refloor(f) {   // the page reflows; keep the floor glued to its element
 }
 function settle(f, dt) {   // arriving (or stopped for a sit): the stride winds down over ~0.4 s and the body keeps its momentum through it (feet in phase with the ground), never a dead stop
   if (st.amt > 0) { const d = st.slideDir || st.dir, go = gait(st.amt), nx = st.x + d * walkSpeed() * go * dt * (st.spdK || 1);
-    if (onFloor(f, nx) && Math.abs(footY(f, nx) - st.y) <= 6 && pass(nx + d * 10, f.y, CFG.size + 4)) { st.x = nx; st.ph += dt * sty.cadence * go; } }
+    if (onFloor(f, nx) && Math.abs(footY(f, nx) - st.y) <= 6 && pass(nx + d * 10, f.y, CFG.size + 4)) { st.x = nx; st.ph += dt * sty.cadence; } }
+  else if (legsBusy() && !st.turn) st.ph += dt * sty.cadence;   // the legs keep stepping until they close (a turn holds them: it pivots on the stance foot) (owner 12-19: at go's pace they stood still and the feet slid together)
   st.amt = Math.max(0, st.amt - dt * 2.5);
 }
 function step(dt) {   // the body's own velocity and acceleration, measured from where he actually went (only on the ground: in the air and in your hand st.vx is the integrator's)
@@ -1665,9 +1812,12 @@ function stepBody(dt) {
       if (C.rope && C.ft !== t) { C.ft = t; C.fs = C.wait ? 0 : 0.05; }   // rope: 50 ms of lowering per rendered frame at most (a frame's substeps share it), so a stalled frame never jumps him
       if (C.rope) {   // (owner 12-10: no phasing onto the ledge) he lowers himself at his own pace, brakes on the rope as his feet near the ledge, and touches down at the speed he braked to
         const h = Math.max(0, Math.min(dt, C.fs)); C.fs -= h; C.k += h; C.ph = 'hang';
-        if (C.vc == null) { C.vc = 110 * (0.88 + 0.24 * Math.random()); C.bz = CFG.size * (0.7 + 0.4 * Math.random()); C.vmin = C.vc * (0.22 + 0.16 * Math.random()); C.v = 0; }   // this descent's cruise, braking zone and touch speed
+        if (C.vc == null) { C.vc = 230 * (0.88 + 0.24 * Math.random()); C.bz = CFG.size * (0.4 + 0.25 * Math.random()); C.vmin = C.vc * (0.22 + 0.16 * Math.random()); C.v = 0; }   // this descent's cruise, braking zone and touch speed (owner 12-18: the old 110 px/s, a body-long brake and a slow pick-up made it far too long)
         if (C.k <= 0 || C.wait) { st.y = C.y0; st.x = C.x0; C.u = 0; return; }   // the rope falls in first; he follows it
-        const rem = C.yTo - st.y, vt = Math.max(C.vmin, C.vc * Math.min(1, rem / C.bz)); C.v += (vt - C.v) * Math.min(1, h * 6); st.y = Math.min(C.yTo, st.y + C.v * h);
+        const rd = ENV.__pack?.rope?.dbg, ri = rd && rd.x ? rd.x.length - 1 : -1;   // the rope's free end: how fast it still moves, from where it lies frame to frame (smoothed; a substep's velocity is contact jitter)
+        if (ri >= 0 && C.tt !== t) { const df = Math.min(0.05, t - (C.tt ?? t)); if (C.tp && df > 0) C.tv = (C.tv ?? 100) + (Math.hypot(rd.x[ri] - C.tp[0], rd.y[ri] - C.tp[1]) / df - (C.tv ?? 100)) * Math.min(1, df * 5); C.tp = [rd.x[ri], rd.y[ri]]; C.tt = t; }
+        const heap = !C.calm && ri >= 0 && (C.tv ?? 100) > 6 && (C.hold = (C.hold || 0) + (C.yTo - st.y < C.bz ? h : 0)) < 1.2; if (!heap && C.yTo - st.y < C.bz) C.calm = true;   // the free end still falling or sliding on the ledge: above it he lets the line out slowly (1.2 s at most), so his feet never land on a moving heap
+        const rem = C.yTo - st.y, vt0 = Math.max(C.vmin, C.vc * Math.min(1, rem / C.bz)), vt = heap && rem < C.bz ? Math.min(vt0, C.vmin * 0.3) : vt0; C.v += (vt - C.v) * Math.min(1, h * 12); st.y = Math.min(C.yTo, st.y + C.v * h);
         C.u = Math.max(0, Math.min(1, (st.y - C.y0) / Math.max(1, C.yTo - C.y0)));
         const hx = ENV.__pack?.rope?.hx, wx = (q => q * q * (3 - 2 * q))(Math.max(0, Math.min(1, 1 - (C.yTo - st.y) / (CFG.size * 0.6))));   // the last 0.6 of a body: his feet reach for his spot, the swing dies in his legs
         st.x = hx == null ? C.x0 : hx + (C.x0 - hx) * wx;
@@ -1690,6 +1840,7 @@ function stepBody(dt) {
   const f = st.floor; if (!f) return;
   if (!refloor(f)) { poke('ledge gone'); st.floor = null; st.air = true; st.hop = false; st.vx = 0; st.vy = 0; st.mode = 'walk'; return; }   // his ledge is gone (a view switch): he drops from where he is in the page to the next one
   st.y = footY(f, st.x);
+  if (inkGuard(f, dt)) return;   // ink.js: no ink under his soles / seat: onto ink he can reach, or down
   // the page shifted under him (an app loaded, a block grew): if his spot now runs through words, step off and fall to a clear floor
   const room = () => pass(st.x, f.y - 4, (st.mode === 'sit' ? SIT_H : st.mode === 'crawl' || (st.crawlK || 0) > 0.05 ? (st.lowH || CRAWL_H) : CFG.size) + 4, undefined, false);   // staying needs less than arriving: his own line settling a few px (fonts, the hero) is no reason to fall; nor is the nav, which rides with the view (a scroll), not the world
   if ((f.screen || f.ground) && st.z === 0 && st.mode !== 'lane' && !st.held && !room()) {   // the catch floor runs through words: never in front of them. Behind them (dimmed, out again where his whole body clears: backOut) while a support is found; with no back lane here, the nearest clear spot along the edge (he cannot walk out of a word he is already in: every step is a wall)
@@ -1806,7 +1957,8 @@ function stepBody(dt) {
     st.edgeAt = 0;
     if (f.runs && Math.abs(footY(f, nx) - st.y) > 6) {   // the next letter is taller or shorter than the one he is on: a small hop up / step down onto it (the walk itself takes the smaller steps)
       const ny = footY(f, nx); st.dropF = f; st.air = true; st.hop = true; st.floor = null; st.vy = -Math.sqrt(2 * G * (Math.max(0, st.y - ny) + 12)); st.vx = st.dir * Math.max(40, walkSpeed() * 0.8); st.amt = 0; return; }
-    if (pass(nx + st.dir * 10, f.y, CFG.size + 4)) { st.x = nx; st.ph += dt * sty.cadence * go * k; st.amt = Math.min(1, st.amt + dt * 2.5, Math.max(0.25, st.brake)); st.slideDir = st.dir; }   // the walk phase advances with distance (one cycle per cycleLen), so feet never slide
+    if (pass(nx + st.dir * 10, f.y, CFG.size + 4)) { if (!(st.amt > 0) && !legsBusy()) st.ph = (PL.sd === 'R' ? 0.5 : 0) + 0.01;   // from a standstill the first step is the free foot's: the loaded one starts its stance where it stands
+      st.x = nx; st.ph += dt * sty.cadence * k; st.amt = Math.min(1, st.amt + dt * 2.5, Math.max(0.25, st.brake)); st.slideDir = st.dir; }   // the walk phase advances with distance (one cycle per cycleLen), so feet never slide
     else if (!st.relBusy && inView() && pass(nx + st.dir * 10, f.y, LOW_MIN + 4) && pass(st.x, f.y, LOW_MIN + 4) && !walls.some(w => w.crawl && w.f === f && w.dir === st.dir && t - w.t < 30) && (st._lk = pickLow(f, nx + st.dir * 10))) { lowGo(st._lk); st.mode = 'crawl'; st.crawlT = t; st.amt = 0; }   // too low to walk under, room to crawl (a gap you can see): down on his hands and knees
     else {
       st.amt = Math.max(0, st.amt - dt * 5);
@@ -1871,7 +2023,7 @@ function frame(now) {
   if (simple() !== st.simple) { st.simple = simple(); scan(); }   // Scroll / Read less flipped: his world changed under him, look now (not after the scroll settles)
   else if (now - scrolledAt > 250 && ((dirty && now - scanAt > 400) || now - scanAt > 2500)) scan();   // never mid-scroll: once it stops
   if (barInk) { barInk.t = O.y - 400; barInk.b = O.y + barInk.h; }   // the nav's wall in viewport space, every frame
-  if (st.welcome && st.bornOnce && inView()) { st.welcome = false; st.idleUntil = t + 2.5 + Math.random() * 3; }   // ALT: first seen, seated at home: the welcome sit, then his life
+  if (st.welcome && st.bornOnce && inView() && !(ALT && ALT.hold && ALT.hold())) { st.welcome = false; st.idleUntil = t + 2.5 + Math.random() * 3; }   // ALT: first seen, seated at home: the welcome sit, then his life
   if (inView()) { st.away = 0; st.awayT = t; } else st.away = t - (st.awayT ?? (st.awayT = t));   // the off-camera clock (seconds since any of him last showed) the come-back (1.5 s) and the lost case (4 s) wait on: time, not beats (a beat counter ran ahead whenever an order ended and the next beat came at once)
   if (!ALT && st.away >= 6 && st.bornOnce && !st.air && !st.held && !st.dead && !st.enter && !['prep', 'climb', 'lane', 'crawl'].includes(st.mode) && t - (st.dogAt || 0) > 1) { st.dogAt = t; if (st.beh) behEnd(false); st.goal = null; st.route = null; lost(); }   // off camera 6 s whatever he was at (a goal that never ended, an idle that kept renewing, below the view with no way up): back in, down the rope
   if (!st.floor && !st.air && !st.held && st.mode !== 'climb') { if (st.bornOnce) { st.air = true; st.hop = false; st.vy = 0; } else if (!born()) { canvas.style.visibility = 'hidden'; return; } }   // born once; after that a lost floor is a fall from where he is (no relocation, no drop from the top), never a vanish
@@ -1937,11 +2089,12 @@ function frame(now) {
   else if (sitE > 0.999) { poseLean = 0; poseSit(st.swing); inner.position.copy(seat).multiplyScalar(-S); }
   else if (sitE > 0.001) { poseSitting(sitE); inner.position.lerpVectors(feet, seat, sitE).multiplyScalar(-S); }   // on his way down or up
   else if (crawlE > 0.001) { poseLean = 0; lowN.pose(st.ph); inner.position.lerpVectors(feet, hip, crawlE).multiplyScalar(-S); }   // low (one of five moves), pivoting at the hips
-  else { poseLean = 0; poseStand(st.ph, st.land > 0 ? 0 : st.amt);
+  else { poseLean = 0; poseStand(st.ph, st.land > 0 ? 0 : st.amt, !(st.land > 0) && !!st.floor);
     if (st.land > 0) { const kn = 0.5 + (st.squash || 0.5); rot(B.thighL, -0.45 * kn); rot(B.thighR, -0.45 * kn); rot(B.shinL, 0.8 * kn); rot(B.shinR, 0.8 * kn); }   // knees give with the impact
     if ((st.landT || 0) > 0) { const u = 1 - st.landT / 0.35, e = (1 - u) * (1 - u); mix(B.head, 0.3 * e * (st.squash || 0.5) * 2, 0, 0, 1); st.landT -= dt; }   // follow-through: the head keeps going down, then comes back (the arms overshoot on their own springs)
-    if (st.turn && st.mode === 'walk') { const u = Math.min(1, (t - st.turn.t0) / st.turn.dur), e = Math.sin(u * Math.PI);   // the pivot: weight on one bent leg, arms counter-swing
-      mix(B.thighR, -0.3, 0, 0, e); mix(B.shinR, 0.45, 0, 0, e); mix(B.thighL, 0.1, 0, 0, e); armMix('L', [0.2, -0.9, -0.35], [0.1, -0.9, -0.2], e); armMix('R', [0.2, -0.9, 0.35], [0.1, -0.9, 0.3], e); }
+    if (st.turn && (st.mode === 'walk' || st.mode === 'idle')) { const u = Math.min(1, (t - st.turn.t0) / st.turn.dur), e = Math.sin(u * Math.PI);   // the pivot: weight on one bent leg, arms counter-swing
+      const ld = turnFoot(), fr = ld === 'L' ? 'R' : 'L', lf = Math.min(1, 3 * e);   // a step-turn (owner 12-19): he turns on the loaded foot (plant() holds it) and the free one is up while it comes round
+      mix(B['thigh' + fr], -0.45, 0, 0, lf); mix(B['shin' + fr], 0.9, 0, 0, lf); mix(B['thigh' + ld], 0.1, 0, 0, e); armMix('L', [0.2, -0.9, -0.35], [0.1, -0.9, -0.2], e); armMix('R', [0.2, -0.9, 0.35], [0.1, -0.9, 0.3], e); }
     if (st.crouch > 0) { mix(B.thighL, -0.45, 0, 0, st.crouch); mix(B.thighR, -0.45, 0, 0, st.crouch); mix(B.shinL, 0.8, 0, 0, st.crouch); mix(B.shinR, 0.8, 0, 0, st.crouch); mix(B.chest, 0.35, 0, 0, st.crouch); }   // low, creeping
     if ((st.antic || 0) > 0) { const aw = Math.sin((1 - st.antic / (st.anticDur || 0.08)) * Math.PI);   // anticipation: a subtle crouch and lean into the walk direction, peaking mid-wind-up (Disney #2: tell the audience what is coming)
       mix(B.thighL, -(st.anticCrouch || 0.12) * aw, 0, 0, 1); mix(B.thighR, -(st.anticCrouch || 0.12) * aw, 0, 0, 1); mix(B.shinL, (st.anticCrouch || 0.12) * 1.7 * aw, 0, 0, 1); mix(B.shinR, (st.anticCrouch || 0.12) * 1.7 * aw, 0, 0, 1); mix(B.chest, (st.anticLean || 0.06) * st.dir * aw, 0, 0, 1); }
@@ -1989,6 +2142,7 @@ function frame(now) {
     else armMix((sd > 0) === (st.dir > 0) ? 'R' : 'L', [0.3, -0.1, 0.9], [0.2, 0.2, 1], 1);   // held out at arm's length
   }
   if (packPose) packPose(dt);   // backpack.js: swing the pack off, reach into the pocket, hold or read the item (after gestures, before the springs)
+  legFirm = !!st.floor && !st.air && !st.held && (st.mode === 'walk' || st.mode === 'idle') && crawlE < 0.01 && sitE < 0.01;
   applyPose(dt, st.held || st.air); applyArms(dt, st.held || st.air); if (ALT) alt.pose();
   const dz = st.dance; st.dance = null;   // set by this frame's dance pose only
   if (dz) { const c = k => cur.get(B[k]) || [0, 0, 0]; dz.drop = dropOf(c('thighL'), c('shinL'), c('thighR'), c('shinR')) - dz.air; }   // from the sprung knees: the planted foot stays put
@@ -2001,7 +2155,7 @@ function frame(now) {
   if (st.turn) { const u = Math.min(1, (t - st.turn.t0) / st.turn.dur), d = Math.atan2(Math.sin(st.turn.to - st.turn.from), Math.cos(st.turn.to - st.turn.from)); st.yaw = st.turn.from + d * u * u * (3 - 2 * u); if (u >= 1) st.turn = null; }
   else { let dyaw = yawGoal - st.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); st.yaw += dyaw * Math.min(1, dt * (dz ? 14 : 7)); }
   inner.rotation.y = st.yaw;
-  const planting = !!FOOT.L && !!st.floor && !st.air && !st.held && !st.turn && !dz && (st.mode === 'walk' || st.mode === 'idle') && sitE < 0.01 && crawlE < 0.01 && !(st.land > 0) && (st.amt > 0.02 || (PL.sd != null && st.amt > 0.005));
+  const planting = !!FOOT.L && !!st.floor && !st.air && !st.held && !dz && (st.mode === 'walk' || st.mode === 'idle') && sitE < 0.01 && crawlE < 0.01 && !(st.land > 0);   // on his feet his feet are planted: walking, turning (on the loaded foot) and standing (owner 12-19: idle poses moved them)
   const bob = !planting && !st.air && (st.mode === 'walk' || st.mode === 'idle') ? (1 - Math.cos(4 * Math.PI * st.ph)) * 0.5 * CFG.size * 0.04 * st.amt : 0;   // planted: the bob comes from his legs (plant())   // 4 % of his height: a walk you can see at 64 px
   const crouch = st.land > 0 ? -st.land * 20 * K : 0;
   view.rotation.z = st.held || st.air ? -st.tilt : -st.dir * lowN.pitch * crawlE - lean * 0.4 * st.dir;   // leans into the motion; crawling, his back tips forward over his hands
@@ -2086,4 +2240,4 @@ new MutationObserver(ms => { if (ms.some(m => m.target !== hit && m.target !== h
   } }
 requestAnimationFrame(frame);
 // The backpack (backpack.js, realms/hugo/pack): loaded after his first frame so it never delays him; it owns ENV.__pack.
-let packPose = null; if (!ALT) requestAnimationFrame(() => setTimeout(() => import('./backpack.js?v=20261218r2').then(m => m.boot({ model, B, rest, st, armMix, mix, springK, body: () => BODY, glb: CFG.glb, size: CFG.size, persp: CFG.perspective, canvas })).then(f => { packPose = f; }, e => console.warn('backpack', e)), 0));
+let packPose = null; if (!ALT) requestAnimationFrame(() => setTimeout(() => import('./backpack.js?v=20261219m1').then(m => m.boot({ model, B, rest, st, armMix, mix, springK, body: () => BODY, glb: CFG.glb, size: CFG.size, persp: CFG.perspective, canvas })).then(f => { packPose = f; }, e => console.warn('backpack', e)), 0));
