@@ -26,6 +26,7 @@
   // sampled onto a 2 px dot grid; no dot moves: each flickers in place like TV static, more often as k rises, and holds at its own
   // moment. At k = 1 the real text takes over. Out is the same run backwards.
   const dust = document.createElement('canvas'), dctx = dust.getContext('2d'), CELL = 2;
+  dust.classList.add('ph-no-capture', 'rr-block');
   Object.assign(dust.style, { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' });
   let dots = null, dotsFor = '';
   function sample(el, text) {
@@ -63,6 +64,7 @@
 
   const el = document.createElement('div');
   el.setAttribute('aria-hidden', 'true'); el.id = 'hugo-readtag';
+  el.classList.add('ph-no-capture', 'rr-block');
   Object.assign(el.style, { position: 'fixed', left: 0, top: 0, zIndex: 9999, pointerEvents: 'none', whiteSpace: 'pre', font: '400 11px/14px var(--mono)',
     letterSpacing: '.02em', textTransform: 'lowercase', color: 'var(--muted)', textShadow: SHADOW, opacity: 0, transition: 'opacity .2s', contain: 'layout style' });
   const mount = () => document.body.append(el);

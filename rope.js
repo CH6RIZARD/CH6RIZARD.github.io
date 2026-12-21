@@ -25,6 +25,7 @@ export function bootRope({ st, armMix, mix, B, aim, handGrip, pack, hand, moving
   const K = size / 150, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = svg.appendChild(document.createElementNS(NS, 'path'));
   svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('ph-no-capture', 'rr-block');
   const clip = svg.appendChild(document.createElementNS(NS, 'clipPath')), rim = clip.appendChild(document.createElementNS(NS, 'rect')), cid = 'ropeRim' + Math.random().toString(36).slice(2, 7);
   clip.id = cid; rim.setAttribute('x', -1e5); rim.setAttribute('width', 2e5); rim.setAttribute('y', -1e5);   // going in: below the pack's rim the line is inside it, unseen
   Object.assign(svg.style, { position: 'absolute', left: 0, top: 0, width: '1px', height: '1px', overflow: 'visible', pointerEvents: 'none', zIndex: 9997, display: 'none' });   // under his canvas: his hands and body cover it

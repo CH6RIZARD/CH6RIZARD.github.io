@@ -16,12 +16,14 @@ const CFG = window.SCION_CONFIG = Object.assign({
 
 const canvas = document.createElement('canvas');
 canvas.id = 'scion-gl'; canvas.setAttribute('aria-hidden', 'true');
+canvas.classList.add('ph-no-capture', 'rr-block');
 // A small canvas in page coordinates that travels with the bird, so scrolling never leaves it a frame behind the page.
 const BOX = CFG.size < 20 ? 160 : 300;   // the phone's 16 px dove: 160 px still clears its widest wingbeat 5x over, at a third of the pixels to draw and composite every frame
 Object.assign(canvas.style, { position: 'absolute', left: 0, top: 0, width: BOX + 'px', height: BOX + 'px', pointerEvents: 'none', zIndex: 9999, willChange: 'transform' });
 // Both agents draw inside one page-sized layer that clips them, so a canvas near the bottom never makes the page taller
 // (it did: the page grew, the floor at the bottom moved down, and he kept falling).
 const layer = document.getElementById('agent-layer') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'agent-layer' }));
+layer.classList.add('ph-no-capture', 'rr-block');
 Object.assign(layer.style, { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, overflow: 'clip', pointerEvents: 'none', zIndex: 9998 });
 layer.append(canvas);
 
