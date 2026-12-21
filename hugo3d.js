@@ -26,13 +26,15 @@ const reduced = /[?&]still/.test(location.search), DEBUG = /[?&]debug/.test(loc
 
 const canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
+canvas.classList.add('ph-no-capture', 'rr-block');
 // A small canvas that lives IN the page (position absolute, page coordinates) and travels with him. The browser scrolls
 // it with the content, so he never lags or jumps a frame behind the page the way a full-screen fixed overlay did.
 const BOX = Math.round(CFG.size * 2.6);
 Object.assign(canvas.style, { position: 'absolute', left: 0, top: 0, width: BOX + 'px', height: BOX + 'px', pointerEvents: 'none', zIndex: 9998, willChange: 'transform', transition: 'opacity .2s' });
 // Both agents draw inside one page-sized layer that clips them, so a canvas near the bottom never makes the page taller
 // (it did: the page grew, the floor at the bottom moved down, and he kept falling).
-const layer = ALT ? Object.assign(document.createElement('div'), { className: 'agent-ui' }) : document.getElementById('agent-layer') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'agent-layer' }));
+const layer = ALT ? Object.assign(document.createElement('div'), { className: 'agent-ui ph-no-capture rr-block' }) : document.getElementById('agent-layer') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'agent-layer' }));
+layer.classList.add('ph-no-capture', 'rr-block');
 Object.assign(layer.style, { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, overflow: ALT ? 'visible' : 'clip', pointerEvents: 'none', zIndex: 9998 });
 layer.append(canvas);
 // One code path for phones and desktop: the same births, floors, drop-ins, ground and lanes; only body size (CFG.size), the
@@ -880,12 +882,14 @@ if (/[?&]debug/.test(location.search)) ENV.__hugoDbg = { get inner() { return th
 st.dims = { THIGH, ARMLEN, SPINE, PITCH, CRAWL_H, size: CFG.size };
 // Hit area follows him; the canvas itself never takes the pointer.
 const hit = document.createElement('div'); hit.id = WHO + '-hit'; hit.setAttribute('aria-label', ALT ? ALT.label : 'Hugo. Press to pick him up, let go to drop him.');
+hit.classList.add('ph-no-capture', 'rr-block');
 Object.assign(hit.style, { position: 'fixed', left: 0, top: 0, width: HALF_W * 2 + 'px', height: CFG.size + 'px', zIndex: 9999, cursor: 'grab', touchAction: 'none' });
 const hud = document.createElement('div'); hud.id = WHO + '-hud';
+hud.classList.add('ph-no-capture', 'rr-block');
 Object.assign(hud.style, { position: 'fixed', left: 0, top: 0, zIndex: 9999, pointerEvents: 'none', font: '10px/1.5 "IBM Plex Mono", ui-monospace, monospace', letterSpacing: '.04em',
   color: 'var(--muted, #777)', whiteSpace: 'pre', opacity: 0, transition: 'opacity .2s' });
 document.body.append(hit, hud);
-if (ALT) { hit.className = hud.className = 'agent-ui'; hit.style.zIndex = hud.style.zIndex = 10060; hit.style.display = 'none'; }   // over the phone sheet too; nothing to grab until he is there
+if (ALT) { hit.classList.add('agent-ui'); hud.classList.add('agent-ui'); hit.style.zIndex = hud.style.zIndex = 10060; hit.style.display = 'none'; }   // over the phone sheet too; nothing to grab until he is there
 let lastDown = 0, pointerId = null, pvx = 0, pvy = 0, ppx = 0, ppy = 0, ptime = 0, grabAt = 0, grabX = 0, grabY = 0, dragged = false;
 hit.addEventListener('pointerenter', () => { st.hover = true; st.hoverAt = t + 0.15 + Math.random() * 0.15; ENV.MORTAL?.heard(WHO); });   // he notices you after a human beat, not on the same frame
 hit.addEventListener('pointerleave', () => { if (!st.held) st.hover = false; });
@@ -1065,7 +1069,7 @@ ENV.__hugoAct = (act, target, o) => { const r = hugoAct0(act, target, o); if (r 
 ENV.__hugoLife = alive => { if (!alive === !!st.dead) return; st.dead = !alive; st.deadAt = t; gest = null; if (st.dead) { relEnd('interrupted'); st.prep = null; } else st.idleUntil = t + 0.6; };
 // Contact shadow (depth cue): his own element in the agents' layer, never the page. Touching his feet it reads as standing;
 // during a lane hop it stays on the floor and shrinks (lifted), and behind the content it slides up and back (receding).
-const shade = layer.appendChild(document.createElement('div')); let shadeCss = '';
+const shade = layer.appendChild(document.createElement('div')); shade.classList.add('ph-no-capture', 'rr-block'); let shadeCss = '';
 Object.assign(shade.style, { position: 'absolute', left: 0, top: 0, width: Math.round(CFG.size * 0.6) + 'px', height: Math.round(CFG.size * 0.1) + 'px', margin: `${-Math.round(CFG.size * 0.05)}px 0 0 ${-Math.round(CFG.size * 0.3)}px`, borderRadius: '50%', pointerEvents: 'none',
   background: 'radial-gradient(closest-side, rgba(0,0,0,.34), rgba(0,0,0,0))', opacity: 0 });
 // Occluders in the renderer: a depth-only quad (no colour) just in front of the figure per card he is behind, so the GPU drops his
@@ -2241,4 +2245,4 @@ new MutationObserver(ms => { if (ms.some(m => m.target !== hit && m.target !== h
   } }
 requestAnimationFrame(frame);
 // The backpack (backpack.js, realms/hugo/pack): loaded after his first frame so it never delays him; it owns ENV.__pack.
-let packPose = null; if (!ALT) requestAnimationFrame(() => setTimeout(() => import('./backpack.js?v=20261219m2').then(m => m.boot({ model, B, rest, st, armMix, mix, springK, body: () => BODY, glb: CFG.glb, size: CFG.size, persp: CFG.perspective, canvas })).then(f => { packPose = f; }, e => console.warn('backpack', e)), 0));
+let packPose = null; if (!ALT) requestAnimationFrame(() => setTimeout(() => import('./backpack.js?v=20261221p1').then(m => m.boot({ model, B, rest, st, armMix, mix, springK, body: () => BODY, glb: CFG.glb, size: CFG.size, persp: CFG.perspective, canvas })).then(f => { packPose = f; }, e => console.warn('backpack', e)), 0));

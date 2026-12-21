@@ -68,14 +68,16 @@ window.SCION_BOOT = R => {
       color:#15171C;background:rgba(255,255,255,.88);border:1px solid #D8D8D2;border-radius:10px;padding:8px 10px;
       max-width:min(300px,calc(100vw - 32px));backdrop-filter:blur(6px);cursor:pointer;user-select:none}
     #scion-hud b{color:#2038C7;font-weight:600}
-    #scion-hud .pulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2038C7;margin-right:6px;vertical-align:1px}
+    #scion-hud .pulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2038C7;margin-right:6px;vertical-align:1px;animation:scion-pulse 1s ease-in-out infinite}
+    @keyframes scion-pulse{0%,100%{opacity:.35}50%{opacity:1}}
     #scion-hud .bar{height:3px;background:#E8EBFA;border-radius:2px;margin:5px 0 4px;overflow:hidden}
     #scion-hud .bar i{display:block;height:100%;background:#2038C7;width:0}
     #scion-hud .log{color:#63676F;white-space:pre;overflow:hidden;text-overflow:ellipsis}
     #scion-hud.min .log,#scion-hud.min .bar{display:none}`;
   document.head.append(css);
 
-  const mk = (id, cls) => { const d = document.createElement('div'); if (id) d.id = id; if (cls) d.className = cls; return d; };
+  const BLOCK = 'ph-no-capture rr-block';
+  const mk = (id, cls) => { const d = document.createElement('div'); if (id) d.id = id; d.className = [cls, BLOCK].filter(Boolean).join(' '); return d; };
   const el = mk('scion-dove'), shadow = mk('scion-shadow'), hud = mk('scion-hud');
   const ask = Object.assign(document.createElement('input'), { id: 'scion-ask', placeholder: 'Say something to SCION…', maxLength: 200 });
   el.setAttribute('aria-hidden', 'true'); shadow.setAttribute('aria-hidden', 'true');
@@ -85,9 +87,11 @@ window.SCION_BOOT = R => {
   // The agents' page-sized layer clips everything in it (overflow:clip), so a bird flying past the page bottom never makes the
   // document taller (on WebKit it did: the page grew to 20 000 px). Created here first; dove3d/hugo3d reuse it.
   const layer = document.getElementById('agent-layer') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'agent-layer' }));
+  layer.classList.add('ph-no-capture', 'rr-block');
   Object.assign(layer.style, { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, overflow: 'clip', pointerEvents: 'none', zIndex: 9998 });
   layer.append(shadow, el, ask); document.body.append(hud);
-  const [hudId, hudBar, hudLog, pulse] = ['.id', '.bar i', '.log', '.pulse'].map(s => hud.querySelector(s));
+  const [hudId, hudBar, hudLog] = ['.id', '.bar i', '.log'].map(s => hud.querySelector(s));
+  const hudLive = () => hud.getClientRects().length > 0;
 
   const pick = arr => arr[(Math.random() * arr.length) | 0];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -99,7 +103,7 @@ window.SCION_BOOT = R => {
     needs: () => ({ hunger: 0, energy: 1, aff: 0, aro: 0 }), spend() {}, takeFed: () => 0,
     body: () => ({ speedK: 1, puff: 0, ruffled01: 0, sore01: 0, dazed: 0, hits: 0, lastHit: null, heldBy: null, heldUntil: 0 }) };
   const log = [];
-  const emit = (type, msg = '') => { log.unshift(`${type.padEnd(9)}${msg}`); log.length = 3; hudLog.textContent = log.join('\n'); };
+  const emit = (type, msg = '') => { log.unshift(`${type.padEnd(9)}${msg}`); log.length = 3; if (hudLive()) hudLog.textContent = log.join('\n'); };
 
   // What it would say stays inside it (owner 2026-11-15: no bubble on the page): its own log only (the HUD on localhost).
   const said = [];
@@ -976,8 +980,7 @@ window.SCION_BOOT = R => {
     }
     const p = M ? M.pressure('dove') : 0;
     if ((a.beat -= dt) <= 0) { emit('HEARTBEAT', `δt ${a.dt.toFixed(0)}s · pressure ${p.toFixed(2)} · energy ${nd.energy.toFixed(2)} · hunger ${nd.hunger.toFixed(2)}`); a.beat = 10; }
-    pulse.style.opacity = 0.35 + 0.65 * Math.abs(Math.sin(now / (520 - 300 * p)));
-    hudBar.style.width = `${p * 100}%`;
+    if (hudLive()) hudBar.style.width = `${p * 100}%`;
 
     mouseV *= 0.85;
 
@@ -992,8 +995,10 @@ window.SCION_BOOT = R => {
     const pv = Math.max(a.puffT > 0 ? 1 : 0, REL.body('dove').ruffled01); a.puffV = (a.puffV || 0) + (pv - (a.puffV || 0)) * Math.min(1, dt * 8);
     R.set({ puff: a.puffV, visible: !a.hiddenUntil });
     const rd = REL.describe('dove');
-    hudId.title = rd ? 'with Hugo: ' + rd : '';
-    hudId.innerHTML = `<b>SCION</b> · ${a.id.slice(0, 8)} · ${rd ? 'with Hugo: ' + rd + ' · ' : ''}${a.mood && a.mood !== 'content' ? a.mood + ' · ' : ''}${link.mode === 'agent' ? `mind: ${link.mind === 'llm' ? 'agent LLM' : link.mind ? 'agent reflex' : 'agent'}` : 'local reflexes'} · δt ${a.dt.toFixed(1)}s · ${a.mode === 'fly' ? `z ${a.z.toFixed(0)} · ` : ''}${physLive(now) ? 'flight: MuJoCo ' + (phys.hugoF > 0.01 ? '(contact ' + phys.hugoF.toFixed(2) + ' N) ' : '') + '· ' : 'flight: kinematic (no physics server) · '}${a.mode === 'perch' ? (a.walk ? 'walking' : a.head === 'peck' ? 'pecking' : a.head === 'preen' ? 'preening' : 'perched') : a.glide ? 'gliding' : 'flying'}`;
+    if (hudLive()) {
+      hudId.title = rd ? 'with Hugo: ' + rd : '';
+      hudId.innerHTML = `<b>SCION</b> · ${a.id.slice(0, 8)} · ${rd ? 'with Hugo: ' + rd + ' · ' : ''}${a.mood && a.mood !== 'content' ? a.mood + ' · ' : ''}${link.mode === 'agent' ? `mind: ${link.mind === 'llm' ? 'agent LLM' : link.mind ? 'agent reflex' : 'agent'}` : 'local reflexes'} · δt ${a.dt.toFixed(1)}s · ${a.mode === 'fly' ? `z ${a.z.toFixed(0)} · ` : ''}${physLive(now) ? 'flight: MuJoCo ' + (phys.hugoF > 0.01 ? '(contact ' + phys.hugoF.toFixed(2) + ' N) ' : '') + '· ' : 'flight: kinematic (no physics server) · '}${a.mode === 'perch' ? (a.walk ? 'walking' : a.head === 'peck' ? 'pecking' : a.head === 'preen' ? 'preening' : 'perched') : a.glide ? 'gliding' : 'flying'}`;
+    }
   }
 
   // ---------- micro-life: what makes it a pigeon and not a sprite ----------
@@ -1341,7 +1346,7 @@ window.SCION_BOOT = R => {
     const sp = landingNear(scrollX + innerWidth * 0.6, scrollY + 200);
     const pos = sp ? spotPos(sp) : { x: innerWidth - 80, y: 120 };
     drawPerch(pos.x, pos.y, 6, 1, 'look');
-    hudId.innerHTML = '<b>SCION</b> · resting';
+    if (hudLive()) hudId.innerHTML = '<b>SCION</b> · resting';
     speak('I am resting.', 6000);
     return;
   }
