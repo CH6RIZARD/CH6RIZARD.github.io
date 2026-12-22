@@ -1,21 +1,26 @@
 tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
-0,17,loftorbital,Backend Engineer - Execution & Insights,"San Francisco, CA onsite",,2026-12-21,3,https://jobs.lever.co/loftorbital/48f12e1f-52a2-4036-a635-71c776b8891c,lever,2026-12-21
-0,17,loftorbital,Backend Engineer - Execution & Insights,"San Francisco, CA onsite",,2026-12-21,3,https://jobs.lever.co/loftorbital/4be1a9f6-127b-4369-9e87-2a4631adc51d,lever,2026-12-21
-0,14,meow,Software Engineer - December 2026 Graduates,New York City,,2026-12-21,0,https://jobs.ashbyhq.com/meow/9e4b85dc-904e-4051-a2e0-83c1ede1fd8f,ashby,2026-12-21
-0,12,andurilindustries,Software Engineer ,"Costa Mesa, California, United States",,2026-12-21,3,https://boards.greenhouse.io/andurilindustries/jobs/5333446007?gh_jid=5333446007,greenhouse,2026-12-21
-0,11,carvana,"Quality Associate, Post Production","Manville, NJ",,2026-12-21,0,https://www.carvana.com/careers/apply?gh_jid=8506855,greenhouse,2026-12-21
-0,10,airwallex,Corporate Security Engineer II,US - San Francisco remote,$123K – $211K • Offers Equity • Offers Bonus,2026-12-21,3,https://jobs.ashbyhq.com/airwallex/1ba30b91-9107-49c4-88d9-ea83b6e16520,ashby,2026-12-21
-0,8,formlabs,"Production Support Engineer - Austin, TX","Austin, Texas",,2026-12-21,0,https://careers.formlabs.com/job/8506843/apply/?gh_jid=8506843,greenhouse,2026-12-21
-0,8,formlabs,"Production Support Engineer - Cleveland, OH","Cleveland, OH",,2026-12-21,0,https://careers.formlabs.com/job/8506856/apply/?gh_jid=8506856,greenhouse,2026-12-21
-0,8,formlabs,"Production Support Engineer - Salt Lake City, UT","Salt Lake City, Utah",,2026-12-21,0,https://careers.formlabs.com/job/8506850/apply/?gh_jid=8506850,greenhouse,2026-12-21
-0,8,udacity,Tutor (External Contractor) - Android Developer with Kotlin Fundamentals Nanodegree,Remote,,2026-12-21,2,https://job-boards.greenhouse.io/udacity/jobs/8995225002,greenhouse,2026-12-21
-0,7,opengov,Implementation Consultant,US | Illinois | Chicago,$105K – $120K,2026-12-21,2,https://jobs.ashbyhq.com/opengov/af369ffc-2b66-4bb9-b772-b3e8cb2423b1,ashby,2026-12-21
-0,2,jamf,Technical Customer Support Associate,United States of America,,2026-12-21,0,https://www.jamf.com/about/careers/jobs/?gh_jid=6293490004&gh_jid=6293490004,greenhouse,2026-12-21
-1,15,spacex,"Process Engineer, Industrial Water Treatment (Starship)","Cape Canaveral, FL",,2026-12-21,1,https://boards.greenhouse.io/spacex/jobs/8969486002?gh_jid=8969486002,greenhouse,2026-12-21
-1,14,spacex,Security Engineer (Identity and Access Management),"Redmond, WA",,2026-12-21,2,https://boards.greenhouse.io/spacex/jobs/8994281002?gh_jid=8994281002,greenhouse,2026-12-21
-1,12,spacex,"IT Systems Administrator, Mission Systems ","Cape Canaveral, FL",,2026-12-21,2,https://boards.greenhouse.io/spacex/jobs/8995496002?gh_jid=8995496002,greenhouse,2026-12-21
-1,10,spacex,Data Infrastructure Operations Specialist II (Starlink),"Palo Alto, CA",,2026-12-21,3,https://boards.greenhouse.io/spacex/jobs/8995309002?gh_jid=8995309002,greenhouse,2026-12-21
-1,10,spacex,Integration Technician (Starlink)   ,"Redmond, WA",,2026-12-21,3,https://boards.greenhouse.io/spacex/jobs/8993216002?gh_jid=8993216002,greenhouse,2026-12-21
-1,10,spacex,Satellite Integration Technician (Starlink)   ,"Redmond, WA",,2026-12-21,3,https://boards.greenhouse.io/spacex/jobs/8995835002?gh_jid=8995835002,greenhouse,2026-12-21
-1,5,anthropic,Sanctions Operations Analyst,"San Francisco, CA | New York City, NY",,2026-12-21,0,https://job-boards.greenhouse.io/anthropic/jobs/5515221008,greenhouse,2026-12-21
-1,2,openai,Technical Threat Investigator (Violent Activities),New York City remote,$198K – $320K • Offers Equity,2026-12-21,0,https://jobs.ashbyhq.com/openai/f50a8575-731e-4ce2-94c8-e28fb82adfb0,ashby,2026-12-21
+0,19,rocketlab,Business Systems Engineer II,"Long Beach, CA",,2026-12-21,2,https://job-boards.greenhouse.io/rocketlab/jobs/8240892003,greenhouse,2026-12-22
+0,19,rocketlab,Flight Dynamics Engineer II,"Long Beach, CA",,2026-12-21,2,https://job-boards.greenhouse.io/rocketlab/jobs/8241068003,greenhouse,2026-12-22
+0,17,rocketlab,Ground Software Engineer II,"Littleton, CO",,2026-12-21,2,https://job-boards.greenhouse.io/rocketlab/jobs/8238774003,greenhouse,2026-12-22
+0,16,andurilindustries,Growth Operations Analyst,"Costa Mesa, California, United States",,2026-12-21,3,https://boards.greenhouse.io/andurilindustries/jobs/5333947007?gh_jid=5333947007,greenhouse,2026-12-22
+0,15,peloton,"Machine Learning Engineer, CV","New York, New York","$176,748 to $229,772",2026-12-21,0,https://careers.onepeloton.com/en/all-jobs/?gh_jid=8499629,greenhouse,2026-12-22
+0,14,rocketlab,Flight Dynamics Engineer II,"Littleton, CO",,2026-12-21,2,https://job-boards.greenhouse.io/rocketlab/jobs/8241074003,greenhouse,2026-12-22
+0,8,coreweave,"Facilities Command Center Engineer I, Nights","Kenilworth, NJ","$91,000 to $121,000",2026-12-21,2,https://coreweave.com/careers/job?4737322006&board=coreweave&gh_jid=4737322006,greenhouse,2026-12-22
+0,8,kodiak,Software - General Application,"Mountain View, CA",,2026-12-21,0,https://job-boards.greenhouse.io/kodiak/jobs/4523224009,greenhouse,2026-12-22
+0,8,kodiak,Systems - General Application,"Mountain View, CA",,2026-12-21,0,https://job-boards.greenhouse.io/kodiak/jobs/4560035009,greenhouse,2026-12-22
+0,7,andurilindustries,BOM Analyst ,"Quonset, Rhode Island, United States",,2026-12-21,3,https://boards.greenhouse.io/andurilindustries/jobs/5330443007?gh_jid=5330443007,greenhouse,2026-12-22
+0,7,esri,ArcGIS Technical Consultant - TS/SCI ,"St. Louis, MO - Globe",,2026-12-21,2,https://www.esri.com/careers/5328641007?gh_jid=5328641007,greenhouse,2026-12-22
+0,7,forbes,Temporary Search & AI Strategist,United States,,2026-12-21,3,https://job-boards.greenhouse.io/forbes/jobs/6293595004,greenhouse,2026-12-22
+0,7,heygen,AI Video Artist,"Los Angeles, San Francisco",,2026-12-21,0,https://job-boards.greenhouse.io/heygen/jobs/5334155007,greenhouse,2026-12-22
+0,4,esri,GIS Solution Engineer - Defense,"Vienna, Virginia, United States",,2026-12-21,1,https://www.esri.com/careers/5323295007?gh_jid=5323295007,greenhouse,2026-12-22
+0,4,esri,GIS Solution Engineer - Education,"Vienna, Virginia, United States",,2026-12-21,1,https://www.esri.com/careers/5322344007?gh_jid=5322344007,greenhouse,2026-12-22
+0,4,esri,GIS Solution Engineer - Education,"Denver, CO - Louisville",,2026-12-21,1,https://www.esri.com/careers/5322338007?gh_jid=5322338007,greenhouse,2026-12-22
+0,4,esri,GIS Solution Engineer - Education,"St. Louis, MO - Globe",,2026-12-21,1,https://www.esri.com/careers/5324596007?gh_jid=5324596007,greenhouse,2026-12-22
+0,4,esri,GIS Solution Engineer - Intel,"Vienna, Virginia, United States",,2026-12-21,1,https://www.esri.com/careers/5317775007?gh_jid=5317775007,greenhouse,2026-12-22
+0,4,oklo,Shielding Analysis Engineer II - Fuel Recycling,"Santa Clara, CA or Remote","$102,000-$225,000",2026-12-21,0,https://job-boards.greenhouse.io/oklo/jobs/6219142004,greenhouse,2026-12-22
+0,4,resend,Data Engineer,Americas remote,"$160,000 - $200,000",2026-12-21,0,https://jobs.ashbyhq.com/resend/c9e5dc2c-1382-47e9-ae30-fdf7532d3d8b,ashby,2026-12-22
+0,2,andurilindustries,NX CAD Support Engineer,"Costa Mesa, California, United States",,2026-12-21,2,https://boards.greenhouse.io/andurilindustries/jobs/5334019007?gh_jid=5334019007,greenhouse,2026-12-22
+0,2,axon,Electronic Sourcing Engineer II (Onsite),"Scottsdale, Arizona, United States",,2026-12-21,3,https://job-boards.greenhouse.io/axon/jobs/8240881003,greenhouse,2026-12-22
+0,2,oklo,Nuclear Criticality Safety Engineer II,"Santa Clara, CA or Remote","$85,000-$165,000",2026-12-21,3,https://job-boards.greenhouse.io/oklo/jobs/6223884004,greenhouse,2026-12-22
+0,2,ashby,Data Engineer,Remote - US remote,$180K – $240K • Offers Equity • Multiple Ranges,2026-12-21,0,https://jobs.ashbyhq.com/Ashby/80c79e3b-8ace-4ef5-aefb-a1fcd74dd670,ashby,2026-12-22
+1,12,relativity,Propulsion Components Test Engineer II,"Long Beach, California, United States",,2026-12-21,2,https://boards.greenhouse.io/relativity/jobs/8991854002?gh_jid=8991854002,greenhouse,2026-12-22
