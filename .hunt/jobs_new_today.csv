@@ -1,13 +1,21 @@
 tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
+0,19,chime,"Software Engineer, Membership Experience","San Francisco, CA, USA",,2026-12-22,2,https://boards.greenhouse.io/chime/jobs/8662237002?gh_jid=8662237002,greenhouse,2026-12-23
+0,15,oportun,"Software Engineer, Incident Management (R14422)",Remote - MX,,2026-12-22,0,https://job-boards.greenhouse.io/oportun/jobs/4766693005,greenhouse,2026-12-23
+0,15,astranis,Avionics Associate Engineer (Spring 2027),San Francisco,,2026-12-22,0,https://job-boards.greenhouse.io/astranis/jobs/4680323006,greenhouse,2026-12-23
 0,12,divergent,Payroll Analyst ,"Torrance, California, United States","$94,610 - $130,090",2026-12-22,3,https://job-boards.greenhouse.io/divergent/jobs/5516089008,greenhouse,2026-12-23
 0,12,altruist,Cashiering & Treasury Operations Analyst,"Dallas, TX",,2026-12-22,2,https://altruist.com/join-altruist/6304795004?gh_jid=6304795004,greenhouse,2026-12-23
 0,6,andurilindustries,Deployed Site Reliability Engineer,"Waltham, Massachusetts, United States",,2026-12-22,3,https://boards.greenhouse.io/andurilindustries/jobs/5335226007?gh_jid=5335226007,greenhouse,2026-12-23
 0,6,andurilindustries,Site Reliability Engineer,"Waltham, Massachusetts, United States",,2026-12-22,3,https://boards.greenhouse.io/andurilindustries/jobs/5335227007?gh_jid=5335227007,greenhouse,2026-12-23
-0,4,esri,GIS Solution Engineer - Local Government (Northeast),"Philadelphia, PA",,2026-12-22,1,https://www.esri.com/careers/5319160007?gh_jid=5319160007,greenhouse,2026-12-23
 0,0,pointclickcare,"Database Analyst, Data Operations (SQL Server)",Remote or Mississauga hybrid,,2026-12-22,0,https://jobs.lever.co/pointclickcare/028f90e1-8cfb-49e0-b81b-0e5d0598e542,lever,2026-12-23
 0,0,pointclickcare,"Database Analyst, Data Operations (SQL Server)",Remote - US remote,,2026-12-22,0,https://jobs.lever.co/pointclickcare/e4bde500-bef3-4e53-a52e-f4caf5e1b754,lever,2026-12-23
 1,20,robinhood,"Analytics Engineer, Platforms Data Science","Menlo Park, CA",,2026-12-22,3,https://boards.greenhouse.io/robinhood/jobs/8502582?t=gh_src=&gh_jid=8502582,greenhouse,2026-12-23
+1,18,apptronik,Robotics Engineer - Humanoid Sim-to-Real,"Austin, TX",,2026-12-22,3,https://boards.greenhouse.io/apptronik/jobs/6304941004?gh_jid=6304941004,greenhouse,2026-12-23
+1,10,spacex,"Machine Learning Engineer, Recommendation Systems","Palo Alto, CA","$140,000 - $225,000",2026-12-22,1,https://boards.greenhouse.io/spacex/jobs/8975375002?gh_jid=8975375002,greenhouse,2026-12-23
+1,10,spacex,Structures and Composites Engineer ,"Hawthorne, CA",,2026-12-22,1,https://boards.greenhouse.io/spacex/jobs/8996256002?gh_jid=8996256002,greenhouse,2026-12-23
 1,9,anthropic,"Safeguards Enforcement Analyst, Cryptography","Boston, MA; New York City, NY; San Francisco, CA; Seattle, WA; Washington, DC",,2026-12-22,0,https://job-boards.greenhouse.io/anthropic/jobs/5518008008,greenhouse,2026-12-23
 1,9,anthropic,"Safeguards Enforcement Analyst, Health","Boston, MA; New York City, NY; San Francisco, CA; Seattle, WA; Washington, DC",,2026-12-22,0,https://job-boards.greenhouse.io/anthropic/jobs/5518016008,greenhouse,2026-12-23
+1,8,spacex,"Machine Learning Engineer, Ads","Palo Alto, CA","$140,000 - $225,000",2026-12-22,1,https://boards.greenhouse.io/spacex/jobs/8975377002?gh_jid=8975377002,greenhouse,2026-12-23
+1,7,spacex,High-Speed Electro-Optical IC Engineer (RFIC Engineering),"Palo Alto, CA",,2026-12-22,2,https://boards.greenhouse.io/spacex/jobs/8997915002?gh_jid=8997915002,greenhouse,2026-12-23
+1,7,spacex,High-Speed Electro-Optical IC Engineer (RFIC Engineering),"Redmond, WA",,2026-12-22,2,https://boards.greenhouse.io/spacex/jobs/8997940002?gh_jid=8997940002,greenhouse,2026-12-23
 1,5,anthropic,"Safeguards Enforcement Analyst, Child Safety","Boston, MA; New York City, NY; San Francisco, CA; Seattle, WA; Washington, DC",,2026-12-22,0,https://job-boards.greenhouse.io/anthropic/jobs/5518018008,greenhouse,2026-12-23
 1,0,spacex,Supplier Development Engineer (Starship),"Starbase, TX",,2026-12-22,1,https://boards.greenhouse.io/spacex/jobs/8997825002?gh_jid=8997825002,greenhouse,2026-12-23
