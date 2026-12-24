@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { env as roomLight, PR, warm, draw as blit } from './agent-gl.js?v=20261224r2';   // the renderer it shares with Hugo and the others
+import { lit, PR, warm, draw as blit } from './agent-gl.js?v=20261224r3';   // the renderer it shares with Hugo and the others
 
 const CFG = window.SCION_CONFIG = Object.assign({
   size: 82,              // px: height of the perched dove on the page
@@ -28,7 +28,6 @@ Object.assign(layer.style, { position: 'absolute', left: 0, top: 0, right: 0, bo
 layer.append(canvas);
 
 const scene = new THREE.Scene();
-scene.environment = roomLight;
 const camera = new THREE.PerspectiveCamera(30, 1, 10, 6000);
 function resize() {
   { const n = Math.floor(BOX * PR); if (canvas.width !== n || canvas.height !== n) canvas.width = canvas.height = n; }
@@ -39,18 +38,12 @@ function resize() {
 let pageW = document.documentElement.clientWidth;   // cached: no per-frame layout read
 resize(); addEventListener('resize', () => { resize(); pageW = document.documentElement.clientWidth; });
 
-// Light: soft key from above-left in front, warm paper bounce from below, and a rim in the portfolio's accent blue.
-const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(-400, 600, 700);
-const rim = new THREE.DirectionalLight(0x3550ff, 3.2); rim.position.set(300, 250, -700);
-const front = new THREE.DirectionalLight(0xfffaf2, 0.9); front.position.set(0, -150, 900);   // from the viewer, lifts the underside
-scene.add(key, rim, front, new THREE.HemisphereLight(0xffffff, 0xf1ede4, 1.3));
 
 const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(window.SCION_GLB || 'dove.glb');
 const model = gltf.scene;
 // Porcelain feathers: matte white with a soft cloth-like sheen; glossy black eyes.
-const body = new THREE.MeshPhysicalMaterial({ color: 0xf7f5f0, roughness: 0.5, sheen: 1, sheenColor: new THREE.Color(0xdfe5ff),
-  sheenRoughness: 0.45, clearcoat: 0.12, clearcoatRoughness: 0.6, envMapIntensity: 0.55, side: THREE.DoubleSide });   // wings are single sheets
-const eye = new THREE.MeshPhysicalMaterial({ color: 0x050507, roughness: 0.04, clearcoat: 1, envMapIntensity: 1.4 });
+const body = lit('dove', { color: 0xf7f5f0, side: THREE.DoubleSide });   // wings are single sheets
+const eye = lit('doveEye', { color: 0x050507 });
 model.traverse(o => { if (o.isMesh) { o.material = o.isSkinnedMesh ? body : eye; o.frustumCulled = false; } });
 
 const mixer = new THREE.AnimationMixer(model), acts = {}, w = {};
@@ -175,7 +168,7 @@ function frame(now) {
   camera.setViewOffset(innerWidth, innerHeight, ox, oy, BOX, BOX);
   canvas.style.transform = `translate3d(${ox + scrollX}px,${oy + scrollY}px,0)`;
   occlude(st.clip || []);   // behind cards: st.clip lists the cards (viewport rects) it is flying behind
-  if (!ready) { if (ready === null) { ready = false; warm(scene, camera).then(() => { ready = true; }); } canvas.style.visibility = 'hidden'; shown = false; return; }
+  if (!ready) { if (ready === null) { ready = false; warm(scene, camera, 'dove').then(() => { ready = true; }); } canvas.style.visibility = 'hidden'; shown = false; return; }
   if (DBG) { const c = new THREE.Vector3(); model.getObjectByName('Bone')?.getWorldPosition(c) ?? group.getWorldPosition(c); const g = group.getWorldPosition(new THREE.Vector3()), P = CFG.perspective, q = v => [Math.round(v.x * P / (P - v.z) + innerWidth / 2), Math.round(innerHeight / 2 - v.y * P / (P - v.z)), Math.round(v.z)]; R.dbg = { st: [Math.round(st.x), Math.round(st.y), Math.round(st.z), st.mode], g: q(g), bone: q(c), hand: st.hand && [Math.round(st.hand.x), Math.round(st.hand.y)], o: [ox, oy], w: Object.fromEntries(Object.entries(w).map(([k, v]) => [k, +v.toFixed(2)]).filter(e => e[1])), rot: [st.rollD, st.hD, st.pitchD].map(Math.round), cv: [canvas.width, canvas.height] }; }
   blit(canvas, scene, camera, BOX, 1.05);
   R.ms = performance.now() - f0;   // this frame's cost (JS + render submit), for the proof recorder

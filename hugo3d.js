@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   // the body is meshopt-compressed (1.43 MB -> 0.24 MB)
-import { env as roomLight, PR, warm, draw as blit } from './agent-gl.js?v=20261224r2';   // one renderer for all of them
-import './soul-core/passing/passing.js?v=20261224r2';   // globalThis.PASSING: how two on one ledge get by each other, the same rule as the desktop's
+import { lit, PR, warm, draw as blit } from './agent-gl.js?v=20261224r3';   // one renderer for all of them
+import './soul-core/passing/passing.js?v=20261224r3';   // globalThis.PASSING: how two on one ledge get by each other, the same rule as the desktop's
 import { createDancer, attachPage, dropOf } from './dance.js?v=20261123m1';   // his dancing: a move grammar on the beat (dance.js)
 
 // A second being can live in this same code: void3d.js loads it again as hugo3d.js?being=void (The Void's mascot). He brings his own body
@@ -49,7 +49,7 @@ const groundY = () => ALT ? docH() - (host && host.id === 'os' ? 24 : 1) : (simp
 const fit = f => { f.x1 = Math.max(f.x1, 0); f.x2 = Math.min(f.x2, docW()); };
 const inView = () => st.y > O.y + 30 && st.y - CFG.size < O.y + innerHeight - 10;   // any of him on screen
 // Until his shaders are ready he is simply not drawn (his stand-in, or nothing yet, is there): agent-gl.js
-const warmUp = () => warm(scene, camera);
+const warmUp = () => warm(scene, camera, WHO);
 let exposure = 1;
 function draw() {
   if (!st.warm) { if (st.warm == null) { st.warm = false; warmUp().then(() => { st.warm = true; }); } canvas.style.visibility = 'hidden'; return; }
@@ -58,7 +58,6 @@ function draw() {
 let paperC = null, paperT = -9; const paper = () => { if (performance.now() - paperT > 1500) { paperT = performance.now(); paperC = getComputedStyle(document.body).backgroundColor; } return paperC; };
 
 const scene = new THREE.Scene();
-scene.environment = roomLight;
 const camera = new THREE.PerspectiveCamera(30, 1, 10, 6000);
 function resize() {
   { const n = Math.floor(BOX * PR); if (canvas.width !== n || canvas.height !== n) canvas.width = canvas.height = n; }
@@ -68,15 +67,14 @@ function resize() {
 }
 let dirty = true, pageW = docW();   // cached: a per-frame read after style writes forces a layout
 resize(); addEventListener('resize', () => { resize(); dirty = true; pageW = docW(); });
-const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-400, 600, 700);
-const rim = new THREE.DirectionalLight(0x6a7cff, 4.0); rim.position.set(200, 500, -600);   // from behind and above: a cool edge on the dark page
-scene.add(key, rim, new THREE.HemisphereLight(0xffffff, 0xf1ede4, 1.2));
 
 // ---------- body ----------
-const alt = ALT ? await ALT.body(THREE) : null;   // { model, B } on this file's bone conventions; pose(): his skinned parts follow, after the springs
+const alt = ALT ? await ALT.body(THREE, lit) : null;   // { model, B } on this file's bone conventions; pose(): his skinned parts follow, after the springs
 const gltf = ALT ? null : await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(CFG.glb);
 const model = ALT ? alt.model : gltf.scene;
-const skin = new THREE.MeshPhysicalMaterial({ color: 0xd8d4c8, roughness: 0.6, sheen: 0.6, sheenColor: new THREE.Color(0xdfe5ff), envMapIntensity: 0.5 });   // a warm off-white: the key light models him, the rim edges him
+{ let lamps = false; model.traverse(o => { if (o.isMesh && [].concat(o.material).some(m => /Toon|Lambert|Phong|Standard|Physical/.test(m.type))) lamps = true; });   // the others carry their light with them (agent-gl.js lit()); a body whose material is lit by lamps (the gold Void's toon) gets them
+  if (lamps) { const key = new THREE.DirectionalLight(0xffffff, 2.2), rim = new THREE.DirectionalLight(0x6a7cff, 4.0); key.position.set(-400, 600, 700); rim.position.set(200, 500, -600); scene.add(key, rim, new THREE.HemisphereLight(0xffffff, 0xf1ede4, 1.2)); } }
+const skin = lit('hugo', { color: 0xd8d4c8 });   // a warm off-white: the key light models him, the rim edges him
 if (!ALT) model.traverse(o => { if (o.isMesh) { o.material = skin; o.frustumCulled = false; } });
 // The skin deforms on the Rigify DEF chain, which sits beside the ORG bones in this export, so pose DEF directly.
 const bone = re => { let b = null; model.traverse(o => { if (!b && o.isBone && re.test(o.name)) b = o; }); return b; };
@@ -101,7 +99,7 @@ const JOINTS = []; if (ALT) JOINTS.push(...Object.values(B).filter(Boolean)); el
 const poseNow = () => ({ yaw: r4(st.yaw), q: JOINTS.flatMap((o, i) => (Math.abs(o.quaternion.dot(JBIND[i])) > 0.999999 ? [] : [[i, ...o.quaternion.toArray().map(r4)]])) });
 let likeK = 1, likeT = 0; const _lq = new THREE.Quaternion();
 function likeStill() { if (likeK <= 0) return null; const P = /[?&]castCapture\b/.test(location.search) ? null : window.__castPH, S = P && P.pose && P.pose(WHO); if (!S) { likeK = 0; return null; }
-  const now = performance.now(), d = Math.min(100, now - likeT); likeT = now; if (st.taken ? now - st.taken > 170 : st.bornOnce && (st.mode !== 'sit' || (!ALT && !st.standIn))) likeK -= d / (st.mode === 'sit' && !st.held && !st.air ? 750 : 150); if (likeK <= 0) return null;
+  const now = performance.now(), d = Math.min(100, now - likeT); likeT = now; if (st.taken ? now - st.taken > 170 : st.bornOnce && (st.mode !== 'sit' || (!ALT && !st.standIn))) likeK -= d / (st.mode === 'sit' && !st.held && !st.air ? 750 : 350); if (likeK <= 0) return null;
   const k = likeK * likeK * (3 - 2 * likeK), was = [], y = inner.rotation.y, e = eyes.map(m => [m, m.scale.y, m.position.clone()]);
   for (const [i, ...q] of S.q) { const o = JOINTS[i]; if (!o) continue; was.push([o, o.quaternion.clone()]); o.quaternion.slerp(_lq.fromArray(q).normalize(), k); }
   inner.rotation.y = y + (S.yaw - y) * k; for (const [m] of e) { m.scale.y += (1 - m.scale.y) * k; m.position.lerp(m.userData.base, k); } if (ALT) alt.pose();
@@ -363,7 +361,11 @@ const lowStyle = () => ({ amp: 0.8 + Math.random() * 0.4, lift: 0.7 + Math.rando
 // lift is how far his lowest point hangs below the hips, the clearance how far his highest point stands above the floor.
 // a posed body's box from some 300 of its points: every one of them cost the page 2.6 s at 4x slower, a third of its frozen start (12-24)
 const quickBox = (o, bx, v = new THREE.Vector3()) => { bx.makeEmpty(); o.traverse(m => { const p = m.isMesh && m.geometry.attributes.position; if (!p) return; const step = Math.max(1, Math.floor(p.count / 300)); for (let i = 0; i < p.count; i += step) { m.getVertexPosition(i, v); bx.expandByPoint(v.applyMatrix4(m.matrixWorld)); } }); return bx; };
+// Measured once for each body and written down (parts of his height: lift, height with the head tucked, with it raised); measuring them at every load held a slow phone for 0.65 s
+// a body (12-24). A body not in the list, or ?lowmeasure, is measured here as before.
+const LOW_OF = /*LOW*/{"hugo":{"duck_walk":[0.2873,0.8351,0.8314],"hands_knees":[0.2813,0.5806,0.6787],"bum_scoot":[0.2557,0.7677,0.7918],"army":[0.1687,0.2989,0.4733]},"ricky":{"duck_walk":[0.4173,0.9075,0.9076],"hands_knees":[0.3905,0.6435,0.6435],"bum_scoot":[0.4235,0.925,0.9214],"army":[0.1858,0.4265,0.4265]},"zion":{"duck_walk":[0.4277,0.9179,0.918],"hands_knees":[0.3902,0.6091,0.6091],"bum_scoot":[0.4614,0.9628,0.9592],"army":[0.1938,0.3997,0.3997]},"void":{"duck_walk":[0.4335,0.9237,0.9237],"hands_knees":[0.3905,0.6084,0.5901],"bum_scoot":[0.4664,0.968,0.9644],"army":[0.1996,0.3706,0.3505]}}/*END*/;
 (function measureLow() {
+  const known = /[?&]lowmeasure\b/.test(location.search) ? null : LOW_OF[WHO]; if (known) { for (const [k, M] of Object.entries(LOW)) { const [l, h, u] = known[k]; M.lift = l * CFG.size; M.H = Math.ceil(h * CFG.size + 2); M.Hup = Math.max(M.H, Math.ceil(u * CFG.size + 2)); } return; }
   const P = { amp: 1, lift: 1, rate: 1, spd: 1, pj: 0 }, par = model.parent, G = new THREE.Group(), I = new THREE.Group(), bx = new THREE.Box3();
   G.add(I); I.add(model); I.scale.setScalar(S); I.position.set(feet.x, hipY, 0).multiplyScalar(-S); I.rotation.y = Math.PI / 2;
   try {
@@ -372,8 +374,8 @@ const quickBox = (o, bx, v = new THREE.Vector3()) => { bx.makeEmpty(); o.travers
       const meas = hd => { let lo = 0, hi = -1e9, n = 0;
       const boxes = [0, 0.25, 0.5, 0.75].map(ph => { for (const k of ['thighL', 'thighR', 'shinL', 'shinR', 'hips', 'chest', 'head']) rot(B[k], 0); arm('L', [0.12, -1, 0.05], [0.05, -1, 0.15]); arm('R', [0.12, -1, 0.05], [0.05, -1, 0.15]); M.pose(ph, 1, P, M.pitch); mix(B.head, -M.pitch * 0.8 * hd, 0, 0, 1); applyPose(1, true); applyArms(1, true); G.updateMatrixWorld(true); model.traverse(o => { if (o.isSkinnedMesh) o.skeleton.update(); }); (/[?&]lowall\b/.test(location.search) ? bx.setFromObject(model, true) : quickBox(model, bx)); return bx.clone(); });
       for (const b of boxes) { lo += -b.min.y; n++; }
-      const lift = lo / n; for (const b of boxes) hi = Math.max(hi, b.max.y + lift); return [lift, Math.ceil(hi + 2)]; };
-      const [l0, h0] = meas(0), [, h1] = meas(1); M.lift = l0; M.H = h0; M.Hup = Math.max(h0, h1);   // head tucked (the clearance he needs) and raised to look ahead
+      const lift = lo / n; for (const b of boxes) hi = Math.max(hi, b.max.y + lift); return [lift, Math.ceil(hi + 2), hi / CFG.size]; };
+      const [l0, h0, r0] = meas(0), [, h1, r1] = meas(1); (ENV.__lowRaw || (ENV.__lowRaw = {}))[Object.keys(LOW).find(k => LOW[k] === M)] = [l0 / CFG.size, r0, r1].map(v => +v.toFixed(4)); M.lift = l0; M.H = h0; M.Hup = Math.max(h0, h1);   // head tucked (the clearance he needs) and raised to look ahead
     }
   } catch (e) { for (const [k, M] of Object.entries(LOW)) { M.lift = THIGH; M.H = M.Hup = M.frac * CFG.size; } }
   I.remove(model); if (par) par.add(model);
@@ -995,10 +997,17 @@ if (ALT) { hit.classList.add('agent-ui'); hud.classList.add('agent-ui'); hit.sty
 let lastDown = 0, pointerId = null, pvx = 0, pvy = 0, ppx = 0, ppy = 0, ptime = 0, grabAt = 0, grabX = 0, grabY = 0, dragged = false;
 hit.addEventListener('pointerenter', () => { st.hover = true; st.hoverAt = t + 0.15 + Math.random() * 0.15; ENV.MORTAL?.heard(WHO); });   // he notices you after a human beat, not on the same frame
 hit.addEventListener('pointerleave', () => { if (!st.held) st.hover = false; });
+// A tap is a poke: he starts and looks who that was, and what he makes of it is his own affair (cast_mind.src.js visitor()). Only a finger that stays or pulls picks him up
+// (12-24: every tap lifted him and let him go below his own ledge, and he fell through the name to the bottom of the screen).
+let press = null; const unpress = () => { if (press) clearTimeout(press.timer); press = null; };
 hit.addEventListener('pointerdown', e => {
+  if (st.held || press) return; e.preventDefault(); const p = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId };
+  try { hit.setPointerCapture(e.pointerId); } catch {} press = { ...p, timer: setTimeout(() => { if (press) { unpress(); take(p); } }, 230) }; ENV.MORTAL?.heard(WHO); if (!window.__castMinds?.[WHO]) notice('tap', { x: e.clientX + O.x, y: e.clientY + O.y, what: 'touch' });
+});
+const take = e => {
   const now = performance.now();
   if (st.held) return;
-  {                                                // press: pick him up (release lets go)
+  {                                                // he is picked up (release lets go)
     st.held = true; st.fallTo = null; st.dropF = null; st.hop = false; st.goal = null; st.air = false; st.floor = null; st.mode = 'walk'; st.amt = 0; st.vx = st.vy = 0;
     pointerId = e.pointerId; try { hit.setPointerCapture(e.pointerId); } catch {} noFrames.disabled = false; hit.style.cursor = 'grabbing'; document.body.style.cursor = 'grabbing';   // the embeds (iframes) go deaf while he is held: over one, the let-go went to it and he hung in the air for good
     // He is held where you took him: by the head, the chest, or the legs (then he hangs upside down from your hand).
@@ -1008,12 +1017,12 @@ hit.addEventListener('pointerdown', e => {
     relClear(); gest = null; st.pounce = null; st.food = null; ENV.REL?.ev('visitor', 'grabbed', WHO, st.stress); poke('the cursor picked me up'); ENV.MORTAL?.heard(WHO);
     st.px = e.clientX + O.x; st.py = e.clientY + O.y + (st.flip ? 0 : CFG.size * st.grip);
     ppx = st.px; ppy = st.py; ptime = now; pvx = pvy = 0; grabAt = now; grabX = e.clientX; grabY = e.clientY; dragged = false;
-    e.preventDefault();
   }
   lastDown = now;
-});
+};
 addEventListener('pointermove', e => {
   if (st.hover && !st.held) { st.px = e.clientX + O.x; }
+  if (press && Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) > 8) { const p = press; unpress(); take(p); }
   if (!st.held) return;
   if (Math.hypot(e.clientX - grabX, e.clientY - grabY) > 24) dragged = true;
   const now = performance.now(), dtp = Math.max(1, now - ptime) / 1000;
@@ -1023,6 +1032,7 @@ addEventListener('pointermove', e => {
 });
 const noFrames = document.head.appendChild(document.createElement('style')); noFrames.textContent = 'iframe{pointer-events:none!important}'; noFrames.disabled = true;
 const release = e => {
+  if (press && !st.held) { unpress(); return; }
   if (!st.held) return;
   st.held = false; noFrames.disabled = true; hit.style.cursor = 'grab'; document.body.style.cursor = ''; st.hover = false; st.flip = false; st.shaken = st.stress || 0;
   st.air = true; st.vx = Math.max(-1600, Math.min(1600, pvx)); st.vy = Math.max(-1800, Math.min(1800, pvy));   // a toss keeps the hand's speed
@@ -1576,7 +1586,8 @@ const headingEl = title => title ? [...document.querySelectorAll('h1,h2,h3')].fi
 const underEl = el => { if (!el) return null; const r = el.getBoundingClientRect(); return floorNear(r.left + O.x + Math.min(r.width, 300) / 2, r.top + O.y); };
 const planPick = (o, ctx) => { if (o && o.plan && o.step === 0 && o.plan.pick) st.planTarget = o.plan.pick(ctx) || null; return o && o.plan ? st.planTarget : null; };
 const cursorPt = () => (pointer.in ? { x: pointer.cx + O.x, y: pointer.cy + O.y, what: 'cursor' } : st.tapAt && t - st.tapAt.t < 20 ? { x: st.tapAt.x, y: st.tapAt.y, what: 'touch' } : { x: O.x + innerWidth / 2, y: O.y + innerHeight * 0.85, what: 'visitor' });
-const lookAt = (pt, dur) => { if (!pt) return; st.interest = pt; st.glance = { x: pt.x, y: pt.y, until: t + dur }; st.dir = Math.sign(pt.x - st.x) || st.dir; };
+const lookAt = (pt, dur) => { if (!pt) return; st.interest = pt; st.glance = { x: pt.x, y: pt.y, until: t + dur, what: pt.what, you: pt.you }; if (Math.abs(pt.x - st.x) > 6) st.dir = Math.sign(pt.x - st.x); };
+const youPt = o => { const V = window.__visitor, m = V && performance.now() / 1000 - V.at < 12 ? mine(V) : null; return m ? { ...m, what: 'touch' } : { x: st.x, y: st.y - CFG.size * 0.8, what: 'you', you: 1 }; };   // where the visitor is: at their finger, else in front of the page
 const dovePt = () => { const d = ENV.__scion; return d ? { x: d.x, y: d.y - 10, what: 'dove' } : null; };
 const REACH = () => CFG.size * 3.5;   // a leap from the screen's edge: up to 3.5 bodies (the climb tween carries him; the hang and pull-up sell it)
 const ledgesAbove = () => floors.filter(q => q !== st.floor && !q.ground && !q.screen && q.y < st.y - 8 && q.y >= st.y - REACH() && q.y > O.y + 20 && q.x2 - q.x1 > 2 * HALF_W + 16);
@@ -1588,11 +1599,16 @@ const mine = q => (q ? { x: q.x - scrollX + O.x, y: q.y - scrollY + O.y } : null
 // a place beside someone with room for both, the nearer side first (k: how far, in footprints)
 const beside = (id, k) => { const b = otherPt(id); if (!b) return null; const R = (b.r || 0) + FOOTR, s0 = Math.sign(st.x - b.x) || -st.dir;
   for (const s of [s0, -s0]) for (const q of floors) { if (q.ground || Math.abs(q.y - b.y) > CFG.size * 0.5 || b.x < q.x1 - R || b.x > q.x2 + R) continue; const x = freeSpot(q, b.x + s * R * k, s, CFG.size * 1.5); if (x == null) continue; if (q !== st.floor) { const r = plan(q, x); if (!(r && r.length)) continue; } return { f: q, x, b, s }; } return null; };   // on another ledge: only one he has a way to
-const reachMemo = {}; ENV.__reaches = id => { const m = reachMemo[id]; if (m && t - m.t < 2) return m.ok; const ok = !!st.floor && !st.air && !!beside(id, 1.3); reachMemo[id] = { t, ok }; return ok; };   // can he get to them at all (his mind asks before it wants to)
+const near = beside, reachMemo = {}; ENV.__reaches = id => { const m = reachMemo[id]; if (m && t - m.t < 2) return m.ok; const ok = !!st.floor && !st.air && !!beside(id, 1.3); reachMemo[id] = { t, ok }; return ok; };   // can he get to them at all (his mind asks before it wants to)
 // What there is for him in view: places he can stand and really get to, each with what it is (his mind chooses among them, cast/cast_mind.src.js).
+// How far he can go on foot along the ledge he is on, left and right (his mind asks before it wants to stroll or step aside: a third of all strolls failed the moment they began, on a
+// ledge one letter wide, and he stood there wishing for the next one: 12-24)
+const roomMemo = { at: -9, x: 0, f: null, L: 0, R: 0 }; ENV.__room = () => { const f = st.floor, z = CFG.size; if (!f || st.air) return roomMemo; if (t - roomMemo.at < 1.5 && roomMemo.f === f && Math.abs(st.x - roomMemo.x) < z * 0.3) return roomMemo;
+  const far = s => { for (const k of [2.4, 1.6, 1, 0.55]) { const x = freeSpot(f, st.x + s * k * z, -s, 0.4 * z); if (x != null && (x - st.x) * s > 0.35 * z) return (x - st.x) * s; } return 0; };
+  Object.assign(roomMemo, { at: t, x: st.x, f, L: far(-1), R: far(1) }); return roomMemo; };
 let placeMemo = { at: -9, f: null, L: [] }; const wayMemo = new Map();
 ENV.__rescan = () => { dirty = true; scanAt = 0; };
-ENV.__places = () => { const cur = st.floor; if (!cur || st.air || st.held || (ALT && !host)) return placeMemo.L; if (t - placeMemo.at < 2.5 && placeMemo.f === cur) return placeMemo.L;
+ENV.__places = () => { const M0 = window.__castMinds?.[WHO]; if (M0 && !M0.room) M0.room = ENV.__room; const cur = st.floor; if (!cur || st.air || st.held || (ALT && !host)) return placeMemo.L; if (t - placeMemo.at < 2.5 && placeMemo.f === cur) return placeMemo.L;
   const lone = ALT && cur.ground && !floors.some(c => c !== cur && !c.ground && cur.y - c.y > 8 && cur.y - c.y <= UP), L = [], left = O.x + HALF_W * 1.2, right = O.x + innerWidth - HALF_W * 1.2, count = new Map();
   for (const f of floors) { if (f.screen || (f.ground && !simple() && f !== cur) || f.y < O.y + CFG.size * 0.9 || f.y > O.y + innerHeight - 12 || f.x2 - f.x1 < 2 * HALF_W || (avoid.get(f) || 0) > t) continue;
     const a = Math.max(left, f.x1 + HALF_W + 1), b = Math.min(right, f.x2 - HALF_W - 1); if (b < a) continue; const n = Math.max(1, Math.min(9, Math.round((b - a) / (CFG.size * (f.text ? 0.45 : 1.1))))), S = [];
@@ -1618,8 +1634,9 @@ Object.assign(RUN, {
   edge_sit: (p, o) => { const q = placeOf(o.x); if (!q) return false; const s = () => RUN.sit_here(p, o) || standGest('peer', 1.6, p); if (q.f === st.floor && Math.abs(q.x - st.x) < 12) return s(); const k = toPlace({ f: q.f, x: q.x, z: 0 }, p); if (k) st.beh.steps = [s]; return k; },
   // someone wants to get by and there is no room behind him: he goes round them to their other side
   make_room: (p, o) => { const b = otherPt(o.x.id), f = st.floor; if (!b || !f) return false; const s = Math.sign(b.x - st.x) || 1, x = freeSpot(f, b.x + s * ((b.r || 0) + FOOTR) * 1.5, s, CFG.size * 3); return x != null ? walkOn(f, x, p) : false; },
-  stroll: p => { const f = st.floor; if (!f) return false; for (const s of [st.dir * (Math.random() < 0.8 ? 1 : -1), 0]) { const d = CFG.size * (0.9 + 1.8 * Math.random()), dir = s || p.side, x = freeSpot(f, st.x + dir * d, -dir, d * 0.7) ?? freeSpot(f, st.x - dir * d, dir, d * 0.7); if (x != null && Math.abs(x - st.x) > CFG.size * 0.25) return walkOn(f, x, p); } return false; },
-  go_peer: (p, o) => { const q = beside(o.x.id, 1.25 + 0.5 * p.amp * Math.random()); if (!q) return false; const face = () => { const b = otherPt(o.x.id); if (b) lookAt({ x: b.x, y: b.y - (b.headH || CFG.size) * 0.8, what: o.x.id }, 2.5); return standGest(Math.random() < 0.5 ? 'curious' : 'weight', 1.4 + p.durK, p); };
+  stroll: p => { const f = st.floor; if (!f) return false; { const r = ENV.__room(), s = r.L && r.R ? (st.dir > 0 ? r.R > r.L * 0.6 : r.L <= r.R * 0.6) ? 1 : -1 : r.R ? 1 : r.L ? -1 : 0, x = s && freeSpot(f, st.x + s * (s > 0 ? r.R : r.L) * (0.5 + 0.5 * p.amp), -s, CFG.size); if (x != null && x !== 0 && Math.abs(x - st.x) > CFG.size * 0.25) return walkOn(f, x, p); }   // on the way he faces, unless there is hardly any of it left
+    for (const s of [st.dir * (Math.random() < 0.8 ? 1 : -1), 0]) { const d = CFG.size * (0.9 + 1.8 * Math.random()), dir = s || p.side, x = freeSpot(f, st.x + dir * d, -dir, d * 0.7) ?? freeSpot(f, st.x - dir * d, dir, d * 0.7); if (x != null && Math.abs(x - st.x) > CFG.size * 0.25) return walkOn(f, x, p); } return false; },
+  go_peer: (p, o) => { const q = beside(o.x.id, 1.25 + 0.5 * p.amp * Math.random()) || beside(o.x.id, 1.25); if (!q) return false; const face = () => { const b = otherPt(o.x.id); if (b) lookAt({ x: b.x, y: b.y - (b.headH || CFG.size) * 0.8, what: o.x.id }, 2.5); return standGest(Math.random() < 0.5 ? 'curious' : 'weight', 1.4 + p.durK, p); };
     if (q.f === st.floor && Math.abs(q.x - st.x) < CFG.size * 0.3) return face(); const k = toPlace({ f: q.f, x: q.x, z: 0 }, p); if (k) st.beh.steps = [face]; return k; },
   // a hello and a look are his own acts from start to end (they went through the mind's old entry, which ends whatever he is doing: every one of them
   // counted as failed, his brain learned that a greeting never works, and he stood 3 to 6 s without a wish: 12-24)
@@ -1631,10 +1648,17 @@ Object.assign(RUN, {
     if (st.mode === 'sit') return sit(); let x = null; for (let d = 0; d < CFG.size * 4 && x == null; d += 2) for (const q of [st.x + d, st.x - d]) if (q > f.x1 + HALF_W * 0.6 && q < f.x2 - HALF_W * 0.6 && !bodyAt(q, st.y, CFG.size * 0.15) && clear(q, f.y, SIT_H + 4) && (sd.d = SIDEWAYS ? [st.dir, -st.dir].find(e => seatHolds(f, q, e)) : seatHolds(f, q) ? st.dir : 0)) { x = q; break; }
     if (x == null) return false; if (Math.abs(x - st.x) < 2) return sit(); const k = walkOn(f, x, p, { tol: 1.5 }); if (k) st.beh.steps = [sit]; return k; },
   sit_with: (p, o) => { const q = beside(o.x.id, 1.3); if (!q) return false; const s = () => RUN.sit_here(p, o); if (q.f === st.floor && Math.abs(q.x - st.x) < CFG.size * 0.4) return s(); const k = toPlace({ f: q.f, x: q.x, z: 0 }, p); if (k) st.beh.steps = [s]; return k; },
-  play_peer: (p, o) => { const b = otherPt(o.x.id); if (!b) return false; const hopp = () => { const c = otherPt(o.x.id); if (c) lookAt({ x: c.x, y: c.y - CFG.size * 0.7, what: o.x.id }, 2); if (st.mode === 'sit' || !st.floor) return false; hopUp(130 + 120 * p.amp * Math.random()); st.beh.until = t + 0.9; return 'timer'; }, dance = () => standGest('dance', 2.5 + 2 * p.durK, p);
+  play_peer: (p, o) => { const b = otherPt(o.x.id); if (!b) return false; const beside = (id, k) => near(id, k) || near(id, 1.25); const hopp = () => { const c = otherPt(o.x.id); if (c) lookAt({ x: c.x, y: c.y - CFG.size * 0.7, what: o.x.id }, 2); if (st.mode === 'sit' || !st.floor) return false; hopUp(130 + 120 * p.amp * Math.random()); st.beh.until = t + 0.9; return 'timer'; }, dance = () => standGest('dance', 2.5 + 2 * p.durK, p);
     const dash = () => { const c = otherPt(o.x.id), f = st.floor; if (!c || !f || st.mode === 'sit') return false; const s = Math.sign(st.x - c.x) || -st.dir, d = CFG.size * (1.8 + 2.4 * Math.random()), room = s > 0 ? f.x2 - st.x : st.x - f.x1, e = room > CFG.size * 1.2 ? s : -s, x = freeSpot(f, st.x + e * d, -e, d * 0.8); if (x == null || Math.abs(x - st.x) < CFG.size * 0.8) return hopp(); const k = walkOn(f, x, p, { run: 1.9 }); if (k) lookAt({ x: c.x, y: c.y - CFG.size * 0.7, what: o.x.id }, 1.2); return k; };   // tagged: off he runs, the other one's own wish to play decides whether there is a chase
     const q = beside(o.x.id, 1.5); if (!q) return false; const S = Math.random() < 0.35 + 0.5 * p.amp ? [hopp, dash, hopp] : Math.random() < 0.6 ? [hopp, dance] : [dance]; if (q.f === st.floor && Math.abs(q.x - st.x) < CFG.size * 0.4) { if (st.mode === 'sit') { st.mode = 'idle'; st.idleUntil = t + 0.7; st.beh.until = t + 0.75; st.beh.steps = S; return 'timer'; } const a = S.shift(); st.beh.steps = S; return a(); } const k = toPlace({ f: q.f, x: q.x, z: 0 }, p, { run: 1.25 }); if (k) st.beh.steps = S; return k; },
   leave_peer: (p, o) => { const b = otherPt(o.x.id), f = st.floor; if (!b || !f) return false; const s = Math.sign(st.x - b.x) || st.dir, d = CFG.size * (1.6 + 1.6 * p.amp), x = freeSpot(f, st.x + s * d, -s, d * 0.8); return x != null && Math.abs(x - st.x) > CFG.size * 0.3 ? walkOn(f, x, p) : false; },
+  // --- the visitor (cast/cast_mind.src.js: where they touched, or, no touch lately, whoever sits in front of the page) ---
+  look_you: (p, o) => { const dur = 0.9 + 0.8 * p.durK; lookAt(youPt(o), dur + 0.3); return standGest('curious', dur, p, st.mode === 'sit' ? { sit: 1 } : null); },
+  greet_you: (p, o) => { const q = youPt(o), dur = 1.3 + 0.6 * p.durK; lookAt(q, dur + 0.4); return standGest(st.mode !== 'sit' && p.amp < 0.72 ? 'mimicBob' : 'wave', dur, p, st.mode === 'sit' ? { sit: 1 } : null); },   // a weak want is a nod, a strong one a wave
+  come_to_you: (p, o) => { const m = mine(o.x), f = st.floor; if (!f || !m) return false; const face = () => { const q = youPt(o); lookAt(q, 2); return standGest('curious', 1.2 + 0.8 * p.durK, p); };
+    const q = placeOf(o.x), near = freeSpot(f, Math.max(f.x1 + HALF_W, Math.min(f.x2 - HALF_W, m.x)), 0, CFG.size * 3), go = q && q.f !== f ? q : near != null ? { f, x: near } : null; if (!go) return false; if (go.f === f && Math.abs(go.x - st.x) < CFG.size * 0.35) return face();
+    const k = toPlace({ f: go.f, x: go.x, z: 0 }, p); if (k) { st.beh.steps = [face]; st.glance = { ...youPt(o), until: t + 1.2 }; } return k; },
+  leave_you: (p, o) => { const m = mine(o.x), f = st.floor; if (!f || !m) return false; const s = Math.sign(st.x - m.x) || st.dir, d = CFG.size * (0.9 + p.amp), x = freeSpot(f, st.x + s * d, -s, d * 0.8); if (x == null || Math.abs(x - st.x) < CFG.size * 0.3) return false; const k = walkOn(f, x, p); if (k) st.glance = { ...youPt(o), until: t + 1 }; return k; },
   // --- moves (where he goes comes from the kernel's plan or novelty; speed from p) ---
   walk_to: (p, o, ctx) => { const tg = planPick(o, ctx); if (tg) { const q = underEl(tg.el); if (q) return toPlace({ f: q.f, x: q.x + p.side * 18, z: 0 }, p); const r = tg.el.getBoundingClientRect(), k = toPlace(pickToward(Math.sign(r.top + O.y - st.y) || 1), p); if (k) return k; }   // nowhere to stand at it: a step toward it
     return toPlace(drawPlace(4, pickPlace) || pickToward(st.dir), p); },
@@ -1653,7 +1677,7 @@ Object.assign(RUN, {
   transit: (p, o, ctx) => { if (!ctx.tr) return false; st.spdK = p.speed; st.route = ctx.tr; st.transitAt = t; return nextLeg() ? 'goal' : false; },
   peek_behind: (p, o, ctx) => { if (!ctx.lanesBack || !laneHop(-1)) return false; st.peek = true; st.beh.until = t + 2.5 + 2 * p.durK; return 'timer'; },
   // --- looking ---
-  look_around: p => standGest('look', 1.3 + 1.4 * p.durK, p),
+  look_around: p => standGest('look', 1.3 + 1.4 * p.durK, p, st.mode === 'sit' ? { sit: 1 } : null),   // seated he looks round from his seat: looking needs no legs
   read_up: p => { const M = ENV.MORTAL, P = ENV.__pack, dur = 2 + 2 * Math.min(1, Math.max(0, p.durK - 0.75) / 0.65);   // he reads it up: the book out of his backpack (backpack.js), 2-4 s, back in
     const said = b => { const s = M.line(WHO, b); if (s) ENV.__hugoSay(s); };   // what he learned is his next line (one per 45 s, never twice)
     if (P && P.take && !P.busy) { const read = M.lookup(WHO); st.mode = 'idle'; st.goal = null; st.amt = 0; st.beh.until = t + dur + 3;
@@ -1671,7 +1695,7 @@ Object.assign(RUN, {
   lie_down: p => sitGest('lie', 5 + 5 * p.durK, p),
   nap: p => sitGest('nap', 7 + 6 * p.durK, p),
   stand_up_slow: p => { if (st.mode !== 'sit' || PIN()) return false; st.mode = 'idle'; st.idleUntil = t + 1.2; st.pendGest = { ...gestOf('stretch', 2.5 + p.durK, p), any: true }; st.beh.until = t + 3 + p.durK; return 'timer'; },
-  stretch: p => standGest('stretch', 2 + 1.5 * p.durK, p),
+  stretch: p => standGest('stretch', 2 + 1.5 * p.durK, p, st.mode === 'sit' ? { sit: 1 } : null),
   yawn: p => standGest('yawn', 2 + p.durK, p, st.mode === 'sit' ? { sit: 1 } : {}),
   // --- fidgets and small business ---
   scratch: p => standGest('scratch', 1.8 + 1.2 * p.durK, p),
@@ -1776,7 +1800,7 @@ if (ENV.MORTAL && ENV.MORTAL.repertoire) ENV.MORTAL.ready.then(() => { ENV.MORTA
 const notice = (type, x) => ENV.MORTAL && ENV.MORTAL.notice && ENV.MORTAL.notice(WHO, type, x);
 let scrollStopT = 0;
 addEventListener('scroll', () => { const now = performance.now(); if (now - scrolledAt > 400) notice('scroll_start', { v: O.y - curSY }); clearTimeout(scrollStopT); scrollStopT = setTimeout(() => notice('scroll_stop'), 250); }, { passive: true });
-addEventListener('pointerdown', e => { if (st.held || e.target === hit || e.target.closest?.('#' + hit.id)) return; st.tapAt = { x: e.clientX + O.x, y: e.clientY + O.y, t, el: e.target.closest && e.target.closest('.realm, .poster, .stage, .phone-wrap, .mrow') }; notice('tap', { x: st.tapAt.x, y: st.tapAt.y, what: 'touch' }); }, { passive: true });
+addEventListener('pointerdown', e => { if (st.held || e.target === hit || e.target.closest?.('#' + hit.id)) return; st.tapAt = { x: e.clientX + O.x, y: e.clientY + O.y, t, el: e.target.closest && e.target.closest('.realm, .poster, .stage, .phone-wrap, .mrow') }; if (!window.__castMinds?.[WHO]) notice('tap', { x: st.tapAt.x, y: st.tapAt.y, what: 'touch' }); }, { passive: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { notice('tab_back'); if (!st.held && !st.air && !st.dead && st.mode !== 'climb' && t - (st.startleAt || -1e9) > 2) { st.startleAt = t; st.squash = 0.12 + 0.1 * Math.random(); st.sqAt = t; } } });   // coming back: a mild flinch (he was not expecting it)
 function hoverCard() {   // the project the visitor is on: the card under the cursor (desktop), or the one tapped in the last 8 s (phone)
   let el = null;
@@ -1811,7 +1835,7 @@ function autonomy(f) {
   // Off camera for a moment while the visitor is not scrolling: back into view (a reflex, not a choice); AI otherwise sleeps off camera
   if (ALT && ROOF && st.away >= 0.3 && performance.now() - scrolledAt > 150 && !st.air && !['prep', 'climb', 'lane', 'crawl'].includes(st.mode) && !(st.toView && (st.goal || (st.route && st.route.length)))) { if (st.beh) behEnd(false); gest = null; st.pendGest = null; st.idleUntil = t; comeBack(); st.spdK = 4; return; }   // (round 5: at a run, from where he is; never a relocation)   // ALT in the phone sheet: out of frame after a scroll, he drops what he was doing and climbs in over the edge onto a ledge in view (Hugo waits out his dwell and 4 s first)
   if (st.away >= 1.5 && performance.now() - scrolledAt > 400 && !['prep', 'climb', 'lane', 'crawl'].includes(st.mode) && !(st.toView && (st.goal || (st.route && st.route.length)))) { if (st.beh) behEnd(false); comeBack(); return; }
-  if (st.beh && f && window.__castMinds?.[WHO]?.cutIn?.() && !st.air && !['prep', 'climb', 'lane', 'crawl'].includes(st.mode)) { if (gest && gest.beh) gest = null; st.pendGest = null; st.goal = null; st.route = null; behEnd(true); st.idleUntil = t; st.decideAt = 0; }   // someone wants to get by and he only stands, looks or sits there: he lets that be and makes room
+  if (st.beh && f && !ENV.__pack?.busy && !ENV.__pack?.holding && window.__castMinds?.[WHO]?.cutIn?.() && !st.air && !['prep', 'climb', 'lane', 'crawl'].includes(st.mode)) { if (!window.__castMinds[WHO].asked) window.__castMinds[WHO].cut(); if (gest && gest.beh) gest = null; st.pendGest = null; st.goal = null; st.route = null; behEnd(true); st.idleUntil = t; st.decideAt = 0; }   // someone wants to get by and he only stands, looks or sits there: he lets that be and makes room
   const B = st.beh;
   if (B) {   // something under way
     if (DEBUG && B.failed) (st.failLog || (st.failLog = [])).push([+t.toFixed(2), 'failed', B.id, Math.round(st.x)]);
@@ -1829,8 +1853,10 @@ function autonomy(f) {
   if (f && f.screen && behFree() && t - st.edgeSince > 3 && t > (st.upTry || 0)) { st.upTry = t + 2.5; if (offEdge()) { if (st.beh) behEnd(false); gest = null; st.pendGest = null; return; } }
   if (st.relIdle != null && st.relIdle === st.idleUntil && !gest && st.mode !== 'sit') { st.idleUntil = t; st.relIdle = null; }   // the bond's order is over and so is its gesture: no waiting out the rest of its time (2.5 s of nothing after feeding the dove: 12-24)
   if (st.goal && st.goal.mind === 'off the edge') return;   // on his way up: the edge's quick decisions wait
-  if (f && f.screen ? t < (st.decideAt || 0) : (t < (st.decideAt || 0) || t < st.idleUntil || !behFree())) return;
-  st.decideAt = t + (f && f.screen ? 0.25 : 0.4);
+  if (st.standIn) st.handedAt = t;   // his picture gives way to him: he stays as it shows him until it is gone
+  const pulls = !!window.__castMinds?.[WHO]?.pulls?.() && t - (st.handedAt ?? -9) > 1 && !(st.land > 0) && !st.dazed && !(gest && gest.rel);   // he wants something: no waiting time holds him (after an arrival, a dead end, the first sit), only what his body really has to finish
+  if (f && f.screen ? t < (st.decideAt || 0) : (t < (st.decideAt || 0) || (t < st.idleUntil && !pulls) || !behFree())) return;
+  st.decideAt = t + (f && f.screen ? 0.25 : pulls ? 0.1 : 0.4);
   const ctx = senseCtx(f), o = M.next(WHO, ctx); if (!o) return;
   if (st.beh) { st.goal = null; st.route = null; if (gest && gest.beh) gest = null; st.pendGest = null; st.spdK = 1; st.hangK = null; }   // the kernel cut in (an interrupt, the edge): what he was doing stops here
   st.beh = { id: o.id, p: o.p, o, ctx, kind: null, startAt: t + (o.ev || ctx.edge ? 0 : o.p.before) }; logAct('kernel', o.id, o.reason, o.ev ? { ev: o.ev } : null); if (!ctx.edge) st.relRun = 0;
@@ -2351,7 +2377,14 @@ function frame(now) {
   }
   // hovering: he looks at the pointer
   if (st.hover && !st.held && t >= (st.hoverAt || 0)) { const dx = (st.px || st.x) - st.x; lookGoal = Math.max(-0.9, Math.min(0.9, dx / 200)); }
-  if (st.glance && t < st.glance.until && !st.held) lookGoal = Math.max(-0.9, Math.min(0.9, (st.glance.x - st.x) / 200));   // the glance: eyes and head to it, then released
+  // A finger on the page: eyes and head go to it after a human beat, the nearer and the more sudden the quicker and the longer; one that comes again and again less each time.
+  // Right beside him it makes him start. What he then does about it is his brain's (cast_mind.src.js visitor()).
+  { const V = window.__visitor; if (V && window.__castMinds?.[WHO]) { st.wary = (st.wary || 0) * Math.exp(-dt / 25);
+      if (V.n !== (st.seenYou ??= V.n)) { st.seenYou = V.n; const m = mine(V), k = 1 / (1 + Math.hypot(m.x - st.x, m.y - st.y + CFG.size * 0.5) / (CFG.size * 4)) / (1 + st.wary); st.wary += 0.5; if (!st.held && !st.dead) st.turnTo = { k, at: t + 0.34 - 0.2 * k }; }
+      if (st.turnTo && t >= st.turnTo.at) { const { k } = st.turnTo, m = mine(V); st.turnTo = null; st.glance = { x: m.x, y: m.y, until: t + 0.5 + 2.2 * k, what: 'touch' }; st.eyesOn = st.glance.until; st.lookId = null; st.lookNext = st.glance.until; if (k > 0.55 && st.floor && !st.air && st.mode !== 'climb') { st.squash = 0.3 * k; st.sqAt = t; }
+        if (st.mode === 'idle' && !st.goal && !(gest && gest.rel) && Math.abs(m.x - st.x) > 6) st.dir = Math.sign(m.x - st.x); } } }
+  if (st.glance && t >= st.glance.until) st.glance = null;
+  if (st.glance && t < st.glance.until && !st.held) lookGoal = st.glance.you ? Math.max(-0.9, Math.min(0.9, -(st.yaw || 0))) : Math.max(-0.9, Math.min(0.9, (st.glance.x - st.x) / 200));   // the glance: eyes and head to it, then released
   if ((st.watch || 0) > t && pointer.in && !st.held) { st.interest = { x: pointer.cx + O.x, y: pointer.cy + O.y, what: 'cursor' }; lookGoal = Math.max(-0.9, Math.min(0.9, (st.interest.x - st.x) / 200)); }   // his mind chose to watch it: his eyes follow it
   { const d = ENV.__scion; if (d && !st.held && Math.hypot(d.x - st.x, d.y - st.y) < CFG.size * 4 && Math.random() < dt * (st.amt > 0.5 ? 0.15 : 0.8)) lookGoal = Math.max(-1, Math.min(1, (d.x - st.x) / 200)); }   // glances at the dove
   // Lean: into acceleration and against braking (measured ax, capped at 16 deg), plus a little forward at speed; 60 % in the chest,
@@ -2385,6 +2418,7 @@ function frame(now) {
     if (rk && (!gest || gest.name !== rk)) { const d = ENV.__scion; gest = { name: rk, t0: t, dur: 1.1, windup: rk === 'throw' ? 0.5 : 0, side: Math.sign((d ? d.x : st.x + st.dir) - st.x) || st.dir, amp: 1, f: 1 }; if (st.mode === 'walk') { st.mode = 'idle'; st.idleUntil = t + 1.2; } } }
   st.throwing = !!(gest && (gest.name === 'throw' || gest.name === 'lift'));   // letting the bird go: plays to the end, and he stands for it
   if (!st.held && !st.air) gesture(dt, st.mode === 'sit' && sitE > 0.97, st.throwing || (!midSit && (st.mode === 'idle' || st.mode === 'sit' || (st.mode === 'walk' && st.amt < 0.05))));
+  if ((st.eyesOn || 0) > t && st.glance && !st.held) lookGoal = Math.max(-0.9, Math.min(0.9, (st.glance.x - st.x) / 200));   // whatever his hands are at, his eyes are on the finger that came down
   if (st.carrying && !st.held && !st.air && !(gest && (gest.name === 'throw' || gest.name === 'lift'))) {   // H9: the bird in his hands
     const d = ENV.__scion, sd = Math.sign((d ? d.x : st.x + st.dir) - st.x) || st.dir, kind = ENV.REL ? ENV.REL.body('dove').holdKind : null;
     if (kind === 'cradle') { const b = Math.sin(t * 2.2) * 0.04; armMix('L', [0.15, -0.55, 0.7], [-0.75, 0.25 + b, 0.55], 1); armMix('R', [0.15, -0.55, 0.7], [-0.75, 0.25 - b, 0.55], 1); lookGoal = sd * 0.3; mix(B.head, 0.3, 0, 0, 1); }   // cradled, looking down at it
@@ -2480,6 +2514,7 @@ new MutationObserver(ms => { if (ms.some(m => m.target !== hit && m.target !== h
   if (C) {
     C.add(WHO, () => (!st.bornOnce || st.dead || (ALT && !host) ? null : { x: st.x - O.x + scrollX, y: st.y - (st.hopY || 0) - O.y + scrollY, r: bodyR(), headH: st.headH || CFG.size, vx: st.vx, vy: st.air ? st.vy : 0,
       m: ALT ? 0.4 : 1, lane: st.zs || 0, z: (st.lane || 0) * FOOTR * 2.2, back: st.lane || 0, pass: st.passBus, claim: claim(), to: st.goal && st.floor && st.goal.f === st.floor && !st.air ? pageX(st.goal.x) : null, front: st.mode === 'sit' || !!st.ropeHeld,
+      land: st.climb && st.climb.rope && st.climb.down && !st.climb.land && st.climb.yTo != null ? { x: st.climb.x0 - O.x + scrollX, y: st.climb.yTo - O.y + scrollY } : null,   // where he will come down
       fixed: st.held || PIN() || st.mode === 'sit' || !!st.ropeHeld || ['prep', 'climb', 'lane', 'crawl'].includes(st.mode), held: st.held, air: st.air, mode: ['prep', 'climb'].includes(st.mode) ? 'climb' : st.mode, dir: st.dir }),
       (dx, dy, dvx) => { if (fixed()) return 0; if (st.air) { st.x += dx; st.vx += dvx; return 1; }
         return 0; });   // on his feet nobody shoves him: he goes round (passing.js)
@@ -2500,7 +2535,7 @@ if (!ALT && /[?&]castCapture\b/.test(location.search)) ENV.__shot = () => { draw
 // The stand-in's handover: his live body is drawn unseen until its springs lie still and his pack is on (5 s for it at most: without it the pack was gone and back at the swap), then the picture gives way on the same seat.
 function handover() { if (!st.standIn) return; const P = /[?&]castCapture\b/.test(location.search) ? null : window.__castPH; canvas.style.opacity = P ? 0 : 1; if (!st.warm) return; const now = performance.now(); st.warmAt ??= now; st.standN = (st.standN || 0) + 1;
   if (st.standN < 6 || now - st.warmAt < 250 || (!packPose && now - st.warmAt < 5000)) return; if (P && P.rest) { st.restAt ??= now + P.rest('hugo'); if (now < st.restAt) return; } const mr = document.getElementById('mast').getBoundingClientRect(); if (P) { const o = P.at('hugo'), x = st.x - O.x - mr.left, y = st.y - O.y - mr.top; if (o && Math.hypot(o.x - x, o.y - y) < CFG.size * 0.2) P.snap('hugo', x, y); P.fade('hugo', true); }
-  (window.__castLog || []).push({ t: Math.round(now), ev: 'shown hugo' }); canvas.style.transition = 'none'; canvas.style.opacity = 1; setTimeout(() => { canvas.style.transition = 'opacity .2s'; }, 200); st.standIn = 0; st.taken = now; st.idleUntil = P ? t + 0.4 + Math.random() * 0.9 : t + 1e6; }
+  (window.__castLog || []).push({ t: Math.round(now), ev: 'shown hugo' }); canvas.style.transition = 'none'; canvas.style.opacity = 1; setTimeout(() => { canvas.style.transition = 'opacity .2s'; }, 200); st.standIn = 0; st.taken = now; st.idleUntil = P ? t + 1 + Math.random() * 0.6 : t + 1e6; }
 requestAnimationFrame(frame);
 // The backpack (backpack.js, realms/hugo/pack): loaded after his first frame so it never delays him; it owns ENV.__pack.
-let packPose = null; if (!ALT) requestAnimationFrame(() => setTimeout(() => import('./backpack.js?v=20261224r2').then(m => m.boot({ model, B, rest, st, armMix, mix, springK, body: () => BODY, glb: CFG.glb, size: CFG.size, persp: CFG.perspective, canvas, warm: warmUp })).then(f => { packPose = f; }, e => console.warn('backpack', e)), 0));
+let packPose = null; if (!ALT) requestAnimationFrame(() => setTimeout(() => import('./backpack.js?v=20261224r3').then(m => m.boot({ model, B, rest, st, armMix, mix, springK, body: () => BODY, glb: CFG.glb, size: CFG.size, persp: CFG.perspective, canvas, warm: warmUp })).then(f => { packPose = f; }, e => console.warn('backpack', e)), 0));

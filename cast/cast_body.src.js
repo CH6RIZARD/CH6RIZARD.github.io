@@ -91,7 +91,7 @@ function looks(s) {
     under: mc(s.underColor), bottom: mc(lift(s.botColor)), shoe: mc(lift(s.shoeColor)), eye: mc(FACE.eyeColor), brow: mc(FACE.browColor) } };
 }
 
-export function buildCast(scene, s) {
+export function* buildCast(scene, s) {   // in steps (yield): made in one go it held a slow phone for 0.6 s a body (12-24)
   const T = TOPS[s.top] || TOPS.jacket, B = BOTTOMS[s.bottom] || BOTTOMS.wide, ct = P.ct, { M, outline } = looks(s);
   const node = (parent, pos = [0, 0, 0]) => { const e = new THREE.Object3D(); e.rotation.order = 'ZYX'; e.position.set(...pos); parent.add(e); return e; };
   const bone = (parent, pos = [0, 0, 0], name = '') => { const b = new THREE.Bone(); b.name = name; b.rotation.order = 'ZYX'; b.position.set(...pos); parent.add(b); return b; };
@@ -115,6 +115,7 @@ export function buildCast(scene, s) {
     [hem * 0.93, len + 0.25], [hem, len + 0.03 + bd], ...(bd ? [[hem * 0.9, len + bd * 0.6], [hem * 0.88, len + 0.01]] : []), [hem * (bd ? 0.86 : 0.97), len]];
   const topRoot = bone(torso, [0, 0, 0], 'spine'), hemL = bone(topRoot, [P.hip_x, 0, P.hip_z]), hemR = bone(topRoot, [-P.hip_x, 0, P.hip_z]);
   skinned(lathe(prof, 64).scale(1, T.depth, 1), 'top', torso, [topRoot, hemL, hemR], (v) => { const h = smooth(-0.12, len + 0.05, v.z), side = smooth(-0.32, 0.32, v.x); return [[0, 1 - h], [1, h * side], [2, h * (1 - side)]]; });
+  yield;
   const fy = z => -T.depth * (hem + (sh - hem) * smooth(len, ct - 0.34, z)) - 0.005;   // the garment's front face at height z (for things sewn on it)
   if (T.hood) {   // a hood lying folded behind the neck: the outer shell in the top colour, its lining (the set's accent) showing at the rim
     const hood = mesh(new THREE.TorusGeometry(0.2, 0.075, 14, 36, Math.PI * 1.55).rotateZ(-Math.PI * 0.275 + Math.PI / 2).scale(1.05, 0.95, 0.75), 'top', upper, [0, 0.04, ct - 0.02]);
@@ -128,13 +129,14 @@ export function buildCast(scene, s) {
   if (T.zip) mesh(new THREE.BoxGeometry(0.022, 0.02, ct - len - 0.06).translate(0, 0, (ct + len) / 2 - 0.02), 'under', upper, [0, fy(0) + 0.004, 0], false);
   if (T.ring) mesh(new THREE.TorusGeometry(0.205, 0.028, 8, 32).scale(1, 0.92, 1), 'under', upper, [0, 0, ct + 0.0]);   // ringer collar band
 
+  yield;
   // neck + the locked head and face
   const neck = node(torso, [0, 0, ct - 0.02]);
   mesh(scribble(), 'neck', neck, null, false);
   const F = FACE, fz = -F.height * F.flat, bottomZ = fz - F.height * (1 - F.flat) * 0.22;
   const head = node(neck, [0, 0, P.neck_h - 0.02 - bottomZ]);
   const cap = mesh(headGeo(), 'cap', head); cap.rotation.y = d2r(F.roll);
-  root.updateMatrixWorld(true);
+  root.updateMatrixWorld(true); yield;
   const ray = new THREE.Raycaster();
   const onSkin = (x, z, lift) => {
     const o = head.localToWorld(new THREE.Vector3(x, -4, z)), d = new THREE.Vector3(0, 1, 0).transformDirection(head.matrixWorld);
@@ -153,7 +155,7 @@ export function buildCast(scene, s) {
     mesh(eyeG, 'eye', onSkin(sx * F.eyeX, F.eyeZ, 0));
     const qx = sx * (F.eyeX + F.browSpread), qz = F.eyeZ + F.browBite * F.eyeR;
     const slab = mesh(browG, 'brow', onSkin(qx + sx * Math.cos(fa) * (bl / 2 - reach), qz + Math.sin(fa) * (bl / 2 - reach), F.browLift));
-    slab.position.set(-sx * Math.cos(fa) * bl / 2, -Math.sin(fa) * bl / 2, 0); slab.rotation.z = sx > 0 ? fa : Math.PI - fa;
+    slab.position.set(-sx * Math.cos(fa) * bl / 2, -Math.sin(fa) * bl / 2, 0); slab.rotation.z = sx > 0 ? fa : Math.PI - fa; yield;
   }
 
   const parts = {}, legBones = {};
@@ -183,6 +185,7 @@ export function buildCast(scene, s) {
     const wrist = node(elbow, [0, 0, -half + 0.04]);
     mesh(nubGeo(P.hand_r, -sx), 'skin', wrist, [0, -0.01, -0.1]);
 
+    yield;
     // legs: skinned to hip + knee bones
     const hip = node(torso, [sx * P.hip_x, 0, P.hip_z]), L = P.leg_len, K = L / 2, rk = B.knee, knee = node(hip, [0, 0, -K]);
     const hipB = bone(torso, [sx * P.hip_x, 0, P.hip_z]), kneeB = bone(hipB, [0, 0, -K]); legBones[side] = { hipB, kneeB };
@@ -206,7 +209,7 @@ export function buildCast(scene, s) {
     }
     const ankle = node(knee, [0, 0, -K]);   // hugo3d.js plant(): the foot he stands on stays where it is, flat on its floor
     mesh(shoeGeo(), 'shoe', ankle, [0, -0.1, -0.09]);
-    parts[side] = { shoulder, elbow, wrist, hip, knee, ankle };
+    yield; parts[side] = { shoulder, elbow, wrist, hip, knee, ankle };
   }
   root.updateMatrixWorld(true);
   for (const f of binds) f();
@@ -214,9 +217,10 @@ export function buildCast(scene, s) {
 }
 
 const AX = { limb: [[1, 0, 0], [0, 0, -1], [0, 1, 0]], spine: [[1, 0, 0], [0, 0, 1], [0, -1, 0]] };
-export function body(id = whoAmI()) {
+export async function body(id = whoAmI(), pause = null) {
   const set = SETS[id] || SETS.void, s = set.s;
-  const g = new THREE.Group(), rig = buildCast(g, s), up = new THREE.Group(), model = new THREE.Group();
+  const g = new THREE.Group(), steps = buildCast(g, s); let rig; for (;;) { const r = steps.next(); if (r.done) { rig = r.value; break; } if (pause) await pause(); }
+  const up = new THREE.Group(), model = new THREE.Group();
   up.rotation.x = -Math.PI / 2; up.add(g); model.add(up); model.updateMatrixWorld(true);
   g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   const T = rig.torso, P_ = rig.parts;

@@ -5,12 +5,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { makeCoil, bootRope } from './rope.js?v=20261224r2';
+import { makeCoil, bootRope } from './rope.js?v=20261224r3';
 
 const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _p = new THREE.Vector3(), _p2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(), _s2 = new THREE.Vector3(), _v = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
 const _g = new THREE.Vector3();
-const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0, envMapIntensity: 0.5, flatShading: true });
+import { lit } from './agent-gl.js?v=20261224r3';
+const mat = c => lit('thing', { color: c, flatShading: true });
 
 function makeBook() {   // two halves hinged on the spine (local y); closed they lie face to face, open they make a V toward him
   const g = new THREE.Group(), cover = mat(0x8a5a44), paper = mat(0xefe8d8), halves = [];
@@ -36,9 +37,9 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
   const pack = gltf.scene.getObjectByName('pack'), hinge = pack.getObjectByName('hinge'), mouth = pack.getObjectByName('mouth'), hole = pack.getObjectByName('hole'), lid = new THREE.Group(), OPEN = hinge.userData.open || -1.9;
   lid.position.copy(hinge.position); pack.add(lid); pack.updateMatrixWorld(true); lid.attach(pack.getObjectByName('flap'));   // re-pivot on the hinge (meshopt quantizing moves node origins)
   const lidOf = o => { for (let q = o; q; q = q.parent) if (q === lid) return true; return false; };
-  pack.traverse(o => { if (o.isMesh) { if (!o.material.map) o.material = mat(o.material.color); else if (!o.material.userData.lit) { o.material.userData.lit = 1; o.material.envMapIntensity = 0.8; o.material.color.multiplyScalar(1.5); } o.frustumCulled = false; } });   // a textured pack (leather) keeps its own PBR maps
-  pack.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.side = lidOf(o) ? THREE.DoubleSide : THREE.FrontSide; o.material.transparent = false; o.material.depthWrite = true; } });
-  const lidMats = []; lid.traverse(o => { if (o.isMesh) { const m = o.material; m.emissive = m.map ? new THREE.Color(1, 1, 1) : m.color.clone(); m.emissiveMap = m.map || null; m.emissiveIntensity = 0; m.needsUpdate = true; lidMats.push(m); } });   // open, the lid's underside faces away from the light and read as a black block: it is lit by its own leather as it opens
+  pack.traverse(o => { if (!o.isMesh) return; const m = o.material, side = lidOf(o) ? THREE.DoubleSide : THREE.FrontSide; o.frustumCulled = false;
+    o.material = m.map ? lit('leather', { color: m.color.clone().multiplyScalar(1.5), map: m.map, normalMap: m.normalMap, normalScale: m.normalScale, side }) : lit('thing', { color: m.color, flatShading: true, side }); });
+  const lidMats = []; lid.traverse(o => { if (o.isMesh) lidMats.push(o.material); });   // open, the lid's underside faces away from the light and read as a black block: it is lit by its own leather as it opens
   // the model's own shoulder straps are rigid loops that cut through him: they come off, and straps built on his skin replace them
   const strapMeshes = []; pack.traverse(o => { if (o.isMesh && /^(String2?|attac[lr])_low/.test(o.name)) strapMeshes.push(o); }); strapMeshes.forEach(o => o.parent.remove(o));
   const box = new THREE.Box3().setFromObject(pack, true);   // the closed pack in its own units (1 tall); box.min.z is the side against him
@@ -76,7 +77,7 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
     const at = (o, s2, u2, f2) => nearest(a.clone().addScaledVector(side, s2 * t).addScaledVector(U, u2 * t).addScaledVector(Fw, f2 * t));
     return { k, sd, body: [at(0, -0.1, 0.06, -0.14), at(0, -0.1, 0.12, 0), at(0, -0.06, -0.12, 0.16), at(0, 0.0, -0.36, 0.12), at(0, 0.02, -0.46, -0.08)] }; }) : [];
   save.forEach((q, i) => q && [B.hips, B.chest][i].quaternion.copy(q)); model.updateMatrixWorld(true);
-  const strapMat = new THREE.MeshStandardMaterial({ color: 0x4a3222, roughness: 0.75, metalness: 0, envMapIntensity: 0.6, side: THREE.DoubleSide }), SN = 30;
+  const strapMat = lit('strap', { color: 0x4a3222, side: THREE.DoubleSide }), SN = 30;
   for (const S of STRAP) { const g = new THREE.BufferGeometry(), idx = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SN * 2 * 3), 3));
     for (let i = 0; i < SN - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx);
     S.mesh = new THREE.Mesh(g, strapMat); S.mesh.frustumCulled = false; scene.add(S.mesh); }
@@ -268,7 +269,7 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
     swing.rotation.x = sway[0];
     place(swingU); clearBody(dt, 1 - swingU); belowShoulder(); buildStraps(swingU, offW);
     { const T = torso * model.getWorldScale(_v).x; B.chest.getWorldPosition(_a); _b.set(0, 0.5, box.min.z).applyMatrix4(pack.matrixWorld).sub(_a); rig.gap = _b.length() / T; rig.lat = _b.dot(_c.copy(BODY.left).transformDirection(B.chest.matrixWorld)) / T; rig.swing = swingU; }
-    lid.rotation.x = OPEN * flapU; for (const m of lidMats) m.emissiveIntensity = 0.55 * sm(flapU);
+    lid.rotation.x = OPEN * flapU; for (const m of lidMats) m.lit.w = (m.map ? 0.37 : 0.55) * sm(flapU);
     for (const n of Object.keys(items)) if (n !== itemName) items[n].visible = false;
     if (itemName) placeItem(itemName, itemU);
     lastItemU = itemName === 'rope' ? itemU : 0; if (itemName === 'rope' && rope && rope.busy) items.rope.visible = false;   // the coil is the line's own loops (rope.js) until the last of it is through the mouth
