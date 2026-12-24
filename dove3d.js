@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { env as roomLight, PR, warm, draw as blit } from './agent-gl.js?v=20261224r1';   // the renderer it shares with Hugo and the others
+import { env as roomLight, PR, warm, draw as blit } from './agent-gl.js?v=20261224r2';   // the renderer it shares with Hugo and the others
 
 const CFG = window.SCION_CONFIG = Object.assign({
   size: 82,              // px: height of the perched dove on the page

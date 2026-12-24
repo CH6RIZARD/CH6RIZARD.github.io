@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   // the body is meshopt-compressed (1.43 MB -> 0.24 MB)
-import { env as roomLight, PR, warm, draw as blit } from './agent-gl.js?v=20261224r1';   // one renderer for all of them
-import './soul-core/passing/passing.js?v=20261224r1';   // globalThis.PASSING: how two on one ledge get by each other, the same rule as the desktop's
+import { env as roomLight, PR, warm, draw as blit } from './agent-gl.js?v=20261224r2';   // one renderer for all of them
+import './soul-core/passing/passing.js?v=20261224r2';   // globalThis.PASSING: how two on one ledge get by each other, the same rule as the desktop's
 import { createDancer, attachPage, dropOf } from './dance.js?v=20261123m1';   // his dancing: a move grammar on the beat (dance.js)
 
 // A second being can live in this same code: void3d.js loads it again as hugo3d.js?being=void (The Void's mascot). He brings his own body
@@ -53,7 +53,8 @@ const warmUp = () => warm(scene, camera);
 let exposure = 1;
 function draw() {
   if (!st.warm) { if (st.warm == null) { st.warm = false; warmUp().then(() => { st.warm = true; }); } canvas.style.visibility = 'hidden'; return; }
-  blit(canvas, scene, camera, BOX, exposure, !ALT && st.bornOnce && st.y < O.y + innerHeight * 2 && ((st.floor && st.floor.runs) || st.air || st.mode === 'climb') ? paper() : null); }
+  const back = likeStill();
+  blit(canvas, scene, camera, BOX, exposure, !ALT && st.bornOnce && st.y < O.y + innerHeight * 2 && ((st.floor && st.floor.runs) || st.air || st.mode === 'climb') ? paper() : null); if (back) back(); }
 let paperC = null, paperT = -9; const paper = () => { if (performance.now() - paperT > 1500) { paperT = performance.now(); paperC = getComputedStyle(document.body).backgroundColor; } return paperC; };
 
 const scene = new THREE.Scene();
@@ -93,6 +94,18 @@ const DEF_ORG = ALT ? [] : [
   [B.hips, ORG.hips], [bone(/^DEF-spine.?001_/), ORG.s1], [B.chest, ORG.chest], [bone(/^DEF-spine.?003_/), ORG.s3],
 ];
 const rest = new Map(); for (const b of Object.values(B)) if (b) rest.set(b, b.quaternion.clone());
+// The stand-in's picture was drawn from this very body, and its joints were written down with it (index.html PARTS, pose). He is first drawn in exactly those, head
+// included, and only then goes over into what he is doing now (owner 12-24: at the takeover two heads were seen through each other). Drawing only: his own pose,
+// springs and hands carry on underneath and get their joints back after the draw.
+const JOINTS = []; if (ALT) JOINTS.push(...Object.values(B).filter(Boolean)); else model.traverse(o => { if (o.isBone) JOINTS.push(o); }); const JBIND = JOINTS.map(o => o.quaternion.clone()), r4 = v => +v.toFixed(4);
+const poseNow = () => ({ yaw: r4(st.yaw), q: JOINTS.flatMap((o, i) => (Math.abs(o.quaternion.dot(JBIND[i])) > 0.999999 ? [] : [[i, ...o.quaternion.toArray().map(r4)]])) });
+let likeK = 1, likeT = 0; const _lq = new THREE.Quaternion();
+function likeStill() { if (likeK <= 0) return null; const P = /[?&]castCapture\b/.test(location.search) ? null : window.__castPH, S = P && P.pose && P.pose(WHO); if (!S) { likeK = 0; return null; }
+  const now = performance.now(), d = Math.min(100, now - likeT); likeT = now; if (st.taken ? now - st.taken > 170 : st.bornOnce && (st.mode !== 'sit' || (!ALT && !st.standIn))) likeK -= d / (st.mode === 'sit' && !st.held && !st.air ? 750 : 150); if (likeK <= 0) return null;
+  const k = likeK * likeK * (3 - 2 * likeK), was = [], y = inner.rotation.y, e = eyes.map(m => [m, m.scale.y, m.position.clone()]);
+  for (const [i, ...q] of S.q) { const o = JOINTS[i]; if (!o) continue; was.push([o, o.quaternion.clone()]); o.quaternion.slerp(_lq.fromArray(q).normalize(), k); }
+  inner.rotation.y = y + (S.yaw - y) * k; for (const [m] of e) { m.scale.y += (1 - m.scale.y) * k; m.position.lerp(m.userData.base, k); } if (ALT) alt.pose();
+  return () => { for (const [o, q] of was) o.quaternion.copy(q); inner.rotation.y = y; for (const [m, sy, p] of e) { m.scale.y = sy; m.position.copy(p); } if (ALT) alt.pose(); }; }
 // Poses write targets; applyPose eases every joint toward them, so he flows between walking, sitting and gestures.
 const tgt = new Map(), cur = new Map(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 const rot = (b, x, y = 0, z = 0) => { if (b) tgt.set(b, [x, y, z]); };
@@ -2481,13 +2494,13 @@ new MutationObserver(ms => { if (ms.some(m => m.target !== hit && m.target !== h
 if (SIDEWAYS && /[?&]castCapture\b/.test(location.search)) ENV.__parts = () => {   // tmp/cast/parts.py only: his seated body in parts (far leg, body, near leg, head) with their joints, for the first paint's moving stand-in
   const under = (o, b) => { for (let p = o; p; p = p.parent) if (p === b) return true; return false; }, leg = o => ['L', 'R'].find(k => under(o, B['thigh' + k]) || (o.isSkinnedMesh && o.skeleton.bones.includes(alt.legBones[k].hipB))), M = [];
   model.traverse(o => { if (o.isMesh) M.push([o, under(o, B.head) ? 'head' : leg(o) || 'body', o.visible]); });
-  const cv = canvas.style.transform.match(/-?[\d.]+/g).slice(1).map(Number), rel = b => { const p = pgOf(b.getWorldPosition(new THREE.Vector3())); return [p.x - cv[0], p.y - cv[1]]; }, out = { size: CFG.size, pr: PR, seat: [st.x - cv[0], st.y - cv[1]], neck: rel(B.head), hip: rel(B.thighL), kneeL: rel(B.shinL), kneeR: rel(B.shinR), near: sitDir() > 0 ? 'R' : 'L', img: {} };
+  const cv = canvas.style.transform.match(/-?[\d.]+/g).slice(1).map(Number), rel = b => { const p = pgOf(b.getWorldPosition(new THREE.Vector3())); return [p.x - cv[0], p.y - cv[1]]; }, out = { size: CFG.size, pr: PR, seat: [st.x - cv[0], st.y - cv[1]], neck: rel(B.head), hip: rel(B.thighL), kneeL: rel(B.shinL), kneeR: rel(B.shinR), near: sitDir() > 0 ? 'R' : 'L', pose: poseNow(), img: {} };
   for (const k of ['body', 'head', 'L', 'R']) { for (const [o, g] of M) o.visible = g === k; draw(); out.img[k] = canvas.toDataURL('image/png'); } for (const [o, , v] of M) o.visible = v; draw(); return out; };
-if (!ALT && /[?&]castCapture\b/.test(location.search)) ENV.__shot = () => { draw(); const c = canvas.style.transform.match(/-?[\d.]+/g).slice(1).map(Number); return { mode: st.mode, x: st.x, y: st.y, pr: PR, seat: [st.x - c[0], st.y - c[1]], img: canvas.toDataURL('image/png') }; };   // tmp/cast/hugo_still.py only
-// The stand-in's handover: his live body is drawn unseen until its springs lie still and his pack is on (2.5 s for it at most), then the picture gives way on the same seat.
+if (!ALT && /[?&]castCapture\b/.test(location.search)) ENV.__shot = () => { draw(); const c = canvas.style.transform.match(/-?[\d.]+/g).slice(1).map(Number); return { mode: st.mode, x: st.x, y: st.y, pr: PR, seat: [st.x - c[0], st.y - c[1]], pose: poseNow(), img: canvas.toDataURL('image/png') }; };   // tmp/cast/hugo_still.py only
+// The stand-in's handover: his live body is drawn unseen until its springs lie still and his pack is on (5 s for it at most: without it the pack was gone and back at the swap), then the picture gives way on the same seat.
 function handover() { if (!st.standIn) return; const P = /[?&]castCapture\b/.test(location.search) ? null : window.__castPH; canvas.style.opacity = P ? 0 : 1; if (!st.warm) return; const now = performance.now(); st.warmAt ??= now; st.standN = (st.standN || 0) + 1;
-  if (st.standN < 6 || now - st.warmAt < 250 || (!packPose && now - st.warmAt < 2500)) return; const mr = document.getElementById('mast').getBoundingClientRect(); if (P) { const o = P.at('hugo'), x = st.x - O.x - mr.left, y = st.y - O.y - mr.top; if (o && Math.hypot(o.x - x, o.y - y) < CFG.size * 0.2) P.snap('hugo', x, y); P.fade('hugo'); }
-  (window.__castLog || []).push({ t: Math.round(now), ev: 'shown hugo' }); canvas.style.opacity = 1; st.standIn = 0; st.idleUntil = P ? t + 0.4 + Math.random() * 0.9 : t + 1e6; }
+  if (st.standN < 6 || now - st.warmAt < 250 || (!packPose && now - st.warmAt < 5000)) return; if (P && P.rest) { st.restAt ??= now + P.rest('hugo'); if (now < st.restAt) return; } const mr = document.getElementById('mast').getBoundingClientRect(); if (P) { const o = P.at('hugo'), x = st.x - O.x - mr.left, y = st.y - O.y - mr.top; if (o && Math.hypot(o.x - x, o.y - y) < CFG.size * 0.2) P.snap('hugo', x, y); P.fade('hugo', true); }
+  (window.__castLog || []).push({ t: Math.round(now), ev: 'shown hugo' }); canvas.style.transition = 'none'; canvas.style.opacity = 1; setTimeout(() => { canvas.style.transition = 'opacity .2s'; }, 200); st.standIn = 0; st.taken = now; st.idleUntil = P ? t + 0.4 + Math.random() * 0.9 : t + 1e6; }
 requestAnimationFrame(frame);
 // The backpack (backpack.js, realms/hugo/pack): loaded after his first frame so it never delays him; it owns ENV.__pack.
-let packPose = null; if (!ALT) requestAnimationFrame(() => setTimeout(() => import('./backpack.js?v=20261224r1').then(m => m.boot({ model, B, rest, st, armMix, mix, springK, body: () => BODY, glb: CFG.glb, size: CFG.size, persp: CFG.perspective, canvas, warm: warmUp })).then(f => { packPose = f; }, e => console.warn('backpack', e)), 0));
+let packPose = null; if (!ALT) requestAnimationFrame(() => setTimeout(() => import('./backpack.js?v=20261224r2').then(m => m.boot({ model, B, rest, st, armMix, mix, springK, body: () => BODY, glb: CFG.glb, size: CFG.size, persp: CFG.perspective, canvas, warm: warmUp })).then(f => { packPose = f; }, e => console.warn('backpack', e)), 0));
