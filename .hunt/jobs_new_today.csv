@@ -1,15 +1,18 @@
 tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
 0,19,rocketlab,Business Systems Engineer II,"Long Beach, CA",,2026-12-23,2,https://job-boards.greenhouse.io/rocketlab/jobs/8242629003,greenhouse,2026-12-24
 0,13,absci,"AI Scientist, Virtual Tissue",New York City,$160K – $260K • Offers Equity • Offers Bonus,2026-12-23,0,https://jobs.ashbyhq.com/absci/922a9046-c2a2-4b5d-aa33-56b5eeb5f5a7,ashby,2026-12-24
+0,12,echo,Automated Test Equipment (ATE) Engineer,"San Francisco, CA",,2026-12-23,3,https://job-boards.greenhouse.io/echo/jobs/4563102009,greenhouse,2026-12-24
 0,12,endorlabs,Deal Desk & GTM Compensation Analyst,"Boston, MA",,2026-12-23,3,https://job-boards.greenhouse.io/endorlabs/jobs/4766964005,greenhouse,2026-12-24
-0,11,carvana,Quality Associate,"Akron, NY",,2026-12-23,0,https://www.carvana.com/careers/apply?gh_jid=8512357,greenhouse,2026-12-24
 0,9,rocketlab,Propulsion Mechatronics Engineer,"Auckland, NZ",,2026-12-23,3,https://job-boards.greenhouse.io/rocketlab/jobs/8231419003,greenhouse,2026-12-24
 0,9,boulevard,"AI Engineer, Customer Experience",Remote - USA,"$140,000 - $175,000",2026-12-23,2,https://job-boards.greenhouse.io/boulevard/jobs/4738075006,greenhouse,2026-12-24
 0,9,aledade,Software Engineer II-  Front End,"Remote, United States remote",,2026-12-23,2,https://jobs.lever.co/aledade/c77bdfe2-2c17-45c5-9bc9-96b5b852e940,lever,2026-12-24
 0,7,rocketlab,Propulsion and Fluids Test Engineer,"Auckland, NZ",,2026-12-23,3,https://job-boards.greenhouse.io/rocketlab/jobs/8231423003,greenhouse,2026-12-24
 0,5,lambda,Software Development Engineer,Bellevue Office remote,$179K – $239K,2026-12-23,3,https://jobs.ashbyhq.com/Lambda/0233ed0a-7fcb-4bf9-bbac-2b253395b681,ashby,2026-12-24
-0,4,tailscale,"Software Engineer, Infrastructure & Tooling",Remote (United States),,2026-12-23,0,https://job-boards.greenhouse.io/tailscale/jobs/4766957005,greenhouse,2026-12-24
+0,4,vast,Sensor Development Test Engineer,"Long Beach, California, United States",,2026-12-23,2,https://boards.greenhouse.io/vast/jobs/4738576006?gh_jid=4738576006,greenhouse,2026-12-24
 0,2,aledade,Software Engineer II- Backend/Data,"Remote, United States remote",,2026-12-23,2,https://jobs.lever.co/aledade/04cb61d8-73b6-4d9d-bb32-3c93c5f33142,lever,2026-12-24
 0,0,vast,Welding Engineer,"Long Beach, California, United States",,2026-12-23,3,https://boards.greenhouse.io/vast/jobs/4738567006?gh_jid=4738567006,greenhouse,2026-12-24
 0,13,loftorbital,Customer Delivery Engineer,"San Francisco, CA hybrid",,2026-12-16,3,https://jobs.lever.co/loftorbital/a4ff84cb-1ca5-4563-ba45-2edaff2d9bde,lever,2026-12-24
 1,10,openai,"Technical Intelligence Analyst, Data",San Francisco remote,$153K – $170K • Offers Equity,2026-12-23,0,https://jobs.ashbyhq.com/openai/782b0e3d-7ad3-46c9-98e2-d12af7710083,ashby,2026-12-24
+1,2,spacex,"Supplier Development Engineer, Materials and Special Processes (Satellites)","Redmond, WA",,2026-12-23,0,https://boards.greenhouse.io/spacex/jobs/8993405002?gh_jid=8993405002,greenhouse,2026-12-24
+1,0,spacex,"Supplier Development Engineer, PCB (Starlink)","Redmond, WA",,2026-12-23,0,https://boards.greenhouse.io/spacex/jobs/8994285002?gh_jid=8994285002,greenhouse,2026-12-24
+1,0,spacex,"Supplier Development Engineer, Photonics (Starlink)","Redmond, WA",,2026-12-23,2,https://boards.greenhouse.io/spacex/jobs/8996077002?gh_jid=8996077002,greenhouse,2026-12-24
