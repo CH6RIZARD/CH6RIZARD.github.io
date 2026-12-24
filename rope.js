@@ -193,7 +193,7 @@ export function bootRope({ st, armMix, mix, B, feet, aim, handGrip, pack, hand, 
     if (!R) return;
     requestAnimationFrame(tick);
     const T0 = performance.now(), now = T0 / 1000, C = st.climb, drawn = canvas.style.visibility !== 'hidden', dt = Math.min(1 / 30, Math.max(0, now - (last || now))); last = now;
-    if (now - R.born > 40) return quiet();   // never a rope left out
+    if (now - R.born > 40 && !(C && C.hang)) return quiet();   // never a rope left out
     if (R.ph === 'down' && !(C && C.rope)) { if (P && P.h && drawn) toReel(now); else return quiet(); }   // pulled off the rope mid-descent (picked up): his fist keeps its grip, the jerk frees the top; never on it yet: unseen, put away
     if (R.ph === 'rest') { if (now - R.t0 >= R.beat || st.held || st.air || !drawn) finish(); return; }
     if (R.ph !== 'down' && !drawn) return quiet();   // scrolled out of sight while he works it
@@ -209,7 +209,7 @@ export function bootRope({ st, armMix, mix, B, feet, aim, handGrip, pack, hand, 
       if (fi > 1 && !P.h) P.h = { x: P.ax, y: P.ay + fi * P.rest, px: P.ax - (calm ? 0 : 0.8 * K * (Math.random() < 0.5 ? -1 : 1)), py: P.ay + fi * P.rest };   // he takes his weight on it: a small swing from stepping on
       if (P.h) { P.fi = Math.max(P.fi, fi);
         const u = C ? C.u || 0 : 0, near = sm((u - 0.75) / 0.25); P.h.calm = u > 0.8;   // feet nearly down: he steadies himself
-        steer = (C ? C.x0 - P.h.x : 0) * 30 * (1 + 12 * near) + (calm ? 0 : Math.cos(st.y / (0.16 * size)) * 160 * K * (1 - u)); }   // toward his spot (hugo3d may move it; his feet find it at the end), and his hand-over-hand pumps it
+        steer = (C ? C.x0 - P.h.x : 0) * 30 * (1 + 12 * near) + (calm ? 0 : Math.cos(st.y / (0.16 * size)) * 160 * K * (1 - u)) + (C && C.push && !calm ? C.push : 0); }   // toward his spot (hugo3d may move it; his feet find it at the end), and his hand-over-hand pumps it
     } else if (R.ph === 'tug') {   // on his feet, the rope still hooked above: his rope hand keeps it while the line slides through it as he lowers himself
       hold = hs.length ? grip(hand()) : { x: st.x, y: st.y - size * 0.6 };
       if (!P.h) P.h = { x: hold.x, y: hold.y, px: hold.x, py: hold.y };
@@ -280,7 +280,7 @@ export function bootRope({ st, armMix, mix, B, feet, aim, handGrip, pack, hand, 
     const T = legLen.t, S2 = legLen.s, f = 0.2 * size; if (!T) return;
     const one = (d, x) => { const q = Math.min((T + S2) * 0.985, Math.hypot(x, d)), a = Math.atan2(x, d), b = Math.acos(Math.max(-1, Math.min(1, (T * T + q * q - S2 * S2) / (2 * T * q)))), k = Math.PI - Math.acos(Math.max(-1, Math.min(1, (T * T + S2 * S2 - q * q) / (2 * T * S2)))); return [-(a + b), k]; };
     const [tl, sl] = one(dr, f), [tr, sr] = one(dr + 0.055 * size, f * 0.96), l = R.leg === 'L'; legs(l ? tl : tr, l ? sl : sr, l ? tr : tl, l ? sr : sl, 1);
-    mix(B.chest, 0.1 + 0.05 * pu, 0, 0, 1); mix(B.head, C && C.yTo != null ? 0.12 + 0.2 * sm(1 - (C.yTo - st.y) / (size * 2.5)) : 0, 0, 0, 0.8);   // close to the line; his eyes go down to where he will stand as it nears
+    mix(B.chest, 0.1 + 0.05 * pu, 0, 0, 1); if (!(C && C.hang && C.v < 20)) mix(B.head, C && C.yTo != null ? 0.12 + 0.2 * sm(1 - (C.yTo - st.y) / (size * 2.5)) : 0, 0, 0, 0.8);   // close to the line; his eyes go down to where he will stand as it nears
   }
   function atFist(now) {   // the pulling hand at the coil: aimed at the fist, corrected by where the palm really is, so the next reach starts with both hands on the line
     const c = R.af || (R.af = { x: 0, y: 0, l: now }), dt = Math.min(1 / 30, Math.max(0, now - c.l)); c.l = now; if (R.pp) { const g = Math.min(1, dt * 9); c.x += (R.cp.x - R.pp.x) * g; c.y += (R.cp.y - R.pp.y) * g; const d = Math.hypot(c.x, c.y), m = size * 0.2; if (d > m) { c.x *= m / d; c.y *= m / d; } }
@@ -321,6 +321,7 @@ export function bootRope({ st, armMix, mix, B, feet, aim, handGrip, pack, hand, 
     get busy() { return !!R; }, get free() { return !!R && (R.ph === 'rest' || (R.ph === 'stow' && !!R.fd && R.fd.st === 'done')); },   // free: the coil is in the pack, he may go on while it swings back   // the rope (line or loose coil) is rope.js's to put away: the pack does not snatch it
     get ph() { return R ? R.ph : null; }, get dbg() { return dbg; }, get settled() { return !!R && !!R.settled; }, get plantW() { return plantW; },
     get hx() { return R && R.ph === 'down' && P && P.h ? P.h.x : null; },   // hugo3d: his x on the rope, the pendulum his weight makes of it
+    drop() { if (R) quiet(); },   // left hanging out of the picture: put away unseen
     // hugo3d climbDown: he is out of sight above the view, so the take is not seen; the rope falling in from the top edge is.
     start() {   // a book or the seed bag in hand goes back unseen, above the view, as the rope comes out (a coil still on its way into the pack comes out again)
       const now = performance.now() / 1000; setHolding('rope'); legLen.set(); const had = !!R; R = { ph: 'down', t0: now, born: now, ax: st.x, ay: scrollY - 12, leg: Math.random() < 0.5 ? 'L' : 'R' }; P = null; last = 0; if (!had) requestAnimationFrame(tick); return true; },   // the anchor is a page point: scrolling after this moves the camera, not the rope
@@ -333,7 +334,7 @@ export function bootRope({ st, armMix, mix, B, feet, aim, handGrip, pack, hand, 
       plantW = 0; if (!R) return;
       const now = performance.now() / 1000, C = st.climb;
       if (R.ph === 'down') {   // hand over hand: one high on the rope, one at his chest, changing over with the height he has come down
-        climbPose(now, C); if (C && C.rope && C.yTo != null) { const wr = sm(1 - (C.yTo - st.y) / (size * 0.55)), l = R.leg === 'L';   // his feet let the line go and reach for the ledge: legs long, the leading one a little ahead
+        climbPose(now, C); if (C && C.rope && C.yTo != null && !C.hang) { const wr = sm(1 - (C.yTo - st.y) / (size * 0.55)), l = R.leg === 'L';   // his feet let the line go and reach for the ledge: legs long, the leading one a little ahead
           legs(l ? -0.3 : 0.02, l ? 0.16 : 0.2, l ? 0.02 : -0.3, l ? 0.2 : 0.16, wr); mix(B.head, 0.3, 0, 0, wr); }
         return;
       }

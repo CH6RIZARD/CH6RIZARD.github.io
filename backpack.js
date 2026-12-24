@@ -5,12 +5,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { makeCoil, bootRope } from './rope.js?v=20261224r4';
+import { makeCoil, bootRope } from './rope.js?v=20261224r5';
 
 const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _p = new THREE.Vector3(), _p2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(), _s2 = new THREE.Vector3(), _v = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
 const _g = new THREE.Vector3();
-import { lit } from './agent-gl.js?v=20261224r4';
+import { lit } from './agent-gl.js?v=20261224r5';
 const mat = c => lit('thing', { color: c, flatShading: true });
 
 function makeBook() {   // two halves hinged on the spine (local y); closed they lie face to face, open they make a V toward him
@@ -231,11 +231,11 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
     if (!job) gated = false;
     let u = 1, swingU = 0, flapU = 0, itemU = holding && !out ? 1 : 0, itemName = holding, wShoulder = 0, wPocket = 0, wHold = holding && !out ? 1 : 0, wPack = 0;
     if (job) {
-      job.u = Math.min(1, job.u + dt / job.dur); gated = false; if (job.gate && job.kind === 'stow' && job.u >= GATE && job.gate()) { job.u = GATE; gated = true; }   // item at the open mouth, his hand in it: held there while the coil goes in
+      job.u = Math.min(1, job.u + dt / (job.dur * (job.gate && job.u >= GATE ? 1.5 : 1))); gated = false; if (job.gate && job.kind === 'stow' && job.u >= GATE && job.gate()) { job.u = GATE; gated = true; }   // item at the open mouth, his hand in it: held there while the coil goes in
       u = job.kind === 'take' ? job.u : 1 - job.u; itemName = job.item;
       swingU = Math.min(sm(u / 0.3), 1 - sm((u - 0.82) / 0.18)); flapU = Math.min(sm((u - 0.26) / 0.14), 1 - sm((u - 0.72) / 0.12));
       itemU = u < 0.42 ? 0 : sm((u - 0.45) / 0.25) * 0.98 + 0.02;
-      wShoulder = Math.sin(Math.PI * Math.min(1, u / 0.32)); wPocket = Math.min(sm((u - 0.3) / 0.12), 1 - sm((u - 0.5) / 0.2)); wHold = sm((u - 0.55) / 0.2); wPack = swingU;
+      wShoulder = Math.sin(Math.PI * Math.min(1, u / 0.32)) ** 2;   // eased at both ends: his arm set off for the strap with a jerk wPocket = Math.min(sm((u - 0.3) / 0.12), 1 - sm((u - 0.5) / 0.2)); wHold = sm((u - 0.55) / 0.2); wPack = swingU;
       if (job.u >= 1) { const j = job; job = null; holding = j.kind === 'take' ? j.item : null; j.res({ ok: true, item: holding, why: j.kind === 'take' ? 'taken' : 'stowed' }); }
     }
     // arms: right reaches to the left strap, the left holds the swung pack, the right goes into the pocket, then holds the item

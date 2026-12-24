@@ -21,11 +21,12 @@ export function lit(kind, o) { const [i, d, s] = LIGHT.M[kind], m = new THREE.Me
 let size = 0;
 // draws the scene as seen by camera into canvas (a 2D canvas of box css px)
 // edge: a thin rim in the page's own colour round a white body that is in front of white letters (his legs were lost in them: 12-24)
-export function draw(canvas, scene, camera, box, exposure, edge) {
+// rim: its width in css px; wider while somebody passes behind him, so a little air shows between the two
+export function draw(canvas, scene, camera, box, exposure, edge, rim = 2.4) {
   if (size < box) { size = box; renderer.setSize(box, box, false); }
   const n = canvas.width, g = canvas._g || (canvas._g = canvas.getContext('2d')); renderer.toneMappingExposure = exposure; renderer.setViewport(0, 0, box, box); renderer.setScissor(0, 0, box, box); renderer.render(scene, camera);
-  g.clearRect(0, 0, n, n); g.shadowColor = edge || 'transparent'; g.shadowBlur = edge ? 2.4 * n / box : 0;
-  for (let i = edge ? 2 : 1; i--;) g.drawImage(renderer.domElement, 0, renderer.domElement.height - n, n, n, 0, 0, n, n);
+  g.clearRect(0, 0, n, n); g.shadowColor = edge || 'transparent'; g.shadowBlur = edge ? rim * n / box : 0;
+  for (let i = edge ? (rim > 3 ? 4 : 2) : 1; i--;) g.drawImage(renderer.domElement, 0, renderer.domElement.height - n, n, n, 0, 0, n, n);
 }
 // The driver links shaders in the background; waiting for them on the first draw froze the whole page. Resolves once this scene can be drawn without a wait.
 export const warm = (scene, camera, who) => { const t0 = performance.now(), n0 = renderer.info.programs.length; return (renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => {}) : Promise.resolve()).then(() => { (window.__castLog || []).push({ t: Math.round(performance.now()), ev: 'shaders ' + (who || ''), from: Math.round(t0), n: renderer.info.programs.length - n0 }); }); };
