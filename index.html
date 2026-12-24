@@ -18,21 +18,21 @@ try { if (localStorage.getItem('theme') === 'light') document.documentElement.da
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/jsm/"}}</script>   <!-- before the module preloads below: a module fetch ahead of the map would void it -->
 <!-- The agents' files, all fetched now in parallel instead of one after another from the end of the page; bootAgents (bottom) runs them in this order. Version tokens live here only. -->
-<link rel="preload" as="script" href="mortal-kernel.js?v=20261224r3" data-agent>
-<link rel="preload" as="script" href="readtag.js?v=20261224r3" data-agent>
+<link rel="preload" as="script" href="mortal-kernel.js?v=20261224r4" data-agent>
+<link rel="preload" as="script" href="readtag.js?v=20261224r4" data-agent>
 <link rel="preload" as="script" href="depth.js?v=20261219k2" data-agent>
-<link rel="preload" as="script" href="ink.js?v=20261224r3" data-agent>
-<link rel="preload" as="script" href="contact.js?v=20261224r3" data-agent>
-<link rel="preload" as="script" href="bond.js?v=20261224r3" data-agent>
-<link rel="preload" as="script" href="dove-agent.js?v=20261224r3" data-agent>
-<link rel="modulepreload" href="dove3d.js?v=20261224r3" data-agent>
-<link rel="modulepreload" href="hugo3d.js?v=20261224r3" data-agent>
-<link rel="modulepreload" href="agent-gl.js?v=20261224r3">
-<link rel="modulepreload" href="soul-core/passing/passing.js?v=20261224r3">
+<link rel="preload" as="script" href="ink.js?v=20261224r4" data-agent>
+<link rel="preload" as="script" href="contact.js?v=20261224r4" data-agent>
+<link rel="preload" as="script" href="bond.js?v=20261224r4" data-agent>
+<link rel="preload" as="script" href="dove-agent.js?v=20261224r4" data-agent>
+<link rel="modulepreload" href="dove3d.js?v=20261224r4" data-agent>
+<link rel="modulepreload" href="hugo3d.js?v=20261224r4" data-agent>
+<link rel="modulepreload" href="agent-gl.js?v=20261224r4">
+<link rel="modulepreload" href="soul-core/passing/passing.js?v=20261224r4">
 <link rel="modulepreload" href="void3d.js?v=20261210s1">
-<link rel="modulepreload" href="cast3d.js?v=20261224r3">   <!-- Ricky and Zion, seated on the hero's name (phone: "Oliver"; desktop: "Chiagozie" and CH6RIZARD) -->
-<link rel="modulepreload" href="backpack.js?v=20261224r3">
-<link rel="modulepreload" href="rope.js?v=20261224r3">
+<link rel="modulepreload" href="cast3d.js?v=20261224r4">   <!-- Ricky and Zion, seated on the hero's name (phone: "Oliver"; desktop: "Chiagozie" and CH6RIZARD) -->
+<link rel="modulepreload" href="backpack.js?v=20261224r4">
+<link rel="modulepreload" href="rope.js?v=20261224r4">
 <link rel="modulepreload" href="./vendor/three/build/three.module.min.js">
 <link rel="modulepreload" href="./vendor/three/jsm/loaders/GLTFLoader.js">
 <link rel="modulepreload" href="./vendor/three/jsm/utils/BufferGeometryUtils.js">
@@ -1003,7 +1003,7 @@ window.SCION_CONFIG = { size: matchMedia('(max-width:760px)').matches ? 16 : 26,
 }
 
 // Ricky and Zion (cast3d.js): the hero's cast, seated from their first frame (phone: on "Oliver"; desktop: Ricky on "Chiagozie", Zion on CH6RIZARD); up when Hugo is down his rope.
-{ const s = document.createElement('script'); s.type = 'module'; s.src = 'cast3d.js?v=20261224r3'; document.head.append(s); }
+{ const s = document.createElement('script'); s.type = 'module'; s.src = 'cast3d.js?v=20261224r4'; document.head.append(s); }
 
 // The Void mascot (void3d.js): independent of the agents; lives only with the Void project.
 // He starts once the three on the name are live, or with the first scroll toward him: starting in the middle of their start held them all up (12-24).

@@ -46,7 +46,7 @@ export function bootRope({ st, armMix, mix, B, feet, aim, handGrip, pack, hand, 
   // his hands are pinned to his palms (pin 1: the coil fist, 2: the pulling hand, 3: through the pack's mouth) and the rest stays simulated.
   const G = 1400, SUB = 3, ITER = 24, RAD = Math.max(1, 0.9 * K), WH = 1 / 60;   // px/s2 (hugo3d's page gravity); his inverse mass vs a segment's 1
   let R = null, P = null, dbg = null, last = 0, plantW = 0;
-  const end = () => { R = null; P = null; dbg = null; plantW = 0; svg.style.display = 'none'; };
+  const end = () => { st.ropeLean = 0; R = null; P = null; dbg = null; plantW = 0; svg.style.display = 'none'; };
   function finish() { const cb = R && R.cb; end(); if (cb) cb(); }
   function quiet() { const cb = R && R.cb; end(); if (pack.holding === 'rope') setHolding(null); if (cb) cb(); }   // out of sight: put away unseen, so he is free to come back
   function build(ax, ay, fy) {   // the rope as it leaves the pack: a tight zigzag coil just under the anchor, about to fall
@@ -129,19 +129,19 @@ export function bootRope({ st, armMix, mix, B, feet, aim, handGrip, pack, hand, 
     const rl = R.rl, s = rl.s, n = P.n;
     if (!s) {
       if (rl.fA <= 0 && rl.fT >= n) { if (!rl.doneAt) rl.doneAt = now + J(0.15, 0.3); if (now >= rl.doneAt && coiledAll()) toStow(now); return; }   // the last bight in: he holds the made coil a beat before it goes in
-      if (now < rl.next) return;
-      const tail = (f, dir, e) => { if ((e - f) * dir > 2) return false; for (let i = f + dir; (i - e) * dir <= 0; i += dir) if (Math.hypot(P.x[i] - R.cp.x, P.y[i] - R.cp.y) > 2.5 * P.rest) return false; return true; };   // the end of a strand already dangles from the fist
+      if (now < rl.next || (R.pz || 0) > 0.5) return;   // somebody has come close and has his eyes: his hands wait
+      const TL = Math.max(2, Math.floor(0.22 * size / P.rest)), tail = (f, dir, e) => { if ((e - f) * dir > TL) return false; for (let i = f + dir; (i - e) * dir <= 0; i += dir) if (Math.hypot(P.x[i] - R.cp.x, P.y[i] - R.cp.y) > (TL + 0.5) * P.rest) return false; return true; };   // the end of a strand already dangles from the fist
       { let took = false; if (rl.fT < n && tail(rl.fT, 1, n)) { for (let i = rl.fT + 1; i <= n; i++) coil(rl, i); rl.fT = n; took = true; } if (rl.fA > 0 && tail(rl.fA, -1, 0)) { for (let i = rl.fA - 1; i >= 0; i--) coil(rl, i); rl.fA = 0; took = true; }
         if (took) { rl.next = now + J(0.08, 0.2); return; } }   // his fingers fold it into the coil, no reach for it
       // He runs his free hand out along the line: it meets the line at the fist, then slides out toward the point he means to take (the furthest
       // one his arm can get to, a loop's length at most) with the line running through his fingers. What is in his palm when it stops is what he
       // closes on, so he never takes the line where his hand is not. Out of reach, the line he has in his fingers comes up with the hand.
-      const sh = shoulder(), AL = armLen(), m0 = Math.max(2, Math.round(size * J(0.95, 1.35) / P.rest)), lim = AL * J(0.8, 0.9);
-      const within = (f, dir, end) => { let b = null; for (let i = f + 2 * dir; dir > 0 ? i <= end : i >= end; i += dir) if (Math.hypot(P.x[i] - sh.x, P.y[i] - sh.y) <= lim) b = i; return b ?? Math.max(0, Math.min(n, f + 2 * dir)); };
+      const sh = shoulder(), AL = armLen(), m0 = Math.max(2, Math.round(size * J(0.95, 1.35) / P.rest)), lim = AL * J(0.8, 0.9), run = size * J(0.3, 0.38), OUT = Math.max(2, Math.floor(run / (P.rest * 0.8)));   // OUT: what runs through his fingers when he takes his hand out from the fist by run, wherever the line hangs
+      const within = (f, dir, end) => { let b = null; for (let i = f + 2 * dir; dir > 0 ? i <= end : i >= end; i += dir) if (Math.hypot(P.x[i] - sh.x, P.y[i] - sh.y) <= lim) b = i; const c = Math.max(0, Math.min(n, f + dir * OUT)); return b == null || (c - b) * dir > 0 ? (dir > 0 ? Math.min(c, end) : Math.max(c, end)) : b; };
       const iT = rl.fT < n ? within(rl.fT, 1, Math.min(n, rl.fT + m0)) : null, iA = rl.fA > 0 ? within(rl.fA, -1, Math.max(0, rl.fA - m0)) : null;   // both strands from the fist together, as a doubled line is coiled
-      const s1 = { ph: 'reach', t0: now, iT, iA, m: m0, meet: true, dm: J(0.08, 0.12), onT: iT != null ? rl.fT : null, onA: iA != null ? rl.fA : null };
-      s1.tgt = () => { if (s1.meet) return { x: R.cp.x, y: R.cp.y }; const a = [s1.iT, s1.iA].filter(i => i != null); return { x: a.reduce((s, i) => s + P.x[i], 0) / a.length, y: a.reduce((s, i) => s + P.y[i], 0) / a.length }; };
-      const q = s1.tgt(), d = Math.hypot(P.x[iT ?? iA] - R.cp.x, P.y[iT ?? iA] - R.cp.y); s1.dur = s1.dm + Math.min(0.3, J(0.08, 0.14) + d / (size * J(3.6, 4.8)));
+      const s1 = { ph: 'reach', t0: now, iT, iA, m: m0, meet: true, dm: J(0.05, 0.09), v: { x: (st.dir || 1) * J(0.85, 1), y: J(-0.12, 0.35) }, onT: iT != null ? rl.fT : null, onA: iA != null ? rl.fA : null };
+      s1.tgt = () => { if (s1.meet) return { x: R.cp.x, y: R.cp.y }; const a = [s1.iT, s1.iA].filter(i => i != null); let x = a.reduce((s, i) => s + P.x[i], 0) / a.length - R.cp.x, y = a.reduce((s, i) => s + P.y[i], 0) / a.length - R.cp.y; const d = Math.hypot(x, y), sl = 1 - sm((d / run - 0.55) / 0.4), v = s1.v; x += (v.x * run - x) * sl; y += (v.y * run - y) * sl; return { x: R.cp.x + x, y: R.cp.y + y }; };   // the line hangs slack beside the fist: he draws his hand out to the front instead of down after it
+      const q = s1.tgt(), d = Math.hypot(P.x[iT ?? iA] - R.cp.x, P.y[iT ?? iA] - R.cp.y); s1.dur = s1.dm + Math.min(0.34, J(0.1, 0.16) + Math.max(d, run) / (size * J(2.6, 3.6)));
       rl.s = s1; return;
     }
     const k = now - s.t0, CT = Math.max(3, 0.045 * size, 1.2 * P.rest), gap = i => Math.hypot(P.x[i] - palm.x, P.y[i] - palm.y);   // in his palm: within a hand's width
@@ -159,7 +159,7 @@ export function bootRope({ st, armMix, mix, B, feet, aim, handGrip, pack, hand, 
       const far = i => i == null || Math.hypot(P.x[i] - R.cp.x, P.y[i] - R.cp.y) <= Math.hypot(palm.x - R.cp.x, palm.y - R.cp.y) + CT;
       if (!s.meet && (k >= s.dur || ((s.onT == null || s.onT >= s.iT) && (s.onA == null || s.onA <= s.iA) && far(s.iT) && far(s.iA)))) {   // he closes his hand on what is in it
         s.iT = s.onT; s.iA = s.onA; s.g = Math.max(...[s.iT, s.iA].filter(i => i != null).map(gap));
-        s.ph = 'pull'; s.t0 = now; s.dur = J(0.14, 0.2) * Math.max(0.75, Math.min(1.35, Math.hypot(palm.x - R.cp.x, palm.y - R.cp.y) / (size * 0.3))); s.from = { ...palm }; rl.tries = 0; }
+        s.ph = 'pull'; s.t0 = now; s.dur = J(0.2, 0.28) * Math.max(0.8, Math.min(1.35, Math.hypot(palm.x - R.cp.x, palm.y - R.cp.y) / (size * 0.3))); s.from = { ...palm }; rl.tries = 0; }
       return;
     }
     if (s.ph === 'pull') {   // the pulled bight hangs between his hands; at the fist the hand gives it over (no snap: the last 40 % of the pull carries it into the fist)
@@ -238,7 +238,7 @@ export function bootRope({ st, armMix, mix, B, feet, aim, handGrip, pack, hand, 
             svg.style.display = 'none'; dbg = { ...dbg, ph: R.ph, fed: R.fd.at.length, fedAt: R.fd.at, svg: false, mp: R.mp, cp: R.cp, x: Array.from(P.x), y: Array.from(P.y), pin: Array.from(P.pin), fst: 'done' }; return; } }
       }
     }
-    P.w[0] = P.pinned || P.pin[0] ? 0 : 1; if (P.pinned) { P.x[0] = P.px[0] = P.ax; P.y[0] = P.py[0] = P.ay; }
+    P.w[0] = P.pinned || P.pin[0] ? 0 : 0.3; if (P.pinned) { P.x[0] = P.px[0] = P.ax; P.y[0] = P.py[0] = P.ay; }
     const h = dt / SUB; if (h > 0) for (let i = 0; i < SUB; i++) step(h, F, hold, steer);
     const i0 = 0;
     let X = P.x; if (R.ph === 'down' && hs.length && C && C.rope && !C.wait && feet && feet()[0]) {   // drawn through his fists and between his feet: the soft line gives to them, they never close on air beside it
@@ -256,7 +256,7 @@ export function bootRope({ st, armMix, mix, B, feet, aim, handGrip, pack, hand, 
     else path.removeAttribute('clip-path');
     const rl = R.rl, fd = R.fd;
     dbg = { ph: R.ph, sub: R.sub, d, hands: hs, ax: P.ax, ay: P.ay, n: P.n, seg: P.seg, fi: P.fi, x: Array.from(P.x), y: Array.from(P.y), vx: Array.from(P.x, (v, i) => (v - P.px[i]) / (h || 1)), vy: Array.from(P.y, (v, i) => (v - P.py[i]) / (h || 1)), on: Array.from(P.on, (j, i) => (j >= 0 ? F[j].t - RAD : (q => q ? q.t - RAD : null)(F.find(q => !q.one && P.x[i] > q.l - RAD && P.x[i] < q.r + RAD && q.t - RAD >= P.y[i] && q.t - RAD - P.y[i] < 14 * RAD)))), H: P.h && { x: P.h.x, y: P.h.y },
-      ms: +(performance.now() - T0).toFixed(3), over: !!R.over, pin: Array.from(P.pin), gL: hs.length ? grip('L') : null, gR: hs.length ? grip('R') : null, hand: hand(), i0: 0, svg: true, fst: fd ? fd.st : null, box: R.box || null, cp: R.cp, pp: R.pp, rs: rl && rl.s ? { fT: rl.fT, fA: rl.fA, iT: rl.s.iT, iA: rl.s.iA, q: rl.s.tgt(), sh: shoulder(), AL: armLen(), tries: rl.tries || 0 } : null, mp: R.mp, coiled: rl ? rl.coiled : 0, strokes: rl ? rl.strokes : [], stroke: rl && rl.s ? rl.s.ph : null, fed: fd ? fd.at.length : 0, fedAt: fd ? fd.at : [], gated: !!pack.gated, plant: plantW };
+      ms: +(performance.now() - T0).toFixed(3), over: !!R.over, pin: Array.from(P.pin), gL: hs.length ? grip('L') : null, gR: hs.length ? grip('R') : null, hand: hand(), i0: 0, svg: true, fst: fd ? fd.st : null, box: R.box || null, cp: R.cp, pp: R.pp, rs: rl && rl.s ? { fT: rl.fT, fA: rl.fA, iT: rl.s.iT, iA: rl.s.iA, q: rl.s.tgt(), sh: shoulder(), AL: armLen(), tries: rl.tries || 0 } : null, mp: R.mp, coiled: rl ? rl.coiled : 0, strokes: rl ? rl.strokes : [], stroke: rl && rl.s ? rl.s.ph : null, fed: fd ? fd.at.length : 0, fedAt: fd ? fd.at : [], gated: !!pack.gated, plant: plantW, eye: R.eye ? R.eye.cur : null, gaze: R.gz ? +R.gz.v.toFixed(2) : 0, wait: +(R.pz || 0).toFixed(2) };
   }
   const mixv = (a, b, w) => a.map((v, i) => v + (b[i] - v) * w);
   function bend(sd, tx, ty) {   // upper arm and forearm directions that put the palm on a page point: the elbow bends (out and down) when it is nearer than the arm is long
@@ -282,12 +282,43 @@ export function bootRope({ st, armMix, mix, B, feet, aim, handGrip, pack, hand, 
     const [tl, sl] = one(dr, f), [tr, sr] = one(dr + 0.055 * size, f * 0.96), l = R.leg === 'L'; legs(l ? tl : tr, l ? sl : sr, l ? tr : tl, l ? sr : sl, 1);
     mix(B.chest, 0.1 + 0.05 * pu, 0, 0, 1); mix(B.head, C && C.yTo != null ? 0.12 + 0.2 * sm(1 - (C.yTo - st.y) / (size * 2.5)) : 0, 0, 0, 0.8);   // close to the line; his eyes go down to where he will stand as it nears
   }
+  function atFist(now) {   // the pulling hand at the coil: aimed at the fist, corrected by where the palm really is, so the next reach starts with both hands on the line
+    const c = R.af || (R.af = { x: 0, y: 0, l: now }), dt = Math.min(1 / 30, Math.max(0, now - c.l)); c.l = now; if (R.pp) { const g = Math.min(1, dt * 9); c.x += (R.cp.x - R.pp.x) * g; c.y += (R.cp.y - R.pp.y) * g; const d = Math.hypot(c.x, c.y), m = size * 0.2; if (d > m) { c.x *= m / d; c.y *= m / d; } }
+    return bend(other(), R.cp.x + c.x, R.cp.y + c.y); }
+  function under() {   // his free hand carries the pack from below while the other fills it (it stuck out into the air beside it)
+    const b = R.box, w = sm(((pack.swing || 0) - 0.15) / 0.5); if (!b || !aim || w <= 0) return; const [u, f] = bend(other(), (b.l + b.r) / 2 + (st.dir || 1) * 0.12 * (b.r - b.l), b.b - 0.1 * (b.b - b.t)); armMix(other(), u, f, w); }
+  function gaze(now, p, w) {   // his face goes down to what his hands do: as far as it lies below his eyes, and it follows it
+    B.head.getWorldPosition(_s); const h = toPage(_s), a = Math.atan2(p.y - (h.y - 0.13 * size), Math.max(0.3 * size, Math.abs(p.x - h.x))), G_ = R.gz || (R.gz = { v: 0, l: now }), dt = Math.min(0.1, Math.max(0, now - G_.l)); G_.l = now;
+    G_.v += (Math.max(-0.35, Math.min(0.7, a * 0.8)) * w - G_.v) * Math.min(1, dt * 7); if (G_.v || w) mix(B.head, G_.v, 0, 0, 0.85 * Math.max(w, Math.min(1, Math.abs(G_.v) * 4))); }
+  // What the rest of him does while his hands bring the line in (owner 12-24: he need not stand still for it). The way the desktop's rope body does it (entity-climb3 soul/88c_rope_body.js
+  // gather, 87_rope.js _rEyes): no list and no order. How much line is still out is the load: it says how wide he stands, how low, how far he lies back into each pull; the lighter it gets
+  // the straighter he stands. When his stance no longer fits it, the foot that is off steps. Each thing there is to look at pulls at his eyes, the line because he needs to see it, a friend the
+  // nearer and the faster he comes; what he looks at wears off. Somebody close who interests him stops his hands (R.pz) until that has worn off.
+  function work(now, pull, reach) {
+    const K_ = R.wk || (R.wk = { l: now, dep: 0, sp: 0, lean: 0, w: 0, ph: J(0, 6), foot: null, spF: 0.1, sd: R.leg, tw: 0 }), dt = Math.min(1 / 15, Math.max(0, now - K_.l)); K_.l = now;
+    const ez = (k, v, r) => (K_[k] += (v - K_[k]) * Math.min(1, dt * r)), up = st.mode === 'idle' && !st.goal, sat = st.mode === 'sit', load = R.ph === 'stow' && R.fd && P ? (R.fd.st === 'done' ? 0 : 0.5 * (1 - R.fd.i / (P.n + 1))) : R.rl && P ? Math.max(0, 1 - R.rl.coiled / Math.max(1, P.n * P.rest)) : R.ph === 'tug' ? 1 : 0, go = 1 - (R.pz || 0);
+    ez('w', up ? 1 : 0, 6); ez('dep', 0.05 + (0.1 + 0.14 * load) * go + (0.08 + 0.14 * load) * pull * go, 8); ez('lean', (pull * (0.05 + 0.13 * load) - reach * 0.05) * go, 9); st.ropeLean = sat ? 0 : K_.lean * K_.w; ez('tw', (reach - pull) * 0.2, 9);
+    const want = 0.08 + 0.25 * load; if (!K_.foot && Math.abs(want - K_.spF) > 0.035 && up) { K_.foot = { sd: K_.sd = K_.sd === 'L' ? 'R' : 'L', t0: now, dur: J(0.24, 0.36), a: K_.spF, b: want }; }   // one foot at a time
+    let lift = 0; if (K_.foot) { const u = Math.min(1, (now - K_.foot.t0) / K_.foot.dur); K_.spF = K_.foot.a + (K_.foot.b - K_.foot.a) * sm(u); lift = Math.sin(Math.PI * u); if (u >= 1) K_.foot = null; }
+    if (K_.w > 0.02) { const A = K_.dep, sw = 0.03 * Math.sin(now * 1.1 + K_.ph) + 0.02 * Math.sin(now * 1.78 + K_.ph), l = R.leg === 'L', a = -A * 1.05 - K_.spF, b = -A * 0.95 + K_.spF * 0.75, L = l ? a : b, Q = l ? b : a, fl = K_.foot ? K_.foot.sd : null;
+      legs(L + sw - (fl === 'L' ? 0.32 * lift : 0), 1.9 * A + (fl === 'L' ? 0.7 * lift : 0), Q - sw - (fl === 'R' ? 0.32 * lift : 0), 1.9 * A + (fl === 'R' ? 0.7 * lift : 0), K_.w); plantW = K_.w; }
+    const side = other() === 'L' ? 1 : -1; mix(B.chest, 0.13 * reach * go - (0.06 + 0.1 * load) * pull * go + 0.02, side * K_.tw * go, 0.03 * Math.sin(now * 1.1 + K_.ph), sat ? 0.5 : 0.8);
+  }
+  function eyes(now) {   // where they are now: true while they are on the line
+    const E = R.eye || (R.eye = { l: now, sat: {}, x: {}, v: {}, cur: 'line' }), dt = Math.min(0.1, Math.max(0, now - E.l)); E.l = now; const q = R.pp && R.rl && R.rl.s ? R.pp : R.cp || { x: st.x, y: st.y - size * 0.5 }, C = [{ k: 'line', x: q.x, y: q.y, v: 0.85 }], G_ = window.CONTACT;
+    if (G_) for (const id of ['ricky', 'zion', 'void', 'dove']) { const o = G_.get(id); if (!o) continue; const d = Math.hypot(o.x - st.x, o.y - st.y) / size; if (d > 6) continue; const p = E.x[id] ?? d; E.x[id] = d; const a /* how fast he comes nearer, body heights a second */ = E.v[id] = (E.v[id] || 0) + ((dt > 0 ? (p - d) / dt : 0) - (E.v[id] || 0)) * Math.min(1, dt * 3); C.push({ k: id, who: id !== 'dove', d, x: o.x, y: o.y - (o.headH || 0) * 0.8, a, v: (id === 'dove' ? 0.4 : 0.52) * (1 - d / 6) + 0.6 * Math.max(0, Math.min(1, a)) }); }
+    const f = st.dir || 1; C.push({ k: 'around', x: st.x + f * size * 1.6, y: st.y - size * 1.5, v: 0.42 }, { k: 'you', x: st.x, y: st.y - size * 0.8, v: 0.4 });
+    for (const c of C) { const z = E.sat[c.k] || 0; E.sat[c.k] = c.k === E.cur ? Math.min(1, z + dt * (c.k === 'line' ? 0.2 : 0.7)) : Math.max(0, z - dt * (c.k === 'line' ? 0.9 : 0.16)); c.s = c.v * (1 - E.sat[c.k]); }
+    let cur = C.find(c => c.k === E.cur); const best = C.reduce((a, b) => (b.s > a.s ? b : a)); if (!cur || best.s > cur.s + 0.16) { cur = best; E.cur = best.k; E.n = (E.n || 0) + 1; }
+    if (cur.k !== 'line') st.ropeLook && st.ropeLook(cur.x, cur.y, 0.2, cur.k === 'you'); const w = cur.who && cur.d < 1.3 && cur.a > 0.2 && E.sat[cur.k] < 0.45 ? 1 : 0; R.pz = (R.pz || 0) + (w - (R.pz || 0)) * Math.min(1, dt * 6); return cur.k === 'line'; }
+  // where most of the line still lies: he goes that way as it comes in, winding as he goes
+  function follow(now) { const rl = R.rl; if (!rl || !st.ropeStep || now < (rl.stepAt || 0) || (R.pz || 0) > 0.4 || st.mode !== 'idle') return; let n = 0, x = 0; for (let i = 0; i <= P.n; i++) if (!P.pin[i] && !P.att[i]) { n++; x += P.x[i]; } if (n < 3) return; const dx = x / n - st.x, far = size * (0.22 + 0.16 * (n / P.n)); if (Math.abs(dx) < far) { rl.stepAt = now + 0.25; return; } rl.stepAt = now + (st.ropeStep(Math.sign(dx) * Math.min(size * 0.8, Math.abs(dx) - size * 0.12)) ? J(0.7, 1.4) : 0.5); }
   const legLen = (() => { const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); return { set() { const ft = feet && feet()[0]; if (!ft) return; B.thighL.getWorldPosition(a); B.shinL.getWorldPosition(b); ft.getWorldPosition(c); this.t = a.distanceTo(b); this.s = b.distanceTo(c); }, t: 0, s: 0 }; })();
   const legs = (tL, sL, tR, sR, w) => { if (w <= 0) return; mix(B.thighL, tL, 0, 0, w); mix(B.shinL, sL, 0, 0, w); mix(B.thighR, tR, 0, 0, w); mix(B.shinR, sR, 0, 0, w); };
   return {
     lead: LEAD,
     get out() { return !!R && R.ph !== 'stow' && R.ph !== 'rest'; },   // the rope is the line, not yet a coil going into the pack
-    get busy() { return !!R; },   // the rope (line or loose coil) is rope.js's to put away: the pack does not snatch it
+    get busy() { return !!R; }, get free() { return !!R && (R.ph === 'rest' || (R.ph === 'stow' && !!R.fd && R.fd.st === 'done')); },   // free: the coil is in the pack, he may go on while it swings back   // the rope (line or loose coil) is rope.js's to put away: the pack does not snatch it
     get ph() { return R ? R.ph : null; }, get dbg() { return dbg; }, get settled() { return !!R && !!R.settled; }, get plantW() { return plantW; },
     get hx() { return R && R.ph === 'down' && P && P.h ? P.h.x : null; },   // hugo3d: his x on the rope, the pendulum his weight makes of it
     // hugo3d climbDown: he is out of sight above the view, so the take is not seen; the rope falling in from the top edge is.
@@ -320,35 +351,35 @@ export function bootRope({ st, armMix, mix, B, feet, aim, handGrip, pack, hand, 
           if (st.mode === 'sit') { const s = st.sitK || 0; armMix(other(), [0.35, -0.85, -0.32], [0.3, -0.95, -0.16], Math.sin(Math.PI * Math.min(1, s * 1.1))); }
         } else if (R.sub === 'yank') {   // the yank down that frees it
           const y = sm((k - R.yk.at + 0.08) / 0.1) - sm((k - R.yk.at - 0.12) / 0.16);
-          armMix(hand(), mixv(UP[0], [0.15, 0.25, 0.7], y), mixv(UP[1], [0.0, 0.7, 0.6], y), 1);
+          armMix(hand(), mixv(UP[0], [0.15, 0.25, 0.7], y), mixv(UP[1], [0.0, 0.7, 0.6], y), 1); work(now, y, 1 - y);   // his weight goes into it: knees, back and all
         }
         return;
       }
-      if (R.ph === 'rest') { const k = (now - R.t0) / R.beat, b = Math.sin(Math.PI * Math.min(1, k));   // the job done: a small exhale, his head dips and comes up
+      if (R.ph === 'rest') { work(now, 0, 0); const k = (now - R.t0) / R.beat, b = Math.sin(Math.PI * Math.min(1, k));   // the job done: a small exhale, his head dips and comes up
         mix(B.chest, -0.06 * b, 0, 0, 1); mix(B.head, 0.12 * b, 0, 0, 1); return; }
       if (R.ph === 'stow' && R.fd) {   // his fist takes the coil to the pack's mouth and pushes it in, a fistful per dip; his eyes are on it
-        const fd = R.fd, k = now - fd.t0, sd = hand(), dt = Math.min(1 / 30, Math.max(0, now - (fd.lt || now))); fd.lt = now;
-        if (fd.st === 'swing' || !R.mp || !aim) { armMix(sd, HOLD[0], HOLD[1], 1); mix(B.head, 0.18 * (pack.swing || 0), 0, 0, 0.7); return; }   // the coil held at his belly while the pack comes round
+        const fd = R.fd, k = now - fd.t0, sd = hand(), dt = Math.min(1 / 30, Math.max(0, now - (fd.lt || now))); fd.lt = now; const dips = fd.st === 'dip' && fd.s ? Math.sin(Math.PI * Math.min(1, (now - fd.s.t0) / fd.s.dur)) : 0, onIt = eyes(now); work(now, 0, dips * 0.8);   // each push goes down through his knees; between them he looks up
+        if (fd.st === 'swing' || !R.mp || !aim) { armMix(sd, HOLD[0], HOLD[1], 1); under(); gaze(now, R.mp && (pack.swing || 0) > 0.5 ? R.mp : R.cp || { x: st.x, y: st.y - size * 0.5 }, onIt ? 1 : 0); return; }   // the coil held at his belly while the pack comes round
         let y = -fd.lift, w = 1, lean = 0;
         if (fd.st === 'dip' && fd.s) { const p = (now - fd.s.t0) / fd.s.dur, b = p < 0.45 ? sm(p / 0.45) : 1 - sm((p - 0.45) / 0.55); y = -fd.lift + (fd.lift + fd.depth * 0.55) * b; lean = b; }   // down into the mouth (ease in), a beat, and up (ease out)
         else if (fd.st === 'out') y = -fd.lift * (1 + 0.8 * sm(k / fd.dur));   // the empty hand comes up out of it
         else if (fd.st === 'done') { y = -fd.lift * 1.8; w = 1 - sm(k / 0.35); }   // and hands back to the pack's own close
         const T = fd.T = { x: R.mp.x + fd.cx, y: R.mp.y + y }, palm = R.cp;
-        if (palm && fd.st !== 'done') { fd.cx += 0; const ex = T.x - palm.x, ey = T.y - palm.y, g = Math.min(1, dt * 8); fd.ox = (fd.ox || 0) + ex * g; fd.oy = (fd.oy || 0) + ey * g; const c = Math.hypot(fd.ox, fd.oy), cap = size * 0.3; if (c > cap) { fd.ox *= cap / c; fd.oy *= cap / c; } }   // he watches his hand in: the aim is corrected by where the palm really is
+        if (palm && fd.st !== 'done') { fd.cx += 0; const ex = T.x - palm.x, ey = T.y - palm.y, g = Math.min(1, dt * 6); fd.ox = (fd.ox || 0) + ex * g; fd.oy = (fd.oy || 0) + ey * g; const c = Math.hypot(fd.ox, fd.oy), cap = size * 0.14; if (c > cap) { fd.ox *= cap / c; fd.oy *= cap / c; } }   // he watches his hand in: the aim is corrected by where the palm really is
         const [u, f] = bend(sd, T.x + (fd.ox || 0), T.y + (fd.oy || 0)), e = fd.st === 'reach' ? sm(k / fd.dur) : 1;
-        armMix(sd, mixv(HOLD[0], u, e), mixv(HOLD[1], f, e), w); mix(B.head, (0.3 + 0.08 * lean) * e, 0, 0, 0.7 * w); mix(B.chest, 0.1 * lean, 0, 0, w);   // eyes on the mouth; the push goes through his chest
+        armMix(sd, mixv(HOLD[0], u, e), mixv(HOLD[1], f, e), w); under(); gaze(now, R.mp, (onIt || dips > 0.3 ? 1 : 0) * w); if (st.mode === 'sit') mix(B.chest, 0.1 * lean, 0, 0, w);   // eyes on the mouth; the push goes through his chest
         return;
       }
       if (R.ph === 'reel') {   // the fist at his belly holds the coil; the other hand reaches out along the line and pulls each bight back to it
-        armMix(hand(), HOLD[0], HOLD[1], 1); mix(B.head, 0.2, 0, 0, 0.5);   // eyes down on the line in his hands (half weight: what moves round him can still lift them)
-        const s = R.rl && R.rl.s; if (!s || !aim) { armMix(other(), HOLD[0], HOLD[1], 0.85); return; }
+        const s = R.rl && R.rl.s, u = s ? Math.min(1, (now - s.t0) / Math.max(0.05, s.dur)) : 0; armMix(hand(), HOLD[0], HOLD[1], 1); const on = eyes(now); gaze(now, s && R.pp ? { x: (R.cp.x + R.pp.x) / 2, y: (R.cp.y + R.pp.y) / 2 } : R.cp || { x: st.x, y: st.y - size * 0.5 }, on ? 1 : 0); work(now, s && s.ph === 'pull' ? Math.sin(Math.PI * Math.min(1, 0.25 + 0.75 * u)) : 0, s && s.ph === 'reach' ? sm(u) : 0); follow(now);
+        if (!s || !aim) { const [hu, hf] = aim && R.cp ? atFist(now) : HOLD; armMix(other(), hu, hf, 0.9); return; }
         const k = now - s.t0, q = s.tgt();
         if (s.ph === 'reach' && R.pp && k > s.dur * 0.5) {   // he watches his hand onto the line: the aim is corrected by where the palm actually is (his turn and the arm's bend throw a plain aim off)
           const dt = Math.min(1 / 30, Math.max(0, now - (s.lt || now))); s.cx = (s.cx || 0) + (q.x - R.pp.x) * Math.min(1, dt * 9); s.cy = (s.cy || 0) + (q.y - R.pp.y) * Math.min(1, dt * 9);
           const c = Math.hypot(s.cx, s.cy), cap = size * 0.25; if (c > cap) { s.cx *= cap / c; s.cy *= cap / c; } }
         s.lt = now; const [du, df] = bend(other(), q.x + (s.cx || 0), q.y + (s.cy || 0));   // an arm that bends: a point near him (the fist) is reached with the elbow out, not overshot by a straight arm
         if (s.ph === 'reach') { const e = sm(k / s.dur); armMix(other(), mixv(HOLD[0], du, e), mixv(HOLD[1], df, e), 1); s.dir = [du, df]; }
-        else { const e = sm(k / s.dur), d0 = s.dir || [du, df]; armMix(other(), mixv(d0[0], HOLD[0], e), mixv(d0[1], HOLD[1], e), 1); }
+        else { const e = sm(k / s.dur), d0 = s.dir || [du, df], [hu, hf] = atFist(now); armMix(other(), mixv(d0[0], hu, e), mixv(d0[1], hf, e), 1); }
       }
     },
   };
