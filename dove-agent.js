@@ -54,8 +54,7 @@ window.SCION_BOOT = R => {
 
   const css = document.createElement('style');
   css.textContent = `
-    #scion-dove{position:absolute;left:0;top:0;width:64px;height:${CFG.size}px;z-index:10001;cursor:grab;transform-origin:0 0;touch-action:none;pointer-events:auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* touch-action:none: a finger press grabs the bird instead of scrolling (else iOS cancels the pointer) */
-    #scion-dove::before{content:'';position:absolute;inset:-18px -10px}   /* a bigger target than the bird: easy to catch */
+    #scion-dove{position:absolute;left:0;top:0;width:64px;height:${CFG.size}px;z-index:10001;transform-origin:0 0;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* touch-action:none: a finger press grabs the bird instead of scrolling (else iOS cancels the pointer) */
     #scion-dove.gone{pointer-events:none}
     #scion-shadow{position:absolute;left:0;top:0;z-index:9998;width:60px;height:8px;margin:-4px 0 0 -30px;pointer-events:none;
       border-radius:50%;background:radial-gradient(rgba(21,23,28,.28),transparent 70%)}
@@ -96,6 +95,21 @@ window.SCION_BOOT = R => {
   const pick = arr => arr[(Math.random() * arr.length) | 0];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rand = (a, b) => a + Math.random() * (b - a);
+  // Other beings' bodies (contact.js capsules: feet at y, height headH, radius r). The dove never overlaps one: its body keeps at least
+  // half a wingspan of air from them, whatever depth it flies at. gapTo: the clearance from a circle (x, y, rad) to the nearest of them.
+  const BEINGS = ['hugo', 'ricky', 'zion', 'void', 'kelechi'];
+  const bodyR = () => CFG.size * 0.45, halfSpan = () => CFG.size * 0.8;
+  function gapTo(x, y, rad, skip) {
+    let best = null; const C = window.CONTACT; if (!C) return null;
+    for (const id of BEINGS) { if (id === skip) continue; const b = C.get(id); if (!b || b.held) continue;
+      const r = b.r || 16, top = b.y - Math.max(b.headH || 0, 2 * r) + r, bot = b.y - r, cy = clamp(y, top, bot), dx = x - b.x, dy = y - cy, L = Math.hypot(dx, dy) || 1e-6, d = L - r - rad;
+      if (!best || d < best.d) best = { d, nx: dx / L, ny: dy / L, id, vx: b.vx || 0, vy: b.vy || 0 }; }
+    return best;
+  }
+  const bodyAt = () => a.mode === 'perch' ? { x: a.x, y: a.y - CFG.size * 0.5 } : { x: a.x, y: a.y };
+  const rideHost = () => (a && a.mode === 'perch' && a.spot && a.spot.s.kind === 'hugo' ? a.spot.s.who || 'hugo' : a && a.target?.spot?.s?.kind === 'hugo' ? a.target.spot.s.who || 'hugo' : null);
+  // A damped spring stepped in small slices, so a slow frame (4x CPU throttle, a tab coming back) can never blow it up.
+  const spring = (x, v, to, w, z, dt) => { const n = Math.max(1, Math.ceil(dt * w / 0.2)), h = dt / n; for (let i = 0; i < n; i++) { v += (w * w * (to - x) - 2 * z * w * v) * h; x += v * h; } return [x, v]; };
   // Life with Hugo is bond.js (window.REL): it reads both bodies and hands out orders; this body carries them out its own way.
   // Without it the dove simply lives its own life.
   const REL = window.REL || { ev() {}, want: () => null, done() {}, reflex: () => null, tonic: () => 0, mindBias: () => false, brief: () => null,
@@ -134,12 +148,12 @@ window.SCION_BOOT = R => {
   // What the world did, noticed by the kernel (150-300 ms, budgeted: not every nudge gets a reaction). A poke it declines to flee
   // from still gets a flinch, so the refusal reads as a choice. threat: where the last scare came from (startle flies away from it).
   const noticeD = (type, x) => !!(window.MORTAL && window.MORTAL.notice && window.MORTAL.notice('dove', type, x));
-  const scare = (x, y) => { if (!a) return; a.threat = { x, y, at: performance.now() }; if (!noticeD(mouse && mouseV > 800 ? 'cursor_fast' : 'tap_near', { x, y }) && a.mode === 'perch') { a.jump = 0.3; a.wingT = 0.25; } };
+  const scare = (x, y) => { if (!a) return; a.threat = { x, y, at: performance.now() }; if (!noticeD(mouse && mouseV > 800 ? 'cursor_fast' : 'tap_near', { x, y }) && a.mode === 'perch') { a.jump = 0.3; a.wingT = 0.16; } };
   let dScrollAt = 0, dScrollT = 0, nearIn = false;
   addEventListener('scroll', () => { const now = performance.now(); if (now - dScrollAt > 400) noticeD('scroll_start'); dScrollAt = now; clearTimeout(dScrollT); dScrollT = setTimeout(() => noticeD('scroll_stop'), 250); }, { passive: true });
-  addEventListener('pointerdown', e => { if (!a || e.target === el || a.held) return; const x = e.clientX + scrollX, y = e.clientY + scrollY, d = Math.hypot(x - a.x, y - a.y - CFG.size / 2);
+  addEventListener('pointerdown', e => { if (!a || a.held || onBody(e.pageX, e.pageY)) return;   /* a press on its body is a reach to hold it, not a scare */ const x = e.clientX + scrollX, y = e.clientY + scrollY, d = Math.hypot(x - a.x, y - a.y - CFG.size / 2);
     if (d < CFG.size * 3.5 + 40) scare(x, y); else noticeD('tap', { x, y }); }, { passive: true });
-  addEventListener('pointermove', e => { if (!a || a.held || e.pointerType === 'touch') return; const x = e.clientX + scrollX, y = e.clientY + scrollY, near = Math.hypot(x - a.x, y - a.y - CFG.size / 2) < CFG.size * 2.5 + 50;
+  addEventListener('pointermove', e => { if (!a || a.held || e.pointerType === 'touch') return; const x = e.clientX + scrollX, y = e.clientY + scrollY, near = Math.hypot(x - a.x, y - a.y - CFG.size / 2) < CFG.size * 2.5 + 50 + clamp((mouseV - 300) * 0.12, 0, 170);   // flight distance grows with how fast the hand comes: a lunge is noticed from much farther than a slow reach
     if (near && !nearIn) { if (mouseV > 800) scare(x, y); else if (mouseV < 200) noticeD('cursor_slow', { x, y }); } nearIn = near; }, { passive: true });   // a hand coming in fast is a threat; a slow one earns a head tilt
   document.addEventListener('visibilitychange', () => { if (!document.hidden) noticeD('tab_back'); });
   window.MORTAL?.on?.('hugo', type => { if (type === 'BODY_READY') noticeD('hugo_ready'); });
@@ -281,7 +295,7 @@ window.SCION_BOOT = R => {
   // its two feet (page px): each on ink within 1 px (ink.js mask), the one test every perch passes
   // the drawn toe tips (dove3d.js R.toes, the toe bones projected to the page) as offsets from the point they were drawn at, laid on (x, y):
   // each toe within 1 px of ink (a stepping toe may be up while it walks); before the first perched frame, two feet either side of x
-  const toeOffs = () => { const T = R.toes, F = R.toesFor; return T && F && F.mode === 'perch' && performance.now() - F.at < 250 ? T.map(t => ({ dx: t.x - F.x, dy: t.y - F.y })) : null; };
+  const toeOffs = () => { const T = R.toes, F = R.toesFor; return T && F && F.mode === 'perch' && performance.now() - F.at < 600 ? T.map(t => ({ dx: t.x - F.x, dy: t.y - F.y })) : null; };
   const feetOnInk = (x, y) => { if (!INK || !INK.contact) return true; const o = toeOffs();
     if (o) { const n = o.filter(q => INK.contact(x + q.dx - 1.5, x + q.dx + 1.5, y + q.dy, 1).n > 0).length; return n >= (a && a.walk ? 1 : o.length); }
     const k = CFG.size / 82, f = 1.5 * k, g = 4.5 * k; return INK.contact(x - g, x - f, y, 1).n > 0 && INK.contact(x + f, x + g, y, 1).n > 0; };
@@ -321,7 +335,7 @@ window.SCION_BOOT = R => {
     }
     surfaces = out; ink = inkOut; surfAt = performance.now();
   }
-  addEventListener('resize', () => { surfAt = 0; });
+  addEventListener('resize', () => { surfAt = 0; if (a) a.resizedAt = performance.now(); });
   // Parallax: when the page scrolls, a dove nearer to you moves faster on screen than the page does.
   let lastSY = scrollY;
   addEventListener('scroll', () => {
@@ -350,21 +364,23 @@ window.SCION_BOOT = R => {
   const covers = (x, y) => ink.some(q => q.b > y - CFG.size && q.t < y - 4 && q.b < y + 4 && q.r > x - 30 && q.l < x + 30);   // words above the perch within its height; not the line it perches on (the perch sits at the glyph tops, inside that line's rect)
   // Best place to land near (x, y) in page coords; foot x is clamped onto the surface.
   // Where it has perched recently: a perch it just used is less inviting than one it has not tried (no groove-wearing).
-  const perchedAt = new Map();
+  const perchedAt = new Map(), noInkAt = new WeakMap();   // noInkAt: a ledge whose ink failed its feet, off the list for a while (kept by element: the scan rebuilds surfaces)
   const stale = s => { const l = perchedAt.get(s); return l === undefined ? 0 : Math.exp(-(performance.now() - l) / 90000); };
   function landingNear(x, y, avoid, fresh) {   // fresh: going somewhere for Hugo's sake, so a recently used perch is not penalised
     if (!surfAt || performance.now() - surfAt > 4000) scanSurfaces();
     let best = null, bd = Infinity;
     const top = scrollY + navB(), bottom = scrollY + innerHeight - 20;
     for (const s of surfaces) {
+      { const b = s.el && noInkAt.get(s.el); if (b && b.line === s.line && b.until > performance.now()) continue; }
       const r = surfRect(s); if (!r) continue;
       // only the stretch you can see: inside the screen, and inside its carousel's box (a card swiped off screen is not a perch)
       const c = s.clip, lo = Math.max(r.left + scrollX + 24, scrollX + 16, c ? c.l + 16 : -1e9), hi = Math.min(r.right + scrollX - 24, scrollX + innerWidth - 16, c ? c.r - 16 : 1e9);
       if (hi < lo) continue;
       let fx = clamp(x, lo, hi), sy = perchY(s, r, fx);
       if (s.kind !== 'card') { const L = r.left + scrollX, sn = INK && INK.snap(s.runs, fx - L, lo - L, hi - L, 8, 3); if (!sn) continue; fx = L + sn.x; sy = r.top + scrollY + sn.top; }   // feet onto the nearest letter's ink (a run 8 px+ wide when there is one), never the gap beside it
-      if (sy === null || sy < top + CFG.size * 2 || sy > bottom || (c && (sy < c.t || sy > c.b))) continue;  // room above for the bird (its own height, so a phone screen has perches too)
-      const d = Math.hypot(fx - x, (sy - y) * 1.3) + (s === avoid ? 400 : 0) + (s.kind === 'text' ? 0 : 20) + (fresh ? 0 : stale(s) * 260);
+      if (sy === null || sy < top + CFG.size * 2 || sy > bottom || (c && (sy < c.t || sy > c.b))) continue;
+      { const g = gapTo(fx, sy - CFG.size * 0.5, bodyR()); if (g && g.d < halfSpan() + 6) continue; }   // never down into someone's space (half a wingspan of air around every body)  // room above for the bird (its own height, so a phone screen has perches too)
+      const d = Math.hypot(fx - x, (sy - y) * 1.3) + (avoid && (s === avoid || s === avoid.s) ? 400 : 0) + (s.kind === 'text' ? 0 : 20) + (fresh ? 0 : stale(s) * 260);
       // The cover test (it scans every line of text) runs only for a spot that would win.
       if (d < bd && !covers(fx, sy, s)) {
         if (!feetOnInk(fx, sy)) { let ok = false; for (let k = 1; k <= 10 && !ok; k++) for (const q of [fx - k, fx + k]) { const qy = perchY(s, r, q); if (q >= lo && q <= hi && qy !== null && feetOnInk(q, qy)) { fx = q; sy = qy; ok = true; break; } } if (!ok) continue; }   // both feet on ink, or not a perch
@@ -453,18 +469,18 @@ window.SCION_BOOT = R => {
   // yaw/view in 15 degree steps: 0 = side-on toward `face`, +6 = facing you, -6 = flying straight away.
   const heading = (v, face) => face > 0 ? -v * 15 : 180 + v * 15;
   // Perched depth: a bird on a back-lane seam stays behind the content (smaller, and the words and cards in front of it hide it)
-  function drawPerch(fx, fy, yaw, face, row, breath = 0, walkPh = 0, roll = 0) {
+  function drawPerch(fx, fy, yaw, face, row, breath = 0, walkPh = 0, roll = 0, pitch = 0) {
     const back = !!(a && a.mode === 'perch' && a.spot && a.spot.z < 0), want = back ? window.DEPTH.SCALE[-1] : 1;
     const ps = a ? (a.ps = (a.ps ?? want) + (want - (a.ps ?? want)) * 0.12) : 1;   // eased per frame toward the lane's scale
     const clip = back ? behindCards({ l: fx - CFG.size, r: fx + CFG.size, t: fy - CFG.size * 1.3, b: fy + 4 }) : '';
-    R.set({ mode: 'perch', x: fx, y: fy, z: 0, scale: ps, heading: heading(yaw, face), pitch: 0, roll, row, walkPh, breath, clip });
+    R.set({ mode: 'perch', x: fx, y: fy, z: 0, scale: ps, heading: heading(yaw, face), pitch, roll, row, walkPh, breath, clip });
     el.style.transform = `translate(${fx - 32}px,${fy - CFG.size}px)`;
     shadow.style.transform = `translate(${fx}px,${fy}px) scale(${ps.toFixed(2)})`; shadow.style.opacity = clip ? 0 : 0.9;
   }
   function drawFly(bx, by, z, view, face, flapPh, glide, pitch, roll, groundY) {
     const s = depthScale(z);
     const clip = z < -4 ? behindCards({ l: bx - CFG.size * 1.6 * s, r: bx + CFG.size * 1.6 * s, t: by - CFG.size * s, b: by + CFG.size * 0.6 * s }) : '';
-    R.set({ mode: 'fly', x: bx, y: by, z, scale: 1, heading: heading(view, face), pitch, roll, flapPh, glide, clip });
+    R.set({ mode: 'fly', x: bx, y: by, z, scale: 1, heading: heading(view, face), pitch, roll, flapPh, glide, clip, breath: a ? a.flyB || 0 : 0, flatten: !!(a && a.fin) });
     el.style.transform = `translate(${bx - 32 * s}px,${by - CFG.size / 2 * s}px) scale(${s})`;
     // Shadow on the page plane: smaller and fainter the higher (and nearer to you) it is.
     const gap = groundY - by + Math.max(z, 0) * 0.6;
@@ -488,12 +504,12 @@ window.SCION_BOOT = R => {
     const H = window.__hugo, edge = pick(['top', 'left', 'top', 'left']), side = Math.random() < 0.5 ? -1 : 1;
     const x0 = edge === 'left' ? scrollX - 120 : edge === 'right' ? scrollX + innerWidth + 120 : scrollX + innerWidth * rand(0.2, 0.8);
     const y0 = edge === 'top' ? scrollY - 120 : scrollY + innerHeight * rand(0.15, 0.45);
-    const beside = hugoPlaced() ? landingNear(H.x + side * rand(50, 160), H.y, null, true) || hugoFloorSpot(H, H.x + side * 90) : null;
+    const beside = hugoPlaced() ? landingNear(H.x + side * rand(90, 200), H.y, null, true) || hugoFloorSpot(H, H.x + side * 90) : null;
     a = {
       id: agentId || window.MORTAL?.id('dove') || (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(16).slice(2, 10)),
       dt: 0, mode: 'fly', spot: null, x: x0, y: y0, vx: edge === 'left' ? 160 : edge === 'right' ? -160 : 0, vy: edge === 'top' ? 160 : 0, z: 40, vz: 0, view: 6, roll: 0, toT: 0,
       yaw: 6, face: edge === 'right' ? -1 : 1, head: 'look', phase: 0, glide: false,
-      target: beside ? { spot: beside, label: 'beside Hugo' } : { circle: circleOf(scrollX + innerWidth / 2, scrollY + innerHeight * 0.45, Math.min(innerWidth, innerHeight) * 0.28, side, performance.now() + 6000, 'view', true) },
+      target: beside ? { spot: beside, label: 'beside Hugo' } : { circle: circleOf(scrollX + innerWidth / 2, scrollY + innerHeight * 0.45, Math.min(innerWidth, innerHeight) * 0.28, side, performance.now() + 3000, 'view', true) },
       idle: 1, react: 0, beat: 0, seen: new Set(), spoke: 0, saidOld: false, walk: null, walkPh: 0, jump: 0, peckT: 0, preenT: 0,
       plan: rand(2, 4), intent: null, watchT: 2, restT: 0, gaze: 6, wantFace: 0, offT: 0,
     };
@@ -521,24 +537,28 @@ window.SCION_BOOT = R => {
 
   // Two takeoffs: relaxed (the slow first stage) and panic (straight up, frantic wings).
   function takeOff(target, why, panic) {
-    if (a.mode === 'perch' && !panic && !(a.crouch < 0)) { if (!(a.crouch > 0)) { a.crouch = 0.12; a.wingT = 0.16; } a.pendTake = [target, why]; return; }   // first a crouch and the first downstroke (perch tick), then the push-off; asked again mid-crouch (contact.js nudges it every frame): the same crouch, never restarted (restarting it froze the bird squashed, wings half open)
+    if (a.mode === 'perch' && !panic && !(a.crouch < 0)) { if (!(a.crouch > 0)) { a.crouch = a.crouch0 = rand(0.17, 0.26); a.wingT = 0; } a.pendTake = [target, why]; return; }   // first a crouch and the first downstroke (perch tick), then the push-off; asked again mid-crouch (contact.js nudges it every frame): the same crouch, never restarted (restarting it froze the bird squashed, wings half open)
     a.crouch = 0;
-    if (a.mode === 'perch') { a.vy = panic ? -420 : -260; const tx = target?.spot ? target.spot.x : mouse ? mouse.x : a.x + a.face; a.vx = (Math.sign(tx - a.x) || a.face) * 80; a.y -= R.bodyAbove; }
-    if (a.mode === 'perch') { a.vz = 160; a.toT = panic ? 0.2 : 0.7; a.view = a.yaw; if (panic) { a.panic = 1.2; speak('!!', 700); } }
-    a.mode = 'fly'; a.target = target; a.spot = null; a.walk = null; a.d0 = null; a.seq = null; a.sleepT = a.stretchT = a.shakeT = 0; clearPeck();
-    a.arc = target?.spot ? rand(-160, CFG.arcZ) : CFG.arcZ;
+    if (a.mode === 'perch' && !target?.spot) { a.avoidS = a.spot; a.avoidUntil = performance.now() + 3500; }
+    const launchG = a.mode === 'perch' ? gapTo(a.x, a.y - CFG.size * 0.5, bodyR(), rideHost()) : null;
+    if (a.mode === 'perch') { a.vy = panic ? -330 : -170; const tx = target?.spot ? target.spot.x : mouse ? mouse.x : a.x + a.face; a.vx = (Math.sign(tx - a.x) || a.face) * 80; a.y -= R.bodyAbove; }
+    if (launchG && launchG.d < 90) { a.vx = (Math.sign(launchG.nx) || a.face) * 110; a.vy = Math.min(a.vy, -230); }   // never launch through someone: off and away from the nearest body
+    if (a.mode === 'perch') { a.vz = 160; a.toT = panic ? 0.2 : 0.7; a.view = a.yaw; a.flyB = a.crouch0 ? -0.12 : -0.05; a.phase = Math.floor(a.phase || 0) + 0.3; if (panic) { a.panic = 1.2; speak('!!', 700); } }
+    a.mode = 'fly'; a.flyFor = 0; a.psi = null; a.aeroAt = null; a.fin = null; a.aimO = null; a.target = target; a.spot = null; a.walk = null; a.d0 = null; a.seq = null; a.sleepT = a.stretchT = a.shakeT = 0; clearPeck();
+    a.arc = target?.spot ? rand(-160, CFG.arcZ) : CFG.arcZ; a.bend = (Math.random() < 0.5 ? -1 : 1) * rand(0.35, 1);
     if (why) emit('ACTION', why);
   }
   function landOn(sp) {
     const pos = spotPos(sp); if (!pos) return;
-    a.settle = { dx: a.x - pos.x, dy: a.y - pos.y, t: 0 };   // touchdown: a damped spring (w 2pi*6 Hz, zeta .35: two visible bobs) from where it arrived onto the spot
-    a.mode = 'perch'; a.spot = sp; a.x = pos.x; a.y = pos.y; a.vx = a.vy = 0; a.glideWant = 0; a.idle = rand(0.8, 2); perchedAt.set(sp.s, performance.now()); a.perchSince = performance.now();
+    a.settle = null; a.yAdj = 0; a.yWant = null; a.landT = 0; a.landK = clamp(Math.hypot(a.vx, a.vy) / 160, 0.4, 1);   // touchdown: the approach put its feet on the spot; the impact is a squash through the legs (feet locked), never a bounce of the whole bird through the letter
+    a.mode = 'perch'; a.spot = sp; a.x = pos.x; a.y = pos.y; a.resizedAt = 0; if (!a.threat || performance.now() - a.threat.at > 3000) a.plan = Math.max(a.plan, rand(3.5, 8));
+    a.vx = a.vy = 0; a.glideWant = 0; a.idle = rand(0.8, 2); perchedAt.set(sp.s, performance.now()); a.perchSince = performance.now(); a.dwell = rand(10, 24);   // landed: it settles in (plan >= 3.5-8 s) before choosing the next thing (it used to launch a lap 0.1 s after touchdown)
     a.perchInfo = { kind: sp.s.kind, fs: sp.s.el && sp.s.el.nodeType === 1 ? parseFloat(getComputedStyle(sp.s.el).fontSize) : null, z: sp.z || 0 };
     window.MORTAL?.signal?.('dove', 'LANDED', { x: a.x, y: a.y });   // Hugo's cue
     if (sp.s.kind === 'hugo') { rodeHugo = performance.now(); if (sp.s.who === 'void') { emit('PAGE', 'perched on the Void mascot'); return; } emit('PAGE', 'perched on Hugo'); REL.ev('dove', 'landedNear', 'hugo', 0.1, { ride: 1 }); return; }
     // It has weight: whatever it lands on gives a little.
     const host = sp.s.kind === 'card' ? sp.s.el : sp.s.el.closest('h1,h2,h3,p,li,td') || sp.s.el;
-    host.animate({ translate: ['0 0', '0 3px', '0 0'] }, { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+    const dip = (3 * CFG.size / 82).toFixed(2); host.animate({ translate: ['0 0', `0 ${dip}px`, '0 0'] }, { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' });   // scaled to the bird's weight (a flat 3 px dip of the letter put its feet off the ink mask and it took off again)
     const title = headingOf(sp.s);
     emit('PAGE', `perched on ${sp.s.kind}${title ? ` · "${title.slice(0, 22)}"` : ''}`);
     if (title && !a.seen.has(title) && performance.now() - a.spoke > 5000) {
@@ -558,7 +578,11 @@ window.SCION_BOOT = R => {
   }
   let rodeHugo = -1e9;   // when it last rode a head (Hugo's or the mascot's): a chosen ride at most once a minute (landing on one by contact is not a choice)
   function act(it) {
-    if (!a) return; a.relRun = 0;
+    if (!a) return;
+    // A dove mostly sits: once down it stays 10-24 s (its own dwell) before it chooses to fly anywhere; a scare still sends it at once.
+    // Moves on its perch (a hop along, steps) are not flights. The kernel is told "not now" and picks something it can do here.
+    if (a.mode === 'perch' && it.do !== 'startle' && it.do !== 'hop_along' && DOVE_MOVES.has(it.do) && performance.now() - (a.perchSince || 0) < (a.dwell || 12) * 1000) { window.MORTAL?.ended?.('dove', false); a.plan = 0.6; return; }
+    a.relRun = 0;
     const p = it.p || { speed: 1, amp: 1, durK: 1, side: a.face || 1, before: 0, after: 0 }, now = performance.now();   // this execution's speed, size, side, length (the kernel's vary())
     a.intent = it; a.plan = it.minT || rand(...CFG.think);   // the action's own minimum time; the agent's intents keep its pace
     if (a.sleepT > 0 && it.do !== 'sleep') { a.sleepT = 0; a.shakeT = 0.35; a.shakeA = 5; }   // woken: a shake first
@@ -570,7 +594,7 @@ window.SCION_BOOT = R => {
     switch (it.do) {
       // ---- patch 5: the rest of its repertoire ----
       case 'hop_letter': { const sp = nearPerch(a.x + p.side * (60 + 140 * p.amp), a.y + rand(-30, 30), 260); if (sp) go(sp, 'a hop'); else cant(); break; }
-      case 'hop_along': if (a.mode === 'perch') { a.jump = 0.35; a.wingT = 0.3; a.walk = { to: a.x + p.side * (40 + 60 * p.amp), k: 1.3 * p.speed }; } else cant(); break;
+      case 'hop_along': if (a.mode === 'perch') { a.jump = 0.3; a.wingT = 0.16; a.walk = { to: a.x + p.side * (40 + 60 * p.amp) * (CFG.size / 82 + 0.4), k: 1.3 * p.speed }; } else cant(); break;   // one wing-flick, folded again before it lands
       case 'glide_card': { const sp = cardBelow(p.side); if (sp) { go(sp, 'a glide down'); a.glideWant = 1; } else cant(); break; }
       case 'lap': takeOff({ circle: circleOf(scrollX + innerWidth / 2, scrollY + innerHeight * 0.5, Math.min(innerWidth, innerHeight) * (0.2 + 0.12 * p.amp), p.side, now + (2.5 + 3 * p.durK) * 1000, 'view', false, p.speed) }, 'a lap of the page'); break;
       case 'circle_cursor': if (mouse) takeOff({ circle: circleOf(mouse.x, mouse.y, 80 + 70 * p.amp, p.side, now + (2.5 + 2.5 * p.durK) * 1000, 'cursor', false, p.speed) }, 'round the visitor'); else cant(); break;
@@ -589,7 +613,7 @@ window.SCION_BOOT = R => {
       case 'head_bob': a.bobT = 0.9 + 0.8 * p.durK; break;
       case 'shake': a.shakeT = 0.45 + 0.35 * p.durK; a.shakeA = 5 + 5 * p.amp; break;
       case 'ruffle': puff(1.4 * p.durK); setTimeout(() => { if (a && a.mode === 'perch') { a.shakeT = 0.4; a.shakeA = 6; } }, 1200 * p.durK); break;
-      case 'stretch_wing': a.stretchT = 1.1 + 0.8 * p.durK; a.stretchPh = 0.28 + 0.17 * p.amp; break;
+      case 'stretch_wing': a.stretchT = 0.26 + 0.1 * p.durK; a.stretchPh = 0.28 + 0.17 * p.amp; break;
       case 'sleep': a.sleepT = 8 + 8 * p.durK; a.restT = a.sleepT; break;
       case 'visit': { if (it.target) a.seen.add(it.target); const sp = spotOn(it.target); if (sp) go(sp, null); else window.MORTAL?.done('dove'); break; }
       case 'eat': if ((REL.foods || []).some(f => f.st !== 'gone')) a.eatWish = performance.now() + 15000; else cant(); break;   // no food on the page: nothing to eat (never a peck at air)   // the agent asked to eat: food wins its next beat even outside a meal
@@ -648,6 +672,7 @@ window.SCION_BOOT = R => {
     { id: 'sleep', cat: 'rest', dur: 12, perch: 1, words: ['~night'], u: c => (c.quiet ? 0.1 + 0.6 * c.fatigue + 0.5 * c.env.sleepy : 0) },
   ].map(d => (d.perch ? { ...d, u: (c, e) => (c.flying ? 0 : typeof d.u === 'function' ? d.u(c, e) : d.u) } : d));   // perch moves are for a perched bird
   const DOVE_DUR = Object.fromEntries(DOVE_REP.map(d => [d.id, d.dur]));
+  const DOVE_MOVES = new Set(DOVE_REP.filter(r => r.move).map(r => r.id).concat(['approach', 'visit_hugo']));   // its own flights (act() holds them back during the dwell)
   if (window.MORTAL && window.MORTAL.repertoire) window.MORTAL.ready.then(() => window.MORTAL.repertoire('dove', DOVE_REP));
   let hugoNearWas = false;
   const mascotNear = () => { const v = window.CONTACT?.get('void'); return v && !v.held && !v.air && Math.abs(v.vx || 0) < 5 && v.y > scrollY + 60 && v.y < scrollY + innerHeight + 10 ? { dist: Math.hypot(v.x - a.x, v.y - a.y) } : null; };   // the Void mascot standing in view
@@ -675,7 +700,8 @@ window.SCION_BOOT = R => {
   function peckWord() {
     a.peckT = 0.9;
     REL.ev('dove', 'forage', null, 0.05);   // a word is not a meal: eating is the food loop
-    const sp = a.spot; if (!sp.s.range || !(window.CSS && CSS.highlights && window.Highlight)) return;
+    const sp = a.spot; if (sp.s.el && parseFloat(getComputedStyle(sp.s.el).fontSize) > 30) return;   // a headline is not a word to mark: the whole name lit up blue on white (owner 12-24)
+    if (!sp.s.range || !(window.CSS && CSS.highlights && window.Highlight)) return;
     const bx = a.x + a.face * 22 - scrollX, by = a.y + 6 - scrollY;
     let cp = document.caretRangeFromPoint?.(bx, by);
     if (!cp && document.caretPositionFromPoint) {
@@ -814,10 +840,14 @@ window.SCION_BOOT = R => {
         const tp = a.mode === 'fly' && a.target?.spot && spotPos(a.target.spot);
         if (tp && Math.hypot(tp.x - h.x, tp.y - h.y) > 250) break;   // already on its way somewhere well clear of him
         const away = Math.sign(a.x - h.x) || a.face, x = o.x != null ? o.x : a.x + away * rand(250, 400), why = o.panic ? 'bolted from Hugo' : 'away from Hugo';
+        // flushed again and again: each flush within 12 s goes farther and off his ledge (it used to hop back onto the same heading every 1.2 s for 20 s)
+        const nowF = performance.now(); a.fleeN = nowF - (a.fleeAt || -1e9) < 12000 ? (a.fleeN || 0) + 1 : 1; a.fleeAt = nowF;
         let best = null, bd = -1;   // away and up: of a few places, the one farthest from him
-        for (const [tx, ty] of [[x, a.y - rand(60, 220)], [x, a.y - 320], [a.x + away * 600, a.y]]) {
-          const sp = landingNear(tx, ty); if (!sp) continue;
-          const dd = Math.hypot(sp.x - h.x, sp.y - h.y); if (dd > bd) { bd = dd; best = sp; }
+        const cands = [[x, a.y - rand(60, 220)], [x, a.y - 320], [a.x + away * 600, a.y]];
+        if (a.fleeN > 1) for (let i = 0; i < 6; i++) cands.push([scrollX + rand(60, innerWidth - 60), scrollY + rand(navB() + 80, innerHeight - 40)]);
+        for (const [tx, ty] of cands) {
+          const sp = landingNear(tx, ty, a.spot); if (!sp) continue;
+          const dd = Math.hypot(sp.x - h.x, sp.y - h.y) - (a.fleeN > 1 && Math.abs(sp.y - h.y) < 30 ? 260 : 0); if (dd > bd) { bd = dd; best = sp; }
         }
         if (best) takeOff({ spot: best, label: best.label }, why, o.panic); else if (a.mode === 'perch') takeOff(null, why, o.panic);
         break;
@@ -904,7 +934,7 @@ window.SCION_BOOT = R => {
 
   // Caught: press on the bird and it is in your hand (flapping toward it); let go and it leaves your hand its own way.
   let hand = { x: 0, y: 0 }, hv = { x: 0, y: 0 }, hp = null, ht = 0, lastDoveDown = 0, dovePointer = null, caughtAt = 0, catchX = 0, catchY = 0, carried = false;
-  el.addEventListener('pointerdown', e => {
+  const grab = e => {
     const now = performance.now();
     if (a && a.held && a.heldBy !== 'hugo') return;
     if (a) {   // press: it is in your hand (even out of Hugo's); let go and it leaves
@@ -919,7 +949,17 @@ window.SCION_BOOT = R => {
       REL.ev('visitor', 'grabbed', 'dove', a.stress);
     }
     lastDoveDown = now;
-  });
+  };
+  // The bird never takes a click from the page: its layer is pointer-events:none, so a link or a word under it gets every click and
+  // selection. It is caught by a deliberate press-and-hold on its drawn body (0.3 s, the pointer kept still), and the click that
+  // release would make is then swallowed so the link under it does not also fire.
+  const onBody = (px, py) => { if (!a || a.hiddenUntil) return false; const b = bodyAt(), k = a.mode === 'perch' ? 1 : depthScale(a.z || 0); return Math.hypot(px - b.x, py - b.y) < (CFG.size * 0.55 + 4) * k; };
+  let holdT = 0, holdAt = null, grabbedAt = -1e9;
+  addEventListener('pointerdown', e => { if (e.button > 0 || !onBody(e.pageX, e.pageY)) return; holdAt = { x: e.clientX, y: e.clientY, e };
+    clearTimeout(holdT); holdT = setTimeout(() => { if (!holdAt) return; const q = holdAt.e; holdAt = null; grabbedAt = performance.now(); grab({ pageX: q.pageX, pageY: q.pageY, clientX: q.clientX, clientY: q.clientY, pointerId: q.pointerId, preventDefault() {} }); }, 300); }, { capture: true, passive: true });
+  addEventListener('pointermove', e => { if (holdAt && Math.hypot(e.clientX - holdAt.x, e.clientY - holdAt.y) > 8) { holdAt = null; clearTimeout(holdT); } }, { capture: true, passive: true });
+  addEventListener('pointerup', () => { holdAt = null; clearTimeout(holdT); }, { capture: true, passive: true });
+  addEventListener('click', e => { if (performance.now() - grabbedAt < 30000) { e.preventDefault(); e.stopPropagation(); grabbedAt = -1e9; } }, { capture: true });
   addEventListener('pointermove', e => {
     if (!a || !a.held || a.heldBy === 'hugo') return;
     if (Math.hypot(e.clientX - catchX, e.clientY - catchY) > 24) carried = true;
@@ -955,11 +995,13 @@ window.SCION_BOOT = R => {
   // ---------- life loop ----------
   let last = performance.now();
   function tick(now) {
+    const tk0 = performance.now(); queueMicrotask(() => { window.__doveTickMs = performance.now() - tk0; });
     const dt = Math.min((now - last) / 1000, 0.1); last = now;   // a slow page still gets near-real-time flight (it was 0.05: slow motion at a few fps)
     requestAnimationFrame(tick);
 
     if (corpse) { // the body falls; nothing catches it
-      corpse.vy += 1200 * dt; corpse.y += corpse.vy * dt; corpse.rot += 300 * dt;
+      corpse.vy += CFG.size * 39 * dt;   // g at the bird's own scale: 9.81 m/s2 with its ~25 cm standing height = size px
+      corpse.y += corpse.vy * dt; corpse.rot += 300 * dt;
       drawFly(corpse.x, corpse.y, corpse.z, corpse.yaw, corpse.face, 0.25, true, corpse.rot, corpse.rot * 0.4, corpse.y + 400);
       if (corpse.y > scrollY + innerHeight + 200) { corpse = null; R.set({ visible: false }); shadow.style.opacity = 0; }
       return;
@@ -1017,7 +1059,7 @@ window.SCION_BOOT = R => {
     preen_chest: { w: 1,   quiet: 1, run: () => ({ dur: rand(1.0, 1.6), nod: rand(30, 40), jitter: 1 }) },   // beak into the breast feathers
     peck:        { w: 1.5, run: () => { a.peckT = 0.9; if (a.spot.s.range) setTimeout(() => a && a.mode === 'perch' && peckWord(), 450); return { dur: 0.9 }; } },
     steps:       { w: 2,   run: c => { a.walk = { to: c.stepTo, k: c.k }; return { dur: 0.3 }; } },
-    stretch:     { w: 0.6, run: () => { a.stretchT = rand(0.8, 1.2); a.stretchPh = rand(0.28, 0.42); return { dur: a.stretchT }; } },
+    stretch:     { w: 0.6, run: () => { a.stretchT = rand(0.24, 0.36); a.stretchPh = rand(0.28, 0.42); return { dur: a.stretchT }; } },
     turn:        { w: 1.2, run: () => { a.wantFace = -a.face; return { dur: 0.6 }; } },
     bob:         { w: 1,   run: () => { a.bobT = rand(0.5, 0.9); return { dur: a.bobT }; } },
     coo:         { w: 0,   run: () => { a.displayT = rand(1.8, 2.8); puff(a.displayT); return { dur: a.displayT, coo: 1 }; } },   // bow, puffed chest, turning
@@ -1072,6 +1114,11 @@ window.SCION_BOOT = R => {
         if (m.coo) o.nod = 22 * Math.max(0, Math.sin(now / 1000 * Math.PI * 2 * 1.4));   // the bow, ~1.4 a second, chest puffed
       }
     } else if (!perched) a.mx = null;
+    // Gaze: a pigeon's head never rests; it re-aims in small saccades (a jump, then a hold) at irregular intervals (log-normal,
+    // ~0.25-2 s), each under 12 deg, under whatever the micro-act is doing. Asleep: a faint drift. This is what keeps a perched bird from ever reading as frozen.
+    if (perched) { if (!a.gz || now > a.gz.at) { const sl = a.sleepT > 0, k = sl ? 0.15 : 1;
+        a.gz = { at: now + Math.exp(rand(Math.log(250), Math.log(sl ? 3000 : 1900))), tw: clamp((a.gz ? a.gz.tw : 0) + rand(-11, 11) * k, -14 * k, 14 * k), tl: clamp((a.gz ? a.gz.tl : 0) + rand(-7, 7) * k, -9 * k, 9 * k), nd: rand(-4, 4) * k }; }
+      o.twist += a.gz.tw; o.tilt += a.gz.tl; o.nod += a.gz.nd; }
     if (perched && a.walk) { const q = (a.walkPh * 2) % 1; o.nod += q < 0.22 ? 16 * q / 0.22 - 4 : 16 * (1 - (q - 0.22) / 0.78) - 4; }   // two bobs a stride
     if (perched && a.bobT > 0) o.nod += 10 * Math.max(0, Math.sin(now / 1000 * Math.PI * 2 * 3));
     // blinks every 2-6 s, one in five a double; asleep: eyes shut
@@ -1087,18 +1134,42 @@ window.SCION_BOOT = R => {
     // the crouch counts down first: the early returns below (perch vanished, out of view...) ask for a takeoff every frame and
     // used to skip this, so the bird stayed crouched, wings half open, for as long as the reason lasted (77 s on the mascot's head)
     if (a.crouch > 0 && (a.crouch -= dt) <= 0) { a.crouch = -1; const [tg, why] = a.pendTake || []; a.pendTake = null; takeOff(tg, why); return; }   // the crouch is done: off
-    const pos = spotPos(a.spot), cb = a.spot.s.clip;
+    // The page reflowed under it (a resize): once layout settles it looks again, and steps or hops onto the ink that is under it now
+    // instead of standing on the old letter shapes (its feet were 7 px into a glyph after a resize).
+    if (a.resizedAt && now - a.resizedAt > 250 && a.spot.s.kind !== 'hugo') { a.resizedAt = 0; scanSurfaces(); const sp = landingNear(a.x, a.y, null, true);
+      if (sp) { const d = Math.hypot(sp.x - a.x, sp.y - a.y); if (d < 2.5 && sp.s.el === a.spot.s.el) a.spot = sp; else return takeOff({ spot: sp, label: 'resettled' }, 'the page moved under it'); } }
+    let pos = spotPos(a.spot); const cb = a.spot.s.clip;
+    // A step that would drop or climb onto a letter of another height (x-height to cap, a gap's floor) is not a step: it stops at the
+    // edge (it walked straight down 30 px into a lower glyph and back up, a frame at a time).
+    if (pos && a.lastStep && a.lastPY != null && Math.abs(pos.y - a.lastPY) > Math.max(2, CFG.size * 0.15)) { a.spot.dx -= a.lastStep; a.walk = null; a.idle = rand(0.4, 1); pos = spotPos(a.spot); }
+    a.lastStep = 0;
     if (!pos || pos.r.width === 0) return takeOff(null, 'perch vanished');
     if (cb && (pos.x < cb.l + 8 || pos.x > cb.r - 8)) return takeOff(null, 'perch swiped away');   // its card left the carousel's view
     if (a.spot.z < 0 && window.DEPTH && !window.DEPTH.at(pos.y).lanes.includes(-1)) { const sp = landingNear(a.x, a.y, a.spot); return takeOff(sp ? { spot: sp } : null, 'the back lane closed'); }   // w left its range
-    a.x = pos.x; a.y = pos.y;
+    a.x = pos.x; a.y = pos.y; a.lastPY = pos.y;
+    // Someone coming: it makes room before they reach it (a few quick steps along its ledge, or a short flight away), instead of
+    // being shoved off when they arrive. Lead time grows with how fast they close in.
+    if (a.spot.s.kind !== 'hugo' && !a.held && now > (a.yieldAt || 0)) { const g = gapTo(a.x, a.y - CFG.size * 0.5, bodyR());
+      if (g) { const closing = Math.max(0, -(g.vx * g.nx + g.vy * g.ny)); if (g.d < halfSpan() * 0.6 + closing * 0.55) { a.yieldAt = now + 1200;
+        const away = Math.sign(g.nx) || a.face, wx = a.x + away * CFG.size * 2.6, room = wx > pos.r.left + scrollX + 12 && wx < pos.r.right + scrollX - 12;
+        if (room && closing < 90 && !a.walk) { a.walk = { to: wx, k: 1.7 }; a.wantFace = away; emit('ACTION', 'steps aside for ' + g.id); }
+        else { let sp = null; for (const [tx, ty] of [[a.x + away * 200, a.y - 40], [a.x + away * 320, a.y - 140]]) { sp = landingNear(tx, ty, a.spot); if (sp) break; }
+          a.crouch = -1; return takeOff(sp ? { spot: sp, label: 'out of the way' } : null, 'making room for ' + g.id); } } } }
+    // Rest on the ink actually under the toes: the perch height is read at the foot point, but the toes stand a few px either side,
+    // where a curved letter top (o, a, e) is lower; the body settles until the first toe meets its own ink (it hovered 1-2 px above it).
+    { const o = a.spot.s.kind !== 'hugo' && INK && INK.supportTop ? toeOffs() : null; let want = 0;
+      if (o) { let lo = null, hi = null; for (const q of o) { const t = INK.supportTop(a.x + q.dx - 0.5, a.x + q.dx + 0.5, a.y + q.dy - 5, a.y + q.dy + 5); if (t !== null) { const y = t - q.dy - a.y; lo = lo === null ? y : Math.min(lo, y); hi = hi === null ? y : Math.max(hi, y); } }
+        if (lo !== null) want = clamp(hi - lo < 2.5 ? (lo + hi) / 2 : lo, -4, 4); }   // both toes within half their height difference of the ink (on a 1 px hairline, resting on the higher toe left the other 1+ px in the air)
+      if (Math.abs(want - (a.yAdj || 0)) > 0.35 || a.walk) a.yWant = want;   // a dead band: the ink is measured in half-pixel steps, and chasing each one made the feet shimmer 0.25 px a frame
+      a.yAdj = (a.yAdj || 0) + ((a.yWant ?? want) - (a.yAdj || 0)) * Math.min(1, dt * 14); a.y += a.yAdj; }
     // ink.js HARD invariant: both feet on the page's own ink (glyph pixels, a drawn rule, painted UI) within 1 px, every frame; else the
     // nearest ink within a hop of 12 px, else off (a body is not page: riding Hugo is exempt)
-    if (INK && INK.contact && a.spot.s.kind !== 'hugo' && !feetOnInk(a.x, a.y)) {
+    if (INK && INK.contact && a.spot.s.kind !== 'hugo' && now - (a.perchSince || 0) > 150 && !feetOnInk(a.x, a.y)) {   // judged once the feet have taken the weight (the first frames still carry the flight's tilt)
       const s = a.spot.s, r = pos.r; let fix = null;
       for (let d = 1; d <= 12 && !fix; d++) for (const dx of [-d, d]) { const x = a.x + dx, y = s.range ? perchY(s, { left: r.left, top: r.top }, x) : a.y; if (y !== null && feetOnInk(x, y)) { fix = { dx, y }; break; } }
       if (!fix && INK.refresh) { INK.refresh(); if (feetOnInk(a.x, a.y)) fix = { dx: 0, y: a.y }; }   // measured again before it is judged on air
-      if (!fix) { a.crouch = -1; return takeOff(null, 'no ink under its feet'); }   // at once, no crouch: there is nothing to crouch on
+      if (!fix && window.SCION_DEBUG) (window.__doveNoInk = window.__doveNoInk || []).push({ t: now, x: a.x, y: a.y, kind: s.kind, since: now - a.perchSince, offs: toeOffs(), toes: R.toes, F: R.toesFor, c: (toeOffs() || [{ dx: -1, dy: 0 }, { dx: 1, dy: 0 }]).map(q => [INK.contact(a.x + q.dx - 1.5, a.x + q.dx + 1.5, a.y + q.dy, 1).n, INK.supportTop(a.x + q.dx - 1.5, a.x + q.dx + 1.5, a.y + q.dy - 10, a.y + q.dy + 10)]) });
+      if (!fix) { a.crouch = -1; noInkAt.set(a.spot.s.el, { line: a.spot.s.line, until: now + 20000 }); return takeOff(null, 'no ink under its feet'); }   // and that ledge is off its list for 20 s (it bounced on and off one card eight times)   // at once, no crouch: there is nothing to crouch on
       a.spot.dx += fix.dx; a.x += fix.dx; a.y = fix.y;
     }
     const dazed = REL.body('dove').dazed > 0, rel = a.rel && !a.rel.fin ? a.rel : null;
@@ -1130,7 +1201,7 @@ window.SCION_BOOT = R => {
       a.walk = { to: clamp(mouse.x - 45 * Math.sign(dx), minX, maxX) };
 
     let row = a.head, lift = 0, roll = 0;
-    const turnTo = (want, rate = 14) => { a.yaw += clamp(want - a.yaw, -dt * rate, dt * rate); };
+    const turnTo = (want, rate = 14) => { a.yawWant = want; [a.yaw, a.yawV] = spring(a.yaw, a.yawV || 0, want, rate * 0.75, 1, dt); a.yawV = clamp(a.yawV, -rate * 1.6, rate * 1.6); };   // a turn eases in and out (critically damped), never a constant-rate swivel
     for (const k of ['stretchT', 'shakeT', 'sleepT']) a[k] = (a[k] || 0) - dt;
     if (a.seq && a.seq.length && !a.walk && !dazed) {   // a scripted run of head poses (look around, a tilt): one at a time, each its own length
       const q = a.seq[0]; if (q.t0 == null) { q.t0 = now; a.head = q.head; a.gaze = q.gaze; } if (now - q.t0 > q.t * 1000) a.seq.shift(); a.idle = Math.max(a.idle, 0.4);
@@ -1138,7 +1209,8 @@ window.SCION_BOOT = R => {
     if (a.shakeT > 0) { roll = Math.sin(now / 1000 * Math.PI * 2 * 11) * (a.shakeA || 6) * clamp(a.shakeT / 0.4, 0, 1); puff(0.2); }   // a shake: the body rolls about its feet, feathers out
 
     if (a.jump > 0) { // clicked: a startled little jump
-      a.jump -= dt; lift = Math.sin(clamp(1 - a.jump / 0.45, 0, 1) * Math.PI) * 30; turnTo(6, 20); row = 'look';
+      if (!(a.jump0 > 0) || a.jump > (a.jumpLast ?? 0) + 1e-6) a.jump0 = a.jump;   // a new hop: its arc runs over its own length (a 0.3 s hop started 87% up, a 17 px pop)
+      a.jump -= dt; a.jumpLast = a.jump; lift = Math.sin(clamp(1 - a.jump / a.jump0, 0, 1) * Math.PI) * 30 * Math.min(1, CFG.size / 40); turnTo(6, 20); row = 'look';   // a hop about its own height (30 px flat sent the 16 px phone dove two bodies up)
     } else if (dazed) { // seeing stars for a few seconds: head tilted, swaying
       row = 'tilt'; a.yaw = 3 + Math.sin(now / 300) * 2; a.walk = null;
     } else if (a.walk && a.spot.s.kind === 'hugo') a.walk = null;   // riding a head: no walking about up there (its x is his)
@@ -1152,9 +1224,8 @@ window.SCION_BOOT = R => {
           const k = a.walk.k || 1;   // creeping slow, hop-following quick
           a.walkPh = (a.walkPh + dt * k / CFG.walkCycle) % 1;
           // Body speed matched to the stride in the frames, so the planted foot does not slide.
-          a.spot.dx += dir * Math.min(Math.abs(d), CFG.stride / CFG.walkCycle * dt * k);
+          a.lastStep = dir * Math.min(Math.abs(d), CFG.stride * (CFG.size / 82) / CFG.walkCycle * dt * k);   // the stride scales with the bird (46 px a cycle is the 82 px dove's; the 16 px one walked 4 bodies a second, feet skating) a.spot.dx += a.lastStep;
           row = 'walk';
-          lift = Math.abs(Math.sin(a.walkPh * Math.PI * 2)) * 1.2;
         }
       }
     } else {
@@ -1185,14 +1256,56 @@ window.SCION_BOOT = R => {
     if (a.wingT > 0) row = 'flap';   // a flash of the wings
     if (a.stretchT > 0 && !a.walk) row = 'flap';   // a stretch: wings held open (the phase is set below); its toes stay on the ink (ink.js)
     if (a.sleepT > 0 && !a.walk) { row = 'preen'; a.head = 'preen'; }   // asleep: head tucked, slow breathing
-    const breath = a.crouch > 0 ? -0.14 : a.walk ? 0 : Math.sin(now / 1000 * Math.PI * 2 * CFG.breathHz * (a.sleepT > 0 ? 0.5 : 1 + p)) * (a.sleepT > 0 ? 0.022 : 0.016);   // crouching: squashed, wings opening
+    // Breathing that never ticks like a metronome: its rate and depth drift on slow, unrelated waves.
+    const bHz = CFG.breathHz * (a.sleepT > 0 ? 0.5 : 1 + p) * (1 + 0.14 * Math.sin(now / 4700) + 0.08 * Math.sin(now / 1730 + 1.3));
+    a.brPh = ((a.brPh || 0) + dt * bHz) % 1; const bAmp = (a.sleepT > 0 ? 0.022 : 0.016) * (1 + 0.25 * Math.sin(now / 6100 + 0.7));
+    let breath = a.walk ? 0 : Math.sin(a.brPh * Math.PI * 2) * bAmp, lean = 0;
+    // The crouch before takeoff: weight down into the legs and forward over the feet, eased in over its 0.17-0.26 s (it snapped to -0.14)
+    if (a.crouch > 0 && a.crouch0) { const u = clamp(1 - a.crouch / a.crouch0, 0, 1), e = Math.sin(u * Math.PI / 2); breath = breath * (1 - e) - 0.12 * e; lean = 9 * e; }
+    // The touchdown taken in the legs: a squash that peaks ~60 ms after contact and recovers with no rebound, plus a nod forward; the feet never move
+    if (a.landT != null) { a.landT += dt; const t = a.landT / 0.07, k = a.landK || 0.7; if (t > 6) a.landT = null; else { const im = t * Math.exp(1 - t); breath -= 0.11 * k * im; lean += 7 * k * im; } }
     let sx = a.x, sy = a.y - lift;
-    if (a.settle) { const S = a.settle; S.t += dt; const k = Math.exp(-13.2 * S.t) * Math.cos(35.3 * S.t); sx += S.dx * k; sy += S.dy * k; if (S.t > 0.4) a.settle = null; }   // touchdown: a damped spring from where it arrived onto the spot (w 2pi*6, zeta .35)
-    drawPerch(sx, sy, a.yaw, a.face, row, breath, a.walkPh, roll);
+    drawPerch(sx, sy, a.yaw, a.face, row, breath, a.walkPh, roll, lean);
+    if (a.crouch > 0 && a.crouch0 && a.crouch < a.crouch0 * 0.55) { row = 'flap'; R.set({ row, flapPh: 0.3 }); }   // late in the crouch the wings lift open: the launch's first downstroke starts from there
     if (a.wingT > 0) R.set({ flapPh: (now / 180) % 1 }); else if (a.stretchT > 0) R.set({ flapPh: a.stretchPh || 0.35 });
   }
 
+  // Free flight carried by its wings (owner 12-24: "wings carry weight, bank into turns, lose and gain height with effort"). A heading (psi: 0 to
+  // the right, 90 deg toward you), an airspeed u, a climb w and a bank phi. Lift acts along the banked wings: a turn IS a bank, and in a bank less
+  // of the lift holds it up, so it sinks or beats harder. Slow wings stall; height is bought with beats or with speed and paid back in a glide.
+  const GB = 640, D2 = Math.PI / 180, wrapA = q => Math.atan2(Math.sin(q), Math.cos(q));
+  function cruise(gx) {   // the air over the words between here and there: it flies above them, not across them
+    const l = Math.min(a.x, gx) - 20, r = Math.max(a.x, gx) + 20, lo = scrollY + navB() + CFG.size * 1.2; let y = 1e9;
+    for (const q of ink) if (q.r > l && q.l < r && q.b > scrollY + navB() && q.t < scrollY + innerHeight && q.t < Math.max(a.y, a.goalY ?? a.y) + 10 && q.t > Math.min(a.y, a.goalY ?? a.y) - 140) y = Math.min(y, q.t);
+    return y > 1e8 ? null : Math.max(lo, y - CFG.size * 1.5); }
+  function aero(dt, goal, zG, landing, vmax) {
+    const cap = (v, l, h) => Math.max(l, Math.min(h, v)); let gy = goal.y; const gx = goal.x - a.x, hor0 = Math.abs(gx);
+    a.goalY = goal.y; if ((a.cruT = (a.cruT || 0) - dt) <= 0) { a.cruT = 0.25; a.cruY = cruise(goal.x); }
+    if (a.cruY != null && hor0 > 70) { const k = Math.min(1, (hor0 - 70) / 60); gy = Math.min(gy, gy + (a.cruY - gy) * k); }
+    const gz = (zG || 0) - a.z, hor = Math.hypot(gx, gz * 0.7);
+    if (a.psi == null || a.aeroAt == null || performance.now() - a.aeroAt > 300) { a.psi = Math.atan2(a.vz * 0.5, a.vx || a.face * 40); a.phi = 0; a.need = 1; }
+    a.aeroAt = performance.now(); a.psi = Math.atan2(a.vz, Math.abs(a.vx) < 1e-3 && Math.abs(a.vz) < 1e-3 ? a.face : a.vx); let u = Math.max(24, Math.hypot(a.vx, a.vz)), w = -a.vy;
+    let d = wrapA(Math.atan2(gz * 0.7, gx) - a.psi); if (Math.abs(d) > 2) d = (Math.cos(a.psi) >= 0 ? 1 : -1) * (a.z > 70 ? -1 : 1) * Math.abs(d);   // right about: round toward you when there is air, else away
+    if (hor < 26) d *= hor / 26;
+    const phiW = cap(1.5 * d, -0.98, 0.98) * cap(u / 80, 0.25, 1); a.phi += (phiW - a.phi) * (1 - Math.exp(-dt * 6.5));   // the roll comes first, the turn follows from it
+    a.psi += GB * 0.8 * Math.tan(a.phi) / Math.max(u, 62) * dt;
+    const uW = landing ? Math.min(vmax * 0.72, 40 + Math.sqrt(2 * 85 * Math.max(0, hor - 12))) : Math.min(vmax * 0.66, 70 + hor * 1.4), tt = Math.max(0.34, hor / Math.max(u, 50));
+    const wW = cap((a.y - gy) / tt * 1.15, -190, a.panic > 0 ? 210 : 125), n = cap((GB + (wW - w) * 7) / Math.cos(a.phi), 0.1 * GB, 2.3 * GB);   // the lift it asks of its wings
+    const still = GB * 1.55 * (u / 105) ** 2, drag = 46 * (u / 160) ** 2 + 34 * Math.min(4, (n / GB) ** 2 * (105 / u) ** 2);   // what set wings give at this speed; what the air takes
+    const pull = (uW - u) * 2.4 + drag + GB * 0.55 * w / Math.max(u, 70), want = cap(pull / 380, 0, 1.2) + cap((n - still) / GB, 0, 1.2) + (a.toT > 0 ? 0.7 * a.toT / 0.7 : 0);
+    a.need += (want - a.need) * Math.min(1, dt * 9);
+    a.glHold = (a.glHold || 0) - dt; const gl = want < (a.glide ? 0.42 : 0.2) && !(a.toT > 0) && !(a.clapT > 0) && !(landing && hor < 60);
+    if (gl !== !!a.glide && (a.glHold <= 0 || want > 0.9)) { a.glide = gl; a.glHold = gl ? rand(0.3, 0.7) : 1.7 / CFG.flapHz; }
+    const beat = a.glide ? 0 : cap(a.need, 0.25, 1.5); if (!a.glide) a.phase += dt * CFG.flapHz * (0.72 + 0.5 * beat);
+    const lift = Math.min(n, still + (a.glide ? 0 : GB * 1.25 * Math.max(0.6, beat))) * (a.glide ? 1 : 1 + 0.5 * Math.sin(a.phase * 2 * Math.PI));   // each downstroke lifts it, each upstroke lets it sink a little
+    w += (lift * Math.cos(a.phi) - GB) * dt; w = cap(w, -330, 260); u += ((a.glide ? 0 : 380 * beat) - drag - GB * 0.55 * w / Math.max(u, 70) + Math.min(0, uW - u) * (landing ? 4 : 1.6)) * dt; u = cap(u, 24, vmax);
+    a.vx = u * Math.cos(a.psi); a.vz = u * Math.sin(a.psi); a.vy = -w; a.aoa = cap((n / GB) * (105 / Math.max(u, 45)) ** 2 * 5, 2, 24); a.climb = Math.atan2(w, u) / D2; a.uAir = u;
+    a.face = Math.cos(a.psi) >= 0 ? 1 : -1; a.view = Math.asin(cap(Math.sin(a.psi), -1, 1)) / D2 / 15; a.roll = a.phi / D2 * a.face; }
+
   function flyTick(dt, now, p) {
+    // Lost off the side of the world (a shove, a resize): back in from the nearer edge, never gone for good.
+    if (!a.held && !a.hiddenUntil && (a.x < scrollX - 260 || a.x > scrollX + innerWidth + 260)) { if ((a.outW = (a.outW || 0) + dt) > 0.6) { const L = a.x < scrollX; a.outW = 0;
+      a.x = L ? scrollX - 120 : scrollX + innerWidth + 120; a.y = clamp(a.y, scrollY + navB() + 60, scrollY + innerHeight - 80); a.vx = L ? 180 : -180; a.vy = 0; a.target = null; a.fin = null; emit('ACTION', 'back in from the edge'); } } else a.outW = 0;
     // Where am I going? Following: the surface nearest the visitor (or hover beside them if there is none).
     let goal, landing = null, zGoal;
     if (a.target?.hand) {
@@ -1230,13 +1343,13 @@ window.SCION_BOOT = R => {
       const H = window.__hugo, ready = C.hugo && hugoPlaced();
       if (ready || now > C.until) {
         const side = Math.sign(a.x - (ready ? H.x : C.cx)) || 1;
-        let sp = ready ? landingNear(H.x + side * rand(50, 160), H.y, null, true) || hugoFloorSpot(H, H.x + side * 90) : C.kind === 'cursor' && mouse ? landingNear(mouse.x + side * rand(70, 160), mouse.y + 10) : null;
+        let sp = ready ? landingNear(H.x + side * rand(90, 200), H.y, null, true) || hugoFloorSpot(H, H.x + side * 90) : C.kind === 'cursor' && mouse ? landingNear(mouse.x + side * rand(70, 160), mouse.y + 10) : null;
         if (sp && C.kind === 'cursor' && mouse && Math.hypot(sp.x - mouse.x, sp.y - mouse.y) < 60) sp = null;   // never under the hand
         sp = sp || landingNear(a.x, a.y + 80) || landingNear(scrollX + innerWidth / 2, scrollY + innerHeight / 2);
         a.target = sp ? { spot: sp, label: ready ? 'beside Hugo' : null } : null; if (ready) emit('ACTION', 'down beside Hugo');
       }
     }
-    else if ((!a.target || ('spot' in a.target && !a.target.spot && !(a.target.follow && mouse))) && !(a.flee > 0)) { const sp = landingNear(a.x, a.y + 80) || landingNear(scrollX + rand(80, innerWidth - 80), scrollY + rand(160, innerHeight - 60)); a.target = sp ? { spot: sp } : { wander: true }; }
+    else if ((!a.target || ('spot' in a.target && !a.target.spot && !(a.target.follow && mouse))) && !(a.flee > 0)) { const av = performance.now() < (a.avoidUntil || 0) ? a.avoidS : null, sp = landingNear(a.x + (av ? a.face * 140 : 0), a.y + 80, av) || landingNear(scrollX + rand(80, innerWidth - 80), scrollY + rand(160, innerHeight - 60), av); a.target = sp ? { spot: sp } : { wander: true }; }   // just pushed or slipped off a perch: not straight back onto it (it bounced on and off the same letter every 0.3 s)
     if (a.target?.wander && (a.target.wt = (a.target.wt || 0) + dt) > 2) a.target = null;   // after a couple of seconds' drift, look again for somewhere to land
     if (a.target?.follow && mouse) {
       // Land beside the cursor on its own side, not under it.
@@ -1250,13 +1363,22 @@ window.SCION_BOOT = R => {
     }
     if (!a.target?.hand && !a.target?.pass) if (landing) {
       const pos = spotPos(landing); if (!pos) { a.target = null; return; }
-      goal = { x: pos.x, y: pos.y - R.bodyAbove };
-      const d0 = Math.hypot(goal.x - a.x, goal.y - a.y);
+      // Aim the feet, not the body: the drawn foot point (dove3d R.anc) onto the spot's x and the lowest toe onto its ink, so the
+      // touchdown hands over to the perch with nothing left to snap (it used to land 22 px short and spring the rest, through the letter).
+      const T = R.toes, F = R.toesFor, An = R.anc, fresh = T && F && An && F.mode === 'fly' && now - F.at < 250;
+      const ox = fresh ? An.x - F.x : 0, oy = fresh ? Math.max(...T.map(t => t.y)) - F.y : R.bodyAbove;
+      { const k = a.aimO ? Math.min(1, dt * 8) : 1, o0 = a.aimO || { x: ox, y: oy }; a.aimO = { x: o0.x + (ox - o0.x) * k, y: o0.y + (oy - o0.y) * k }; }   // the aim offsets follow the wing pose smoothly, so the target under the feet never jumps
+      goal = { x: pos.x - a.aimO.x, y: pos.y - clamp(a.aimO.y, 0, R.bodyAbove * 2.5) };
+      if (fresh && INK && INK.supportTop && landing.s.kind !== 'hugo') { const lo = T.reduce((m, t) => (t.y > m.y ? t : m)), lx = pos.x + (lo.x - An.x), top = INK.supportTop(lx - 0.5, lx + 0.5, pos.y - 5, pos.y + 5); if (top !== null) goal.y += top - pos.y; }   // that toe's own ink, not the foot point's
+      const d0 = Math.hypot(goal.x - a.x, goal.y - a.y), ss = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
       // Long flights arc in depth (toward you, or back behind the cards), and come in from above on a
       // downward curve, settling to the page plane only for the last stretch.
-      zGoal = d0 > 90 ? (a.arc ?? CFG.arcZ) * Math.min(1, d0 / 320) : landing.z < 0 ? -60 : 0;   // a back-lane perch is approached from behind the content
-      if (d0 > 90) goal.y -= Math.min(70, d0 * 0.25);
+      zGoal = (a.arc ?? CFG.arcZ) * Math.min(1, d0 / 320) * ss((d0 - 30) / 90) + (landing.z < 0 ? -60 * (1 - ss((d0 - 30) / 90)) : 0);   // eased onto the page plane over the last stretch (it switched at 90 px)   // a back-lane perch is approached from behind the content
+      goal.y -= Math.min(70, d0 * 0.25) * ss((d0 - 40) / 100);   // in from above, easing down onto the perch (the offset used to drop away at 90 px)
       a.d0 ??= d0; if (a.d0 > 140) goal.y -= (18 + 14 * Math.min(1, a.d0 / 600)) * Math.sin(Math.PI * clamp(1 - d0 / a.d0, 0, 1));   // every flight is an arc: a rise through its middle
+      // Never a ruler line: each flight bows to one side (its own amount, chosen at takeoff) and straightens for the approach, so it banks through a curve.
+      if (a.d0 > 120 && a.bend) { const pr = clamp(1 - d0 / a.d0, 0, 1), L = Math.hypot(pos.x - a.x, pos.y - a.y) || 1, b = a.bend * Math.min(0.2 * a.d0, 110) * Math.sin(Math.PI * pr) * ss((d0 - 40) / 120);
+        goal.x += -(pos.y - a.y) / L * b; goal.y += (pos.x - a.x) / L * b * 0.6; }
     } else if (mouse && a.target?.follow) { goal = { x: mouse.x - 80 * Math.sign(mouse.x - a.x || 1), y: mouse.y - 70 }; zGoal = CFG.hoverZ; }   // only when it chose to approach
     else if (!a.target?.circle) { goal = { x: a.x + Math.sin(now / 1700) * 60, y: a.y + Math.cos(now / 2300) * 30 }; zGoal = 60; }   // its own drift, not the cursor
     goal.x = clamp(goal.x, scrollX + 40, scrollX + innerWidth - 40);
@@ -1269,31 +1391,59 @@ window.SCION_BOOT = R => {
     // Steering with arrival: constant deceleration into the goal (tau-dot style braking), limited thrust.
     const dx = goal.x - a.x, dy = goal.y - a.y, dist = Math.hypot(dx, dy) || 1;
     a.toT = Math.max(0, a.toT - dt);
+    { [a.flyB, a.flyBV] = spring(a.flyB || 0, a.flyBV || 0, 0, 20, 0.55, dt); if (Math.abs(a.flyB) < 1e-4 && Math.abs(a.flyBV) < 1e-3) a.flyB = a.flyBV = 0; }   // the crouch's squash springs out into a stretch as it leaves, then settles
     a.panic = Math.max(0, (a.panic || 0) - dt);
     const vmax = CFG.maxSpeed * REL.body('dove').speedK * (1 - 0.35 * p) * (1 - 0.5 * a.toT / 0.7);   // takeoff is the slow stage; sore flies slower
     const want = a.target?.pass ? vmax : Math.min(vmax, Math.sqrt(2 * CFG.accel * 0.45 * dist));   // a dive does not brake
     let ax = (dx / dist * want - a.vx) * 3, ay = (dy / dist * want - a.vy) * 3;   // a softer steer: no jitter along a straight run
     const am = Math.hypot(ax, ay), lim = CFG.accel; if (am > lim) { ax *= lim / am; ay *= lim / am; }
     let az = clamp(((zGoal - a.z) * 2.5 - a.vz) * 4, -900, 900);
+    a.sx = ax; a.sy = ay;
     if (a.flee > 0) { a.flee -= dt; ax = ay = 0; az = 400; a.vx *= 0.98; a.vy *= 0.98; }
-    if (a.tumble > 0) { a.tumble -= dt; ax = 0; ay = 700; az = 0; a.vx *= Math.max(0, 1 - dt * 1.4); }   // thrown: falling and spinning until it gets its wings
-    if (live) { a.tumble = 0; ax = ay = az = 0; } else { a.vx += ax * dt; a.vy += ay * dt; a.vz += az * dt; }
+    if (a.tumble > 0) { a.tumble -= dt; ax = 0; ay = CFG.size * 39 * 0.7; az = 0;   /* g at its scale, less the drag of open wings */ a.vx *= Math.max(0, 1 - dt * 1.4); }   // thrown: falling and spinning until it gets its wings
+    // The final approach (last ~46 px): a minimum-jerk curve from where and how fast it is onto the spot, arriving at zero speed with
+    // its feet on the ink: braking you can read, no overshoot, never below the perch (no toes through the letter), no snap at contact.
+    // Never through someone: looking 0.35 s ahead, inside half a wingspan of a body it steers out and over it (a bird goes round
+    // above), and any speed still carrying it into the body is taken off. Its own perch-to-be (a head it is landing on) is exempt.
+    if (!live && !a.held && !(a.tumble > 0)) { const host = rideHost(), D = halfSpan() + 14, g = gapTo(a.x + a.vx * 0.35, a.y + a.vy * 0.35, bodyR(), host), g0 = gapTo(a.x, a.y, bodyR(), host);
+      if (g && g.d < D) { const k = Math.min(2, 1 - g.d / D), f = 2600 * k * k; ax += g.nx * f * 0.7; ay += (g.ny * 0.7 - 0.7) * f; a.avoiding = g.id; } else a.avoiding = null;
+      if (g0 && g0.d < D) { const vn = -(a.vx * g0.nx + a.vy * g0.ny); if (vn > 0) { const kk = Math.min(1, dt * 12); a.vx += g0.nx * vn * kk; a.vy += g0.ny * vn * kk; } }
+      if (a.fin && g0 && g0.d < halfSpan() * 0.5) { a.fin = null; a.target = null; emit('ACTION', 'pulled up: someone in the way'); } }
+    const finOK = landing && !live && !a.held && !(a.tumble > 0) && !(a.flee > 0) && !a.target?.pass;
+    if (a.fin && (a.fin.sp !== landing || !finOK)) a.fin = null;
+    if (finOK && !a.fin && dist < 46 && Math.abs(a.z - (zGoal || 0)) < 30) { const v = Math.hypot(a.vx, a.vy);
+      a.fin = { t: 0, T: clamp(2.2 * dist / Math.max(v, 60), 0.26, 0.75), rx: a.x - goal.x, ry: a.y - goal.y, vx: a.vx, vy: a.vy, ax: a.ax || 0, ay: a.ay || 0, sp: landing }; }
+    a.ax = ax; a.ay = ay;
+    const wings = !live && !a.held && !a.fin && !(a.tumble > 0) && !(a.flee > 0) && !a.target?.pass && (a.flyFor = (a.flyFor || 0) + dt) < 14;   // 14 s without a landing: the plain steering brings it in
+    if (wings) { if (a.avoiding) { a.vx += (ax - a.sx) * dt; a.vy += (ay - a.sy) * dt; } aero(dt, goal, zGoal, landing, vmax); }
+    else if (live) { a.tumble = 0; ax = ay = az = 0; } else if (!a.fin) { a.vx += ax * dt; a.vy += ay * dt; a.vz += az * dt;
+      if (!(a.tumble > 0) && !a.held) { const sv = Math.hypot(a.vx, a.vy), cap = CFG.maxSpeed * 1.5; if (sv > cap) { a.vx *= cap / sv; a.vy *= cap / sv; } } }   // a bird has a top speed, whatever pushed it
     const speed = Math.hypot(a.vx, a.vy), speed3 = Math.hypot(speed, a.vz);
 
     // Wingbeats: effort = fighting gravity + accelerating; the first beats after takeoff are the strongest.
     const lift = 700 - ay;
-    a.glide = ((speed > 180 && a.vy > -20) || (a.glideWant && a.vy > 40 && speed > 100)) && lift < 900 && !a.flee && !a.toT && !(a.clapT > 0) && !(landing && dist < 60);   // flap-flap-glide, even on a short hop; a glide down on set wings; never into the touchdown
+    const must = !!(a.flee || a.toT || a.clapT > 0 || (landing && dist < 60) || a.fin), glW = ((speed > 180 && a.vy > -20) || (a.glideWant && a.vy > 40 && speed > 100)) && lift < 900 && !must;
+    // flap-flap-glide with hysteresis: a glide is held 0.35-0.8 s and a flapping bout lasts at least ~2 beats, so the wings never chatter between the two
+    a.glHold = (a.glHold || 0) - dt;
+    if (!wings && glW !== !!a.glide && (must || a.glHold <= 0)) { a.glide = glW; a.glHold = glW ? rand(0.35, 0.8) : 2.2 / CFG.flapHz; }   // a glide down on set wings; never into the touchdown
     const effort = clamp(lift / 900 + Math.hypot(ax, az) / 2000, 0.25, 1.4) * (1 + a.toT / 0.7) * (a.held ? 0.55 + (a.stress || 0) * 1.6 : 1)   // calm in the hand: slow wingbeats; frightened: frantic
       * (a.panic > 0 ? 1.6 : 1) * (a.ti > 0 ? 0.15 : 1) * (landing && dist < 60 ? 1.4 : 1) * (a.vy < -40 ? 1.25 : 1);   // panic: frantic; gone still: the wings barely move; the last 60 px: braking beats; climbing: quicker beats
     if (live) a.glide = false;
-    if (!a.glide && !live) a.phase += dt * CFG.flapHz * effort;   // wingbeat cycles
+    if (!a.glide && !live && !wings) a.phase += dt * CFG.flapHz * effort;   // wingbeat cycles
     if (a.clapT > 0) { a.clapT -= dt; a.phase += dt * CFG.flapHz * 2; }   // clap-flight: extra loud beats
-    const bob = a.glide || live ? 0 : Math.sin(a.phase * 2 * Math.PI) * 3.5 * Math.min(effort, 1.4);
+    const bob = a.glide || live ? 0 : Math.sin(a.phase * 2 * Math.PI) * 3.5 * Math.min(effort, 1.4) * (CFG.size / 82) * (landing ? clamp((dist - 4) / 60, 0, 1) : 1);   // the body heaves with each beat (scaled to the bird), stilled as the feet reach for the perch
     let sRoll = null, sPitch = null;
     if (live) {   // the body is where MuJoCo says it is
       const s = phys.st, S = phys.S;
       a.x = s.pos[0] / S; a.z = s.pos[1] / S; a.y = phys.H0 - s.pos[2] / S; a.vx = s.vel[0] / S; a.vz = s.vel[1] / S; a.vy = -s.vel[2] / S;
       a.phase = s.flapPh; sRoll = s.roll * 180 / Math.PI; sPitch = s.pitch * 180 / Math.PI;
+    } else if (a.fin) {
+      const Fn = a.fin; Fn.t = Math.min(Fn.T, Fn.t + dt); const T = Fn.T, u = Fn.t / T;
+      const q = (x0, v0, a0) => { const c3 = -10 * x0 - 6 * v0 * T - 1.5 * a0 * T * T, c4 = 15 * x0 + 8 * v0 * T + 1.5 * a0 * T * T, c5 = -6 * x0 - 3 * v0 * T - 0.5 * a0 * T * T;
+        return [x0 + v0 * T * u + 0.5 * a0 * T * T * u * u + c3 * u ** 3 + c4 * u ** 4 + c5 * u ** 5, (v0 * T + a0 * T * T * u + 3 * c3 * u * u + 4 * c4 * u ** 3 + 5 * c5 * u ** 4) / T]; };
+      const [rx, vx] = q(Fn.rx, Fn.vx, Fn.ax), [ry, vy] = q(Fn.ry, Fn.vy, Fn.ay);
+      const fromAbove = Fn.ry <= 0; a.x = goal.x + rx; a.y = goal.y + (fromAbove ? Math.min(0, ry) : ry); a.vx = vx; a.vy = !fromAbove || ry < 0 ? vy : Math.min(vy, 0);   // from above it never dips below the perch; from below it simply rises onto it (the clamp snapped a low approach up 24 px)
+      a.z += ((zGoal || 0) - a.z) * Math.min(1, dt * 12); a.vz = 0;
     } else { a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt; }
     if (a.held) {   // in your hand it stays in your hand: pinned to the cursor; only its wings and a small struggle show how it feels
       const H = a.heldBy === 'hugo' ? hugoHand() : null, hp0 = H || hand;
@@ -1303,26 +1453,28 @@ window.SCION_BOOT = R => {
     }
 
     // Heading in 3D: side-on while crossing, front when it comes at you, back when it flies away.
-    if (Math.abs(a.vx) > 40) a.face = Math.sign(a.vx);
+    if (!wings && !a.fin) { if (a.vx * a.face < -60 || (!a.face && Math.abs(a.vx) > 40)) a.face = Math.sign(a.vx);   // hysteresis: no flip-flopping facing on a gentle curve
     const theta = Math.atan2(a.vz, Math.abs(a.vx) + 20) * 180 / Math.PI;
     let viewWant = speed3 < 90 ? 6 : clamp(theta / 15, -6, 6);
     if (landing && dist < 160) viewWant = Math.max(viewWant, 0);   // settle side-on or toward you for touchdown, never tail-on
-    a.view += clamp(viewWant - a.view, -dt * 10, dt * 10);
+    a.view += clamp(viewWant - a.view, -dt * 10, dt * 10); }
+    else if (a.fin) a.view += clamp(clamp(a.view, 0, 3.5) - a.view, -dt * 9, dt * 9);
     // Bank into turns (roll leads, eases out), pitch with climb/dive, flare nose-up when braking to land.
     const lateral = speed > 30 ? (ax * -a.vy + ay * a.vx) / speed : 0;
-    a.roll += (clamp(lateral / 36, -34, 34) - a.roll) * Math.min(1, dt * 7);   // it banks into every turn
+    if (!wings) a.roll += ((a.fin ? 0 : clamp(lateral / 36, -34, 34)) - a.roll) * Math.min(1, dt * 7);   // it banks into every turn
     if (live) a.roll = sRoll * a.face;
     else if (a.tumble > 0) a.roll = (a.spin = (a.spin || 0) + 1000 * dt * (a.tumbleDir || 1)); else a.spin = 0;
     const brake = speed > 30 ? -(ax * a.vx + ay * a.vy) / speed : 0;
-    const flare = landing && dist < 140 ? Math.max(clamp(brake / 40, 0, 26), dist < 60 ? 22 : 0) : 0;   // nose up into the perch
-    const pitch = live ? sPitch : clamp(a.vy / 14, -20, 22) - flare;   // nose down when diving, up when climbing or braking
+    const flu = landing ? clamp(1 - dist / 120, 0, 1) : 0, flare = landing ? clamp(Math.max(brake / 32 * flu, 44 * flu * flu * (3 - 2 * flu)), 0, 46) * (a.fin ? 1 - Math.pow(a.fin.t / a.fin.T, 3) : 1) : 0;   // nose up into the perch, rising smoothly, levelled as the feet take the weight
+    a.pitchA = (a.pitchA ?? 0) + ((wings ? clamp(-a.climb * 0.55, -26, 30) - a.aoa : clamp(a.vy / 14, -20, 22)) - (a.pitchA ?? 0)) * Math.min(1, dt * 9);
+    const pitch = live ? sPitch : a.pitchA * (a.fin ? 1 - a.fin.t / a.fin.T : 1) - flare;   // nose down when diving, up when climbing or braking
 
     let ground = a.y + 260;
     if (landing) { const pp = spotPos(landing); if (pp) ground = pp.y; }
 
-    if (landing && ((dist < 22 && speed < 260 && Math.abs(a.z - (landing.z < 0 ? -60 : 0)) < 25) || (live && phys.st.perched && landPos && Math.hypot(a.x - landPos.x, a.y - landPos.y) < 90))) {
+    if (landing && ((a.fin && a.fin.t >= a.fin.T) || (!a.fin && dist < 3 && speed < 60 && Math.abs(a.z - (landing.z < 0 ? -60 : 0)) < 25) || (live && phys.st.perched && landPos && Math.hypot(a.x - landPos.x, a.y - landPos.y) < 90))) {
       a.ps = depthScale(a.z); a.z = a.vz = 0; a.yaw = clamp(a.view, 0, 6);
-      landOn(landing); a.target = null; return drawPerch(a.x + (a.settle ? a.settle.dx : 0), a.y + (a.settle ? a.settle.dy : 0), a.yaw, a.face, 'look');
+      a.fin = null; landOn(landing); a.target = null; return drawPerch(a.x, a.y, a.yaw, a.face, 'look', -0.02);
     }
     drawFly(a.x, a.y - bob, a.z, a.view, a.face, a.phase % 1, a.glide, pitch, a.roll * a.face, ground);
   }
@@ -1334,10 +1486,13 @@ window.SCION_BOOT = R => {
     window.CONTACT.add('dove', () => { if (!a || a.held || a.hiddenUntil || corpse) return null; const r = CFG.size * 0.5, s = depthScale(a.z || 0), fly = a.mode !== 'perch';
       return { x: a.x, y: a.y + (fly ? R.bodyAbove || r : 0), r, headH: 2 * r, vx: fly ? a.vx : 0, vy: fly ? a.vy : 0, m: 0.03, lane: s >= 1 ? (s - 1) / 0.15 : -(1 - s) / 0.15,   // lane: its depth scale read as depth.js lanes (+-.15 a lane)
         fly: fly && !(a.tumble > 0) && !a.target?.hand && !a.target?.pass && !(a.wary > performance.now()), perch: !fly, ride: !fly && a.spot.s.kind === 'hugo' ? a.spot.s.who || 'hugo' : null }; },
-      (dx, dy, dvx, dvy) => { if (a.mode === 'perch') { const hard = Math.hypot(dvx, dvy) > 60; a.crouch = -1; takeOff(null, hard ? 'knocked off its perch' : 'nudged off its perch', hard); return 0; } a.x += dx; a.y += dy; a.vx += dvx; a.vy += dvy; return 1; });
+      (dx, dy, dvx, dvy) => { if (a.mode === 'perch') { const hard = Math.hypot(dvx, dvy) > 60; a.crouch = -1; const away = Math.sign(dx || dvx) || (Math.random() < 0.5 ? -1 : 1), H = window.__hugo; let sp = null;
+        for (const [tx, ty] of [[a.x + away * rand(130, 240), a.y - rand(10, 60)], [a.x + away * 320, a.y - 120], [a.x - away * 280, a.y - 160]]) {   // clear of whoever pushed it, never the letter next door
+          const q = landingNear(tx, ty, a.spot); if (q && Math.hypot(q.x - a.x, q.y - a.y) > 90 && (!H || Math.hypot(q.x - H.x, q.y - H.y) > 110)) { sp = q; break; } } a.nudged = performance.now(); takeOff(sp ? { spot: sp, label: 'out of the way' } : null, hard ? 'knocked off its perch' : 'nudged off its perch', hard); return 0; } a.x += clamp(dx, -2.5, 2.5); a.y += clamp(dy, -2.5, 2.5); a.vx += clamp(dvx, -220, 220); a.vy += clamp(dvy, -220, 220); a.puffT = 0.5; return 1; });   // a glance off a body: a nudge it flies out of (an unclamped impulse once threw it at 12 000 px/s off the page for good)
     window.CONTACT.on('dove', (type, o) => { if (!a || a.held) return;
-      if (type === 'land' && a.mode === 'fly') { const sp = { s: { kind: 'hugo', where: 'head', who: o.with }, dx: 0 }; if (spotPos(sp)) { a.z = a.vz = 0; a.yaw = clamp(a.view, 0, 6); landOn(sp); a.target = null; } }
-      else if (type === 'startle' && a.mode === 'perch') { a.threat = { x: o.x, y: o.y, at: performance.now() }; if (!noticeD('body_fast', { x: o.x, y: o.y })) { a.jump = 0.3; a.wingT = 0.25; } }   // the kernel's startle, else a flinch
+      // 'land': only on the head it actually came down on (a touch on Ricky or Zion landed it on Hugo's head 177 px away in one frame)
+      if (type === 'land' && a.mode === 'fly' && (o.with === 'hugo' || o.with === 'void')) { const sp = { s: { kind: 'hugo', where: 'head', who: o.with }, dx: 0 }, hp = spotPos(sp); if (hp && Math.hypot(hp.x - a.x, hp.y - a.y) < CFG.size * 2 + 30) { a.z = a.vz = 0; a.yaw = clamp(a.view, 0, 6); landOn(sp); a.target = null; } }
+      else if (type === 'startle' && a.mode === 'perch') { a.threat = { x: o.x, y: o.y, at: performance.now() }; if (!noticeD('body_fast', { x: o.x, y: o.y })) { a.jump = 0.3; a.wingT = 0.16; } }   // the kernel's startle, else a flinch
       else if (type === 'bump' && a.mode === 'fly') { a.puffT = 0.6; emit('PAGE', 'glanced off ' + (o.with === 'void' ? 'the Void mascot' : o.with === 'hugo' ? 'Hugo' : o.with)); }
     });
   }

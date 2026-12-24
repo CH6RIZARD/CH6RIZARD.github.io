@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { makeCoil, bootRope } from './rope.js?v=20261221p1';
+import { makeCoil, bootRope } from './rope.js?v=20261224r1';
 
 const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _p = new THREE.Vector3(), _p2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(), _s2 = new THREE.Vector3(), _v = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
@@ -26,23 +26,25 @@ function makeSeedBag() {   // a little burlap sack tied at the neck
   return g;
 }
 
-export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb, size, persp, canvas }) {
+export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb, size, persp, canvas, warm }) {
   const BODY = body(); if (!BODY || !B.chest || !B.handR) return null;
   const pick = new URLSearchParams(location.search).get('pack'), file = pick === 'quaternius' ? 'pack' : 'leather';
   const url = new URL(`realms/hugo/pack/${file}.meshopt.glb` + (/\.wasm$/.test(glb || '') ? '.wasm' : ''), document.baseURI).href;
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
   let scene = model; while (scene.parent) scene = scene.parent;
+  scene.updateMatrixWorld(true);   // his whole chain, not only the model: with the pack loaded before his first drawn frame the scale above him was still 1, and pack and straps came out some eighty times too big (the giant brown shape, owner 12-24)
   const pack = gltf.scene.getObjectByName('pack'), hinge = pack.getObjectByName('hinge'), mouth = pack.getObjectByName('mouth'), hole = pack.getObjectByName('hole'), lid = new THREE.Group(), OPEN = hinge.userData.open || -1.9;
   lid.position.copy(hinge.position); pack.add(lid); pack.updateMatrixWorld(true); lid.attach(pack.getObjectByName('flap'));   // re-pivot on the hinge (meshopt quantizing moves node origins)
   const lidOf = o => { for (let q = o; q; q = q.parent) if (q === lid) return true; return false; };
   pack.traverse(o => { if (o.isMesh) { if (!o.material.map) o.material = mat(o.material.color); else if (!o.material.userData.lit) { o.material.userData.lit = 1; o.material.envMapIntensity = 0.8; o.material.color.multiplyScalar(1.5); } o.frustumCulled = false; } });   // a textured pack (leather) keeps its own PBR maps
   pack.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.side = lidOf(o) ? THREE.DoubleSide : THREE.FrontSide; o.material.transparent = false; o.material.depthWrite = true; } });
+  const lidMats = []; lid.traverse(o => { if (o.isMesh) { const m = o.material; m.emissive = m.map ? new THREE.Color(1, 1, 1) : m.color.clone(); m.emissiveMap = m.map || null; m.emissiveIntensity = 0; m.needsUpdate = true; lidMats.push(m); } });   // open, the lid's underside faces away from the light and read as a black block: it is lit by its own leather as it opens
   // the model's own shoulder straps are rigid loops that cut through him: they come off, and straps built on his skin replace them
   const strapMeshes = []; pack.traverse(o => { if (o.isMesh && /^(String2?|attac[lr])_low/.test(o.name)) strapMeshes.push(o); }); strapMeshes.forEach(o => o.parent.remove(o));
   const box = new THREE.Box3().setFromObject(pack, true);   // the closed pack in its own units (1 tall); box.min.z is the side against him
   const STRAPS = /leather/.test(file);
   // the inside: dark under the lid, so the open pack reads as a hole, not as more canvas
-  if (hole) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.5, 12), new THREE.MeshBasicMaterial({ color: 0x2a2520, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); d.scale.set(hole.scale.x, hole.scale.z, 1); d.rotation.x = -Math.PI / 2; d.position.copy(hole.position).y += 0.012; pack.add(d); }
+  if (hole) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.5, 12), new THREE.MeshBasicMaterial({ color: 0x3a2a1f, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); d.scale.set(hole.scale.x, hole.scale.z, 1); d.rotation.x = -Math.PI / 2; d.position.copy(hole.position).y += 0.012; pack.add(d); }
   const root = new THREE.Group(), swing = new THREE.Group();   // root: placed every frame in world space; swing: the follow-through, pivoted at the pack's top
   root.matrixAutoUpdate = false; swing.position.y = 1; pack.position.y = -1; swing.add(pack); root.add(swing); scene.add(root);
 
@@ -86,9 +88,11 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
   const cpts = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(cpos, 3)), new THREE.PointsMaterial({ color: 0xe0cf98, size: 3, sizeAttenuation: false }));
   cpts.frustumCulled = false; scene.add(cpts);
 
+  // its shaders are readied before it is first drawn (nothing of it shows until then)
+  if (warm) { const own = [root, ...STRAP.map(q => q.mesh)]; own.forEach(o => { o.visible = false; }); await warm(); own.forEach(o => { o.visible = true; }); }
   let hand = 'R', job = null, holding = null, dropped = false, shakeT = 0, reading = 0, sway = [0, 0, 0, 0], lastC = null, lastV = new THREE.Vector3(), packW = 0, pushS = 0, maxPen = 0;
   // take: the hand on the camera's side holds the item, so it shows
-  const run = (kind, item, fast, gate) => new Promise(res => { if (kind === 'take') hand = B.handL.getWorldPosition(_v).z > B.handR.getWorldPosition(_p).z ? 'L' : 'R'; job = { kind, item, u: 0, dur: fast ? 0.55 : 1.7, res, gate }; });   // gate: a stow holds with the item at the open mouth while gate() says so (the rope's coil going in)
+  const run = (kind, item, fast, gate) => new Promise(res => { if (kind === 'take') hand = B.handL.getWorldPosition(_v).z > B.handR.getWorldPosition(_p).z ? 'L' : 'R'; job = { kind, item, u: 0, dur: fast ? 0.55 : gate ? 1.15 : 1.7, res, gate }; });   // the rope's stow is his own pace (its gate holds the open mouth as long as he needs)   // gate: a stow holds with the item at the open mouth while gate() says so (the rope's coil going in)
   const moving = () => st.air || st.held || st.dead || st.mode === 'climb' || st.mode === 'lane' || (st.mode === 'walk' && st.amt > 0.15);
   const movingWhy = () => st.dead ? 'dead' : st.held ? 'being held' : st.air ? 'in the air' : st.mode === 'climb' ? 'climbing' : st.mode === 'lane' ? 'changing lane' : 'walking';
   let lastWhy = null, lastPose = performance.now();
@@ -108,13 +112,16 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
     get gated() { return gated; },
     coilW(out) { if (job && job.item === 'rope' && lastItemU > 0) return out.copy(items.rope.position); if (job && job.item === 'rope') { root.updateMatrixWorld(true); return mouth.getWorldPosition(out); } return handGrip(hand, out); },   // where the coil is: his fist, then on its way to the mouth
     mouthW(out) { root.updateMatrixWorld(true); return mouth.getWorldPosition(out); },
+    corners(out) { root.updateMatrixWorld(true); for (let i = 0; i < 8; i++) out[i].set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(pack.matrixWorld); return out; },   // the closed pack's box in world space (rope.js: inside it the line is unseen)
+    setHand(sd) { if (!job && (sd === 'L' || sd === 'R')) hand = sd; return hand; },   // rope.js: the coil passed to the hand on our side before it goes into the pack
+    get swing() { return F ? F.swingU : 0; }, get flap() { return F ? F.flapU : 0; },
     probe() { const o = {}, pg = v => [+(v.x + innerWidth / 2 + scrollX).toFixed(2), +(innerHeight / 2 - v.y + scrollY).toFixed(2)];   // debug: bone world rotations and page positions, the feet plant
       for (const [k, b] of Object.entries({ hips: B.hips, chest: B.chest, thighL: B.thighL, thighR: B.thighR, shinL: B.shinL, shinR: B.shinR, armL: B.armL, armR: B.armR, foreL: B.foreL, foreR: B.foreR, footL: footB[0], footR: footB[1] })) if (b) { b.getWorldQuaternion(_q); b.getWorldPosition(_p); o[k] = { q: [_q.x, _q.y, _q.z, _q.w].map(v => +v.toFixed(5)), p: pg(_p) }; }
       o.drop = +lastDrop.toFixed(2); return o; },
     shake() { if (holding !== 'food' || job) return false; shakeT = 1.1; return true; },
   };
   window.__pack = api;
-  const rope = api.rope = canvas ? bootRope({ st, armMix, mix, B, aim: (s, x, y) => aimArm(s, x, y), handGrip: (s, o) => handGrip(s, o), pack: api, hand: () => hand, moving, setHolding: v => { if (job) { const j = job; job = null; j.res({ ok: false, item: null, why: 'interrupted: the rope' }); } holding = v; }, size, persp, canvas }) : null;   // the rope down when there is no edge (rope.js)
+  const rope = api.rope = canvas ? bootRope({ st, armMix, mix, B, feet: () => footB, aim: (s, x, y) => aimArm(s, x, y), handGrip: (s, o) => handGrip(s, o), pack: api, hand: () => hand, moving, setHolding: v => { if (job) { const j = job; job = null; j.res({ ok: false, item: null, why: 'interrupted: the rope' }); } holding = v; }, size, persp, canvas }) : null;   // the rope down when there is no edge (rope.js)
 
   // world placement of things
   const handGrip = (side, out) => { const h = side === 'L' ? B.handL : B.handR, f = side === 'L' ? B.foreL : B.foreR; h.getWorldPosition(out); f.getWorldPosition(_g); return out.addScaledVector(_g.sub(out).negate(), 0.55); };   // a little past the wrist, into the palm
@@ -231,7 +238,7 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
       if (job.u >= 1) { const j = job; job = null; holding = j.kind === 'take' ? j.item : null; j.res({ ok: true, item: holding, why: j.kind === 'take' ? 'taken' : 'stowed' }); }
     }
     // arms: right reaches to the left strap, the left holds the swung pack, the right goes into the pocket, then holds the item
-    if (wShoulder > 0) armMix(hand, [-0.15, 0.25, 0.55], [-0.75, 0.55, -0.1], wShoulder);
+    if (wShoulder > 0) armMix(hand, [-0.2, 0.05, 0.6], [-0.8, 0.35, -0.1], wShoulder);   // across to the far strap at his chest (higher, the hand read as clapped to his face)
     if (wPack > 0) armMix(hand === 'R' ? 'L' : 'R', [0.25, -0.75, 0.5], [-0.15, -0.1, 1], wPack);
     if (wPocket > 0) armMix(hand, [0.0, -0.45, 0.85], [-0.3, -0.85, 0.45], wPocket);
     const idle = !moving() && (st.mode === 'idle' || st.mode === 'sit');
@@ -261,7 +268,7 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
     swing.rotation.x = sway[0];
     place(swingU); clearBody(dt, 1 - swingU); belowShoulder(); buildStraps(swingU, offW);
     { const T = torso * model.getWorldScale(_v).x; B.chest.getWorldPosition(_a); _b.set(0, 0.5, box.min.z).applyMatrix4(pack.matrixWorld).sub(_a); rig.gap = _b.length() / T; rig.lat = _b.dot(_c.copy(BODY.left).transformDirection(B.chest.matrixWorld)) / T; rig.swing = swingU; }
-    lid.rotation.x = OPEN * flapU;
+    lid.rotation.x = OPEN * flapU; for (const m of lidMats) m.emissiveIntensity = 0.55 * sm(flapU);
     for (const n of Object.keys(items)) if (n !== itemName) items[n].visible = false;
     if (itemName) placeItem(itemName, itemU);
     lastItemU = itemName === 'rope' ? itemU : 0; if (itemName === 'rope' && rope && rope.busy) items.rope.visible = false;   // the coil is the line's own loops (rope.js) until the last of it is through the mouth

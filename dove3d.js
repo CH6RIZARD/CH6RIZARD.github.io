@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { env as roomLight, PR, warm, draw as blit } from './agent-gl.js?v=20261224r1';   // the renderer it shares with Hugo and the others
 
 const CFG = window.SCION_CONFIG = Object.assign({
   size: 82,              // px: height of the perched dove on the page
@@ -27,18 +27,11 @@ layer.classList.add('ph-no-capture', 'rr-block');
 Object.assign(layer.style, { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, overflow: 'clip', pointerEvents: 'none', zIndex: 9998 });
 layer.append(canvas);
 
-let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' }); }
-catch (e) { canvas.remove(); throw new Error('SCION needs WebGL (hardware acceleration is off in this browser); the page works without it.'); }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-
 const scene = new THREE.Scene();
-{ const pm = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment(); scene.environment = pm.fromScene(room, 0.04).texture; pm.dispose(); room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }   // the bake is done: free its scratch
+scene.environment = roomLight;
 const camera = new THREE.PerspectiveCamera(30, 1, 10, 6000);
 function resize() {
-  renderer.setSize(BOX, BOX, false);
+  { const n = Math.floor(BOX * PR); if (canvas.width !== n || canvas.height !== n) canvas.width = canvas.height = n; }
   camera.aspect = innerWidth / innerHeight;
   camera.fov = 2 * Math.atan(innerHeight / 2 / CFG.perspective) * 180 / Math.PI;
   camera.position.set(0, 0, CFG.perspective); camera.updateProjectionMatrix();
@@ -111,15 +104,16 @@ function livePose(o) {
   eyes.forEach((e, i) => e.scale.set(eyeS[i].x, eyeS[i].y * (1 - 0.9 * o.blink), eyeS[i].z));
   st.lean = o.lean;
 }
-let last = performance.now(), shown = true;
+let last = performance.now(), shown = true, ready = null; const DBG = /[?&]debug/.test(location.search); if (DBG) window.__dove3d = R;
 function frame(now) {
+  const f0 = performance.now();
   requestAnimationFrame(frame);
-  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  const dt = Math.min((now - last) / 1000, 0.1); last = now;   // the agent's clamp too: at 0.05 a slow machine played every ease in slow motion (the perched tilt took 0.7 s to level, lifting a toe off a hairline)
   if (!st.visible) { if (shown) { canvas.style.visibility = 'hidden'; shown = false; } return; }
   // Poses flow into each other (wings unfold on takeoff, fold on landing) instead of swapping frames.
   const want = st.mode === 'perch' ? st.row : st.glide ? 'glide' : 'flap';
   let sum = 0;
-  for (const k in w) { const rate = st.mode === 'perch' && (k === 'flap' || k === 'glide') ? 4 : CFG.blendRate; w[k] += Math.max(-dt * rate, Math.min(dt * rate, (k === want ? 1 : 0) - w[k])); sum += w[k]; }   // perched: the wings fold over ~0.25 s
+  for (const k in w) { const rate = st.mode === 'perch' && (k === 'flap' || k === 'glide') ? 8 : CFG.blendRate;   /* perched: the wings fold in ~0.12 s (at 4/s they hung open 0.25 s+) */ w[k] += Math.max(-dt * rate, Math.min(dt * rate, (k === want ? 1 : 0) - w[k])); sum += w[k]; }   // perched: the wings fold over ~0.25 s
   for (const k in w) acts[k].setEffectiveWeight(w[k] / (sum || 1));
   acts.flap.time = (st.flapPh % 1) * acts.flap.getClip().duration;
   acts.walk.time = (st.walkPh % 1) * acts.walk.getClip().duration;
@@ -130,17 +124,49 @@ function frame(now) {
   const anc = st.mode === 'perch' ? foot : center;
   inner.position.copy(anc).multiplyScalar(-S);
   view.position.set(st.x - scrollX - innerWidth / 2, innerHeight / 2 - (st.y - scrollY), st.z);
-  view.rotation.x = CFG.viewTilt * D2R;
+  // Seen a little from above in the air (the wings never read edge-on); perched the tilt eases nearly flat, since on a 1 px edge the
+  // tilt lifted the far foot ~2 px off the letter on screen (depth projected into height): both feet sit on the line.
+  st.tiltD = (st.tiltD ?? CFG.viewTilt) + ((st.mode === 'perch' || st.flatten ? 2 : CFG.viewTilt) - (st.tiltD ?? CFG.viewTilt)) * Math.min(1, dt * (st.mode === 'perch' ? 20 : 9));   // flatten: the final approach, so it is level by touchdown
+  view.rotation.x = st.tiltD * D2R;
   st.pitchD = (st.pitchD ?? st.pitch) + (st.pitch - (st.pitchD ?? st.pitch)) * Math.min(1, dt * 12);
-  group.rotation.set((st.roll + (st.mode === 'perch' ? st.lean || 0 : 0)) * D2R, st.heading * D2R, -st.pitchD * D2R);
+  // Heading on a spring, never a cut: a reversal (the agent flips its facing in one frame) turns the body through face-on (-90),
+  // the way a bird swings round toward you, never through its back; a small change is a quick eased head-and-body turn.
+  if (st.hD == null) { st.hD = st.heading; st.hV = 0; }
+  { const h0 = st.hD; let d = ((st.heading - st.hD) % 360 + 540) % 360 - 180;
+    if (Math.abs(d) > 100) { const alt = d - Math.sign(d) * 360, via = q => Math.abs(((st.hD + q / 2 + 90) % 360 + 540) % 360 - 180); if (via(alt) < via(d)) d = alt; }
+    const w = st.mode === 'perch' ? 16 : 11, n = Math.max(1, Math.ceil(dt * w / 0.2)), h = dt / n; for (let i = 0; i < n; i++) { st.hV += (w * w * (d - (st.hD - h0)) - 2 * w * st.hV) * h; st.hV = Math.max(-900, Math.min(900, st.hV)); st.hD += st.hV * h; } }   // sliced: stable on a slow frame
+  // Roll: a hand-off between modes (a bank held into the touchdown, a shake) decays instead of cutting to the new value.
+  if (st.modeD !== st.mode) { st.rollOff = (st.rollD ?? st.roll) - st.roll; }
+  st.rollOff = (st.rollOff || 0) * Math.exp(-dt * 14); st.rollD = st.roll + st.rollOff;
+  group.rotation.set((st.rollD + (st.mode === 'perch' ? st.lean || 0 : 0)) * D2R, st.hD * D2R, -st.pitchD * D2R);
   const k = st.scale || 1;   // perched lane scale (depth.js): smaller on a back-lane seam, about its feet
   group.scale.set((1 - st.breath * 0.4) * (1 + 0.12 * st.puff) * k, (1 + st.breath) * k, (1 - st.breath * 0.4) * (1 + 0.12 * st.puff) * k);
   // Perched, its drawn toes are what stands (ink.js: the owner's hard invariant): whatever the pose (a wing flash, a peck, a turn) the lowest
   // toe tip is put on the perch point, and R.toes reports both tips in page px for dove-agent.js to check against the page's ink.
   view.updateMatrixWorld(true); R.toes = null;
   if (toes.length) { const P = CFG.perspective, tw = toes.map(b => b.getWorldPosition(new THREE.Vector3()));
-    if (st.mode === 'perch') { const low = Math.min(...tw.map(v => v.y)); view.position.y += view.position.y - low; view.updateMatrixWorld(true); for (let i = 0; i < toes.length; i++) toes[i].getWorldPosition(tw[i]); }
-    R.toes = tw.map(v => { const q = P / (P - v.z); return { x: v.x * q + innerWidth / 2 + scrollX, y: innerHeight / 2 - v.y * q + scrollY }; }); R.toesFor = { x: st.x, y: st.y, mode: st.mode, at: now }; }
+    if (st.mode === 'perch') { const low = Math.min(...tw.map(v => v.y)); view.position.y += view.position.y - low;
+      // Stance lock: standing, its feet keep their place on the letter while the body turns, leans, shifts weight and breathes
+      // above them (the anchor pivot let a turn or a weight shift skate the toes ~0.1 px a frame). Held relative to st.x, so a
+      // step the agent takes (walking, a correction onto ink) carries the feet; past 2.5 px of twist it re-plants with a small shuffle.
+      const mx = (tw[0].x + tw[tw.length - 1].x) / 2;
+      const natural = mx - view.position.x;   // the feet's mean x relative to the anchor as posed
+      if (st.row === 'walk' || st.lockRel == null || st.modeD !== 'perch') st.lockRel = natural;
+      else { const off = st.lockRel - natural; if (Math.abs(off) > 2.5) st.lockRel -= Math.sign(off) * Math.min(Math.abs(off) - 2.5 + dt * 30, Math.abs(off)); }
+      view.position.x += st.lockRel - natural;
+      view.updateMatrixWorld(true); for (let i = 0; i < toes.length; i++) toes[i].getWorldPosition(tw[i]); }
+    else st.lockRel = null;
+    const pg = v => { const q = P / (P - v.z); return { x: v.x * q + innerWidth / 2 + scrollX, y: innerHeight / 2 - v.y * q + scrollY }; };
+    // Mode hand-off (touchdown, takeoff): the anchor swaps between the body centre and the feet, and the pose differs; whatever the
+    // agent's aim left over is carried as an offset that eases out (~0.1 s), so the drawn bird never jumps. Perched, only x (the toe pin owns y).
+    if (st.modeD && st.modeD !== st.mode && R.anc && now - R.anc.at < 200) {
+      const fp = pg(inner.localToWorld(foot.clone())), pf = R.ancFoot;   // the feet point, before and now
+      if (pf) { const dx = pf.x - fp.x, dy = st.mode === 'perch' ? 0 : pf.y - fp.y; if (Math.hypot(dx, dy) < 40) st.hand = { x: dx, y: dy }; } }
+    if (st.hand) { const e = Math.exp(-dt * 22); st.hand.x *= e; st.hand.y *= e; if (Math.hypot(st.hand.x, st.hand.y) < 0.02) st.hand = null;
+      else { view.position.x += st.hand.x; view.position.y -= st.hand.y; view.updateMatrixWorld(true); for (let i = 0; i < toes.length; i++) toes[i].getWorldPosition(tw[i]); } }
+    R.toes = tw.map(pg); R.toesFor = { x: st.x, y: st.y, mode: st.mode, at: now };
+    R.anc = { ...pg(inner.localToWorld(foot.clone())), at: now }; R.ancFoot = { x: R.anc.x, y: R.anc.y }; }
+  st.modeD = st.mode;
 
   const W = pageW, sy = st.y - scrollY;
   const ox = Math.max(0, Math.min(W - BOX, Math.round(st.x - scrollX - BOX / 2))), oy = Math.round(sy - 20 - BOX / 2);
@@ -149,7 +175,11 @@ function frame(now) {
   camera.setViewOffset(innerWidth, innerHeight, ox, oy, BOX, BOX);
   canvas.style.transform = `translate3d(${ox + scrollX}px,${oy + scrollY}px,0)`;
   occlude(st.clip || []);   // behind cards: st.clip lists the cards (viewport rects) it is flying behind
-  renderer.render(scene, camera);
+  if (!ready) { if (ready === null) { ready = false; warm(scene, camera).then(() => { ready = true; }); } canvas.style.visibility = 'hidden'; shown = false; return; }
+  if (DBG) { const c = new THREE.Vector3(); model.getObjectByName('Bone')?.getWorldPosition(c) ?? group.getWorldPosition(c); const g = group.getWorldPosition(new THREE.Vector3()), P = CFG.perspective, q = v => [Math.round(v.x * P / (P - v.z) + innerWidth / 2), Math.round(innerHeight / 2 - v.y * P / (P - v.z)), Math.round(v.z)]; R.dbg = { st: [Math.round(st.x), Math.round(st.y), Math.round(st.z), st.mode], g: q(g), bone: q(c), hand: st.hand && [Math.round(st.hand.x), Math.round(st.hand.y)], o: [ox, oy], w: Object.fromEntries(Object.entries(w).map(([k, v]) => [k, +v.toFixed(2)]).filter(e => e[1])), rot: [st.rollD, st.hD, st.pitchD].map(Math.round), cv: [canvas.width, canvas.height] }; }
+  blit(canvas, scene, camera, BOX, 1.05);
+  R.ms = performance.now() - f0;   // this frame's cost (JS + render submit), for the proof recorder
 }
 requestAnimationFrame(frame);
+if (/[?&]debug/.test(location.search)) { window.__doveR = R; R.st = () => ({ px: +view.position.x.toFixed(2), py: +view.position.y.toFixed(2), rx: +(group.rotation.x / D2R).toFixed(2), ry: +(group.rotation.y / D2R).toFixed(2), rz: +(group.rotation.z / D2R).toFixed(2), sy: +group.scale.y.toFixed(4), sx: +group.scale.x.toFixed(4), fx: R.anc ? +R.anc.x.toFixed(2) : null, fy: R.anc ? +R.anc.y.toFixed(2) : null, want: st.mode === 'perch' ? st.row : st.glide ? 'glide' : 'flap' }); }   // read-only peek for the proof recorder
 window.SCION_BOOT(R);

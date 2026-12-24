@@ -80,12 +80,15 @@ function looks(s) {
     px[q] = px[q + 1] = px[q + 2] = Math.round(v * 255); px[q + 3] = 255; }
   const matcap = new THREE.DataTexture(px, N, N, THREE.RGBAFormat); matcap.magFilter = matcap.minFilter = THREE.NearestFilter; matcap.needsUpdate = true;
   const mc = c => new THREE.MeshMatcapMaterial({ color: c, matcap, toneMapped: false });
-  const outline = new THREE.MeshBasicMaterial({ color: '#17121f', side: THREE.BackSide, toneMapped: false });
+  // On the near-black page his dark trousers, shoes and outline were the page's own colour, and he read as a torso floating over the letters
+  // (owner 12-24): dark cloth is lifted just enough to be seen there, its hue kept, and the outline is a soft edge light. The light theme keeps the set's colours.
+  const dark = typeof document !== 'undefined' && document.documentElement.dataset.theme !== 'light', lift = c => { const k = new THREE.Color(c); if (!dark) return k; const h = k.getHSL({}); return h.l < 0.3 ? k.setHSL(h.h, h.s * 0.85, 0.17 + h.l * 0.55) : k; };
+  const outline = new THREE.MeshBasicMaterial({ color: dark ? '#45434f' : '#17121f', side: THREE.BackSide, toneMapped: false });
   const W = { value: 0.012 };
   outline.onBeforeCompile = (sh) => { sh.uniforms.outlineW = W; sh.vertexShader = 'uniform float outlineW;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normal * outlineW;'); };
   // cap = the head (the Studio's cap colour), skin = hands / legs, under = the set's accent (hood lining, ringer bands, track stripes)
   return { outline, M: { cap: mc(s.capColor), skin: mc(s.skin), neck: new THREE.MeshBasicMaterial({ color: s.neckColor, toneMapped: false }), top: mc(s.topColor),
-    under: mc(s.underColor), bottom: mc(s.botColor), shoe: mc(s.shoeColor), eye: mc(FACE.eyeColor), brow: mc(FACE.browColor) } };
+    under: mc(s.underColor), bottom: mc(lift(s.botColor)), shoe: mc(lift(s.shoeColor)), eye: mc(FACE.eyeColor), brow: mc(FACE.browColor) } };
 }
 
 export function buildCast(scene, s) {
@@ -201,8 +204,9 @@ export function buildCast(scene, s) {
       if (B.pocket) mesh(new THREE.BoxGeometry(0.03, 0.17, 0.22), 'bottom', hip, [sx * (B.top * 1.0 + 0.012), 0.02, -K * 0.5]);   // carpenter: the side patch pocket
       if (B.loop && side === 'L') mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 14).rotateY(Math.PI / 2), 'bottom', hip, [B.top + 0.02, -0.06, -0.2]);   // the hammer loop
     }
-    mesh(shoeGeo(), 'shoe', knee, [0, -0.1, -K - 0.09]);
-    parts[side] = { shoulder, elbow, wrist, hip, knee };
+    const ankle = node(knee, [0, 0, -K]);   // hugo3d.js plant(): the foot he stands on stays where it is, flat on its floor
+    mesh(shoeGeo(), 'shoe', ankle, [0, -0.1, -0.09]);
+    parts[side] = { shoulder, elbow, wrist, hip, knee, ankle };
   }
   root.updateMatrixWorld(true);
   for (const f of binds) f();
@@ -227,6 +231,7 @@ export function body(id = whoAmI()) {
   const d2 = Math.PI / 180;
   const B = { hips: null, handL: P_.L.wrist, handR: P_.R.wrist, chest: joint(chest, SPINE),
     head: joint(rig.head, SPINE, new THREE.Quaternion().setFromEuler(new THREE.Euler(-12 * d2, 8 * d2, 4 * d2, 'ZYX'))) };
+  B.footL = P_.L.ankle; B.footR = P_.R.ankle;
   for (const sd of ['L', 'R']) { B['thigh' + sd] = joint(P_[sd].hip, LIMB); B['shin' + sd] = joint(P_[sd].knee, LIMB); B['arm' + sd] = joint(P_[sd].shoulder, LIMB); B['fore' + sd] = joint(P_[sd].elbow, LIMB); }
   // backpack.js's references (only its boot sees them; the kernel's own B.hips stays null): the pelvis, and the neck base as 'head'
   // (Hugo's B.head is a neck bone, so the pack is sized off hips..neck as on him)
@@ -236,6 +241,6 @@ export function body(id = whoAmI()) {
   const _q = new THREE.Quaternion(), _i = new THREE.Quaternion(), ID = new THREE.Quaternion();
   const turn = b => _q.copy(b.userData.Q).multiply(b.quaternion).multiply(_i.copy(b.userData.Q).invert());
   const pose = () => { for (const sd of ['L', 'R']) { const lb = rig.legBones[sd]; lb.hipB.quaternion.copy(turn(B['thigh' + sd])); (sd === 'L' ? rig.hemL : rig.hemR).quaternion.copy(ID).slerp(_q, 0.8); lb.kneeB.quaternion.copy(turn(B['shin' + sd])); } };
-  return { model, B, pose, seatDrop: 0.19, being: id, name: set.name, set: s,
+  return { model, B, pose, legBones: rig.legBones, seatDrop: 0.19, being: id, name: set.name, set: s,
     packB: { hips: hipsRef, head: neckRef }, packRest: new Map([[hipsRef, hipsRef.quaternion.clone()], [neckRef, neckRef.quaternion.clone()]]) };
 }

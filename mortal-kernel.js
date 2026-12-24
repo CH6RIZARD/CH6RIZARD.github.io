@@ -626,6 +626,7 @@
     believe, line, lookup, words, cite,
     beliefs: who => (beings[who] ? beings[who].know.map(({ w, ...b }) => ({ ...b, conf: +confOf(b).toFixed(3), ago: ago(b.at) })) : []),
     wonder: who => (beings[who] ? beings[who].wonder : null),
+    wonderNow: who => { const B = beings[who]; return B && B.alive ? (B.wonder = wonder(who)) : null; },   // the same, worked out now (cast3d.js: Hugo's own brain asks before he takes the book out)
     get looks() { return LOOKS.slice(); },
     get said() { return [...SAID]; },
     service: SRV,   // { api, up, fails }

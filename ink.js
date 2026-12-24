@@ -225,6 +225,9 @@
       if (edge(cs, 'Left', bg)) put({ k: 'r', l, t, r: l + w('Left'), b: B, clip, el: e });
       if (edge(cs, 'Right', bg)) put({ k: 'r', l: R - w('Right'), t, r: R, b: B, clip, el: e });
     }
+    for (const s of document.querySelectorAll('#mast .ibtn svg')) {   // the contact row's drawn icons: their own outline (an envelope, a disc), not the box around it
+      const p = s.firstElementChild, r = p && s.checkVisibility && s.checkVisibility() ? p.getBoundingClientRect() : null; if (!r || !r.width) continue;
+      put({ k: 'r', l: r.left + sx, t: r.top + sy, r: r.right + sx, b: r.bottom + sy, rad: s.classList.contains('fill') ? Array(4).fill(r.width / 2) : null, clip: null, el: s }); }
     const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.textContent.trim() && n.parentElement && shown(n.parentElement) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
     const inkEl = new Map(), rg = document.createRange();
     for (let n; (n = tw.nextNode());) {
@@ -246,7 +249,7 @@
         if (i.r > i.l && i.b > i.t && hitItem(i, x, y)) return false; }
       return true; }
     if (x < q.l - PAD || x >= q.r + PAD || y < q.t - PAD || y >= q.b + PAD) return false;
-    const L = q.k === 'g' ? [q.ras || (q.ras = rasterPseudo(q))] : raster(q.node, q.el), z = L && L[q.k === 'g' ? 0 : q.li]; if (!z) return false;
+    const L = q.k === 'g' ? [q.ras || (q.ras = rasterPseudo(q))] : (q.lines0 ??= raster(q.node, q.el)), z = L && L[q.k === 'g' ? 0 : q.li]; if (!z) return false;
     const X = Math.floor((x - q.l + PAD) * KS), Y = Math.floor((y - q.t + PAD) * KS); return X >= 0 && Y >= 0 && X < z.W && Y < z.H && z.a[Y * z.W + X] === 1;
   }
   function solidAt(x, y) { if (!ensure()) return false; const a = grid.get(Math.floor(x / CELL) * 1000003 + Math.floor(y / CELL)); if (a) for (const q of a) if (hitItem(q, x, y)) return true; return false; }
