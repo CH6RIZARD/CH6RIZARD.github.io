@@ -21,24 +21,58 @@
     if (c[3] < 0.5) c = [255, 255, 255, 1];
     if (own) { bgAt = performance.now(); bgMemo = c; } return c;
   }
-  // a colour you can tell from the page: opaque enough and far enough from the page colour once blended over it
-  const differs = (c, bg) => { bg = bg || pageBg(); const v = rgba(c); if (v[3] < 0.15) return false;
-    return Math.abs(v[0] - bg[0]) * v[3] + Math.abs(v[1] - bg[1]) * v[3] + Math.abs(v[2] - bg[2]) * v[3] > 24; };
-  // a box you can see as a whole: a picture, or a fill off the page colour (a canvas is not: a WebGL layer is clear where it draws nothing)
-  const filled = (e, cs, bg) => /^(IMG|IFRAME|VIDEO|svg|PICTURE)$/.test(e.tagName) || (cs.backgroundImage && cs.backgroundImage !== 'none') || differs(cs.backgroundColor, bg || pageBg(e.ownerDocument));
-  // one edge you can see: a border on that side, wide, drawn and coloured off the page
-  const edge = (cs, side, bg) => parseFloat(cs[`border${side}Width`]) > 0 && !/^(none|hidden)$/.test(cs[`border${side}Style`]) && differs(cs[`border${side}Color`], bg);
+  // What one can see (owner 12-25: "empty black is empty"): a colour counts when it stands off what lies BEHIND it by at least LIMIT to 1 (the contrast of the reading rules, luminances). The page's
+  // lines, 58 on 22, have 1.57; its dividers on the wide page, 38 on 22, have 1.19 and have to be searched for: air. (It was a sum of differences over 24, which let those through.)
+  const LIMIT = 1.4, LIN = Float64Array.from({ length: 256 }, (_, i) => { const v = i / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }), ch = v => LIN[v < 0 ? 0 : v > 255 ? 255 : Math.round(v)];
+  const lum = c => 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2]), ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), over = (c, b, k = 1) => { const a = c[3] * k; return [c[0] * a + b[0] * (1 - a), c[1] * a + b[1] * (1 - a), c[2] * a + b[2] * (1 - a), 1]; };
+  const differs = (c, bg, k = 1) => { bg = bg || pageBg(); const v = rgba(c); return v[3] * k >= 0.05 && ratio(lum(over(v, bg, k)), lum(bg)) >= LIMIT; };
+  // the colour behind an element, its own fill on it, and how much of itself it shows: worked out from its parents, kept for 2 s
+  let bMemo = new WeakMap(), bAt = 0;
+  const back = e => { const n = performance.now(); if (n - bAt > 2000) { bMemo = new WeakMap(); bAt = n; } let m = bMemo.get(e); if (m) return m; const cs = getComputedStyle(e), p = e.parentElement, u = p ? back(p) : { own: pageBg(e.ownerDocument), show: 1 }, show = u.show * (+cs.opacity || 0), f = rgba(cs.backgroundColor);
+    m = { behind: u.own, own: f[3] > 0 ? over(f, u.own, show) : u.own, show }; bMemo.set(e, m); return m; };
+  const behind = e => back(e).behind;
+  // a box you can see as a whole: a fill off what is behind it. A gradient only if each of its colours is; a frame by its own page's colour; a picture where its own pixels are (picture() below), so never as
+  // a box; a film, a drawing, a WebGL layer: nobody can tell from here where they show something, so air
+  const filled = (e, cs, bg) => { bg = bg || behind(e); if (/^(IMG|PICTURE|VIDEO|CANVAS|OBJECT|svg)$/.test(e.tagName) || e.ownerSVGElement) return false; const k = back(e).show; if (differs(cs.backgroundColor, bg, k)) return true;
+    if (e.tagName === 'IFRAME') { try { const b = e.contentDocument && e.contentDocument.body; return !!b && differs(`rgb(${pageBg(e.contentDocument).slice(0, 3).join(',')})`, bg, k); } catch { return false; } }
+    const im = cs.backgroundImage; if (!im || !/gradient\(/.test(im) || /url\(/.test(im) || !/^0(%|px)? 0(%|px)?$/.test(cs.backgroundPosition) || !/^auto$/.test(cs.backgroundSize)) return false; const C = im.match(/(rgba?|color)\([^)]*\)/g); return !!C && C.every(c => differs(c, bg, k)); };
+  // one edge you can see: a border on that side, wide, drawn and coloured off what is behind it
+  const edge = (cs, side, bg, k = 1) => parseFloat(cs[`border${side}Width`]) > 0 && !/^(none|hidden)$/.test(cs[`border${side}Style`]) && differs(cs[`border${side}Color`], bg, k);
   // the top / bottom edge of an element holds weight only where it is drawn
-  const topSolid = (e, cs = getComputedStyle(e), bg = pageBg(e.ownerDocument)) => filled(e, cs, bg) || edge(cs, 'Top', bg);
-  const bottomSolid = (e, cs = getComputedStyle(e), bg = pageBg(e.ownerDocument)) => filled(e, cs, bg) || edge(cs, 'Bottom', bg);
-  const visibleBox = (e, cs = getComputedStyle(e), bg = pageBg(e.ownerDocument)) => filled(e, cs, bg) || ['Top', 'Bottom', 'Left', 'Right'].every(s => edge(cs, s, bg));
+  const topSolid = (e, cs = getComputedStyle(e), bg = behind(e)) => filled(e, cs, bg) || edge(cs, 'Top', bg, back(e).show);
+  const bottomSolid = (e, cs = getComputedStyle(e), bg = behind(e)) => !filled(e, cs, bg) && edge(cs, 'Bottom', bg, back(e).show);   // (the underside of a filled box is no floor)
+  const visibleBox = (e, cs = getComputedStyle(e), bg = behind(e)) => filled(e, cs, bg) || ['Top', 'Bottom', 'Left', 'Right'].every(s => edge(cs, s, bg, back(e).show)) || (e.tagName === 'IMG' && !!picTop(e));
   // letters you can see: shown (no hidden / zero-opacity ancestor) and painted in a colour off the page; text faded out, clipped
   // to nothing or drawn in the page colour is air
   const textInk = (e, cs = getComputedStyle(e)) => {
     if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
     const fill = cs.webkitTextFillColor && !/^(currentcolor)?$/i.test(cs.webkitTextFillColor) ? cs.webkitTextFillColor : cs.color;
-    return differs(fill, pageBg(e.ownerDocument)) || (parseFloat(cs.webkitTextStrokeWidth) > 0 && differs(cs.webkitTextStrokeColor, pageBg(e.ownerDocument)));
+    const b = back(e); return differs(fill, b.own, b.show) || (parseFloat(cs.webkitTextStrokeWidth) > 0 && differs(cs.webkitTextStrokeColor, b.own, b.show));
   };
+
+  // ---- pictures: where their own pixels are, read piece by piece as they are asked for (a picture drawn "contain" in a square box is smaller than its box; its own black is as empty as the page's: 12-25,
+  // Ricky stood on the empty black above a project picture). x, y in px from the element's corner.
+  const PS = 48, PK = 2, pics = new WeakMap(); let pCv = null;
+  function picture(e, r = e.getBoundingClientRect()) {
+    const src = e.currentSrc || e.src || '', o = pics.get(e); if (o && o.src === src && Math.abs(o.W - r.width) < 0.5 && Math.abs(o.H - r.height) < 0.5) return o;
+    if (!e.complete || !e.naturalWidth || !r.width) return null; const s = getComputedStyle(e), n = k => parseFloat(s[k]) || 0, x0 = n('borderLeftWidth') + n('paddingLeft'), y0 = n('borderTopWidth') + n('paddingTop'), w = r.width - x0 - n('borderRightWidth') - n('paddingRight'), h = r.height - y0 - n('borderBottomWidth') - n('paddingBottom'), nw = e.naturalWidth, nh = e.naturalHeight;
+    const fit = s.objectFit, k = fit === 'contain' ? Math.min(w / nw, h / nh) : fit === 'cover' ? Math.max(w / nw, h / nh) : fit === 'none' ? 1 : fit === 'scale-down' ? Math.min(1, w / nw, h / nh) : 0, dw = k ? nw * k : w, dh = k ? nh * k : h, [px, py] = (s.objectPosition || '50% 50%').split(' ').map((v, i) => (v.endsWith('%') ? parseFloat(v) / 100 * (i ? h - dh : w - dw) : parseFloat(v) || 0));
+    const b = back(e), f = (re, z) => { const m = re.exec(s.filter); return m ? (m[2] ? m[1] / 100 : +m[1]) : z; }, inv = f(/invert\(([\d.]+)(%?)\)/, 0);
+    const P = { e, src, W: r.width, H: r.height, x0, y0, w, h, dx: x0 + px, dy: y0 + py, dw, dh, b: b.own, lb: lum(b.behind), box: differs(s.backgroundColor, b.behind, b.show), k: b.show * f(/opacity\(([\d.]+)(%?)\)/, 1), dim: f(/brightness\(([\d.]+)(%?)\)/, 1), inv, rad: radii(s, r.width, r.height), T: new Map(), top: undefined };
+    pics.set(e, P); return P; }
+  function picPixel(P, X, Y) {
+    if (X < 0 || Y < 0 || X >= P.W || Y >= P.H) return false; if (P.rad && !hitItem({ k: 'r', l: 0, t: 0, r: P.W, b: P.H, rad: P.rad }, X, Y)) return false;
+    if (X < P.x0 || Y < P.y0 || X >= P.x0 + P.w || Y >= P.y0 + P.h || X < P.dx || Y < P.dy || X >= P.dx + P.dw || Y >= P.dy + P.dh) return P.box;
+    const tx = Math.floor(X / PS), ty = Math.floor(Y / PS), key = ty * 4096 + tx; let t = P.T.get(key);
+    if (!t) { t = new Uint8Array(PS * PK * PS * PK); P.T.set(key, t); try { pCv ||= Object.assign(document.createElement('canvas'), { width: PS * PK, height: PS * PK }).getContext('2d', { willReadFrequently: true }); pCv.setTransform(1, 0, 0, 1, 0, 0); pCv.clearRect(0, 0, PS * PK, PS * PK); pCv.setTransform(PK, 0, 0, PK, -tx * PS * PK, -ty * PS * PK); pCv.drawImage(P.e, P.dx, P.dy, P.dw, P.dh);
+        const d = pCv.getImageData(0, 0, PS * PK, PS * PK).data; for (let i = 0, j = 0; j < t.length; i += 4, j++) { const v = c => { const q = d[i + c] * (1 - P.inv) + (255 - d[i + c]) * P.inv; return q * P.dim; }; t[j] = ratio(lum(over([v(0), v(1), v(2), d[i + 3] / 255], P.b, P.k)), P.lb) >= LIMIT ? 1 : 0; } } catch { /* a picture that may not be read stays air */ } }
+    return t[Math.floor((Y - ty * PS) * PK) * PS * PK + Math.floor((X - tx * PS) * PK)] === 1; }
+  // the top of what a picture shows: runs [{ x1, x2, top }] from its corner, one per stretch of the same height; columns whose picture begins far below the rest are left out. null: nothing to see there (yet)
+  function picTop(e) { const P = picture(e); if (!P) return null; if (P.top !== undefined) return P.top; const tops = [], N = Math.floor(P.W);
+    for (let x = 0; x < N; x++) { let y = 0; const Y = Math.min(P.H, P.H * 0.6 + 8); while (y < Y && !picPixel(P, x + 0.5, y + 0.25)) y += 0.5; tops.push(y < Y ? y : Infinity); }
+    const so = tops.filter(isFinite).sort((a, b) => a - b); if (so.length < N * 0.3) return (P.top = null); const y0 = so[Math.floor(so.length * 0.1)], L = [];
+    for (let x = 0; x < N; x++) { const t = tops[x]; if (!(t <= y0 + 14)) continue; const l = L[L.length - 1]; if (l && l.x2 === x && Math.abs(l.top - t) < 0.75) { l.x2 = x + 1; l.top = Math.min(l.top, t); } else L.push({ x1: x, x2: x + 1, top: t }); }
+    return (P.top = L.length ? L : null); }
 
   // ---- text: runs [{x1, x2, top}] (one line, any frame of reference) are the only support on a line of letters
   // the ink top exactly under x (a foot over a space or between letters gets null: air)
@@ -65,7 +99,8 @@
   // the layout put it, in its computed font), the exact painted rect of a visible fill or picture (its rounded corners cut away), and the
   // exact drawn rect of each visible border side. Line boxes, padding, margins, line-height and transparent or page-coloured boxes
   // are never in it. Every resting contact of every being is checked against it (hugo3d.js inkGuard, dove-agent.js perchTick).
-  const SKIP = '#scion-hud,#scion-say,#scion-ask,#scion-dove,#hugo-hit,#hugo-hud,#agent-layer,script,style,noscript,template,canvas,svg,.agent-ui,.castph,.msheet:not(.on)';
+  // (the bar at the top stays with the window, this index with the page: taken in, it was ink at the place it had before the last scroll)
+  const SKIP = '#scion-hud,#scion-say,#scion-ask,#scion-dove,#hugo-hit,#hugo-hud,#agent-layer,script,style,noscript,template,canvas,svg,.agent-ui,.castph,.msheet:not(.on),nav[aria-label="Sections"]';
   const KS = 2, AMIN = 110, PAD = 4, CELL = 128;   // raster: 2 subpixels per CSS px, a subpixel is ink from ~43 % coverage; PAD: glyph overhang past its box
   // -- the glyph raster of one text node: per client rect { W, H, a: Uint8Array (1 = ink) at KS per px, tops: Float32Array per CSS column }
   let rMemo = new WeakMap(), rCtx = null, rN = 0;
@@ -136,7 +171,7 @@
     const pcs = getComputedStyle(e, which); if (!pcs.content || pcs.content === 'none' || pcs.content === 'normal' || pcs.display === 'none') return;
     if (pcs.visibility === 'hidden' || (+pcs.opacity < 0.05 && pcs.animationName === 'none')) return;   // an animated fade (a blink, a ping) is there most of the time: ink
     const raw = pseudoText(e, pcs), tt = pcs.textTransform, text = raw == null ? '' : tt === 'uppercase' ? raw.toUpperCase() : tt === 'lowercase' ? raw.toLowerCase() : raw;
-    const glyphs = /\S/.test(text) && differs(pcs.color, bg), fill = differs(pcs.backgroundColor, bg) || (pcs.backgroundImage && pcs.backgroundImage !== 'none');
+    const glyphs = /\S/.test(text) && differs(pcs.color, bg), fill = differs(pcs.backgroundColor, bg) || (pcs.backgroundImage && /linear-gradient/.test(pcs.backgroundImage) && !!solidLayers(pcs, 1e4, 1e4));
     const ring = !fill && ['Top', 'Right', 'Bottom', 'Left'].every(sd => edge(pcs, sd, bg)), sides = !fill && !ring && ['Top', 'Right', 'Bottom', 'Left'].some(sd => edge(pcs, sd, bg));
     if (!glyphs && !fill && !ring && !sides) return;
     const pad = sd => pv(pcs[`padding${sd}`]) || 0, bw = sd => pv(pcs[`border${sd}Width`]) || 0, tm0 = text ? textW(pcs, text.split('\n').reduce((a, b) => (b.length > a.length ? b : a), '')) : { w: 0, a: 0, d: 0 }, tm = { w: tm0.w * S, a: tm0.a * S, d: tm0.d * S };
@@ -209,7 +244,7 @@
     return { W, H, a };
   }
   function build() {
-    const sx = scrollX, sy = scrollY, bg = pageBg(), memo = new Map(), clips = new Map(), vis = new Map(); grid = new Map(); items = 0;
+    const sx = scrollX, sy = scrollY, memo = new Map(), clips = new Map(), vis = new Map(); grid = new Map(); items = 0;
     const clipOf = n => { const c = G.DEPTH ? G.DEPTH.clipOf(n, memo) : null; if (!c) return null; if (!clips.has(c)) { const r = c.getBoundingClientRect(); clips.set(c, { l: r.left + sx, t: r.top + sy, r: r.right + sx, b: r.bottom + sy }); } return clips.get(c); };
     const put = q => { items++; cellsOf(q.l - PAD, q.t - PAD, q.r + PAD, q.b + PAD, k => { const a = grid.get(k); if (a) a.push(q); else grid.set(k, [q]); }); };
     const shown = e => { if (vis.has(e)) return vis.get(e); const v = !e.closest(SKIP) && (!e.checkVisibility || e.checkVisibility({ opacityProperty: true, visibilityProperty: true })); vis.set(e, v); return v; };
@@ -217,13 +252,14 @@
       if (!shown(e)) continue;
       const r = e.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) continue;
       const cs = getComputedStyle(e), l = r.left + sx, t = r.top + sy, R = r.right + sx, B = r.bottom + sy, clip = clipOf(e);
-      for (const which of ['::before', '::after']) pseudo(e, cs, r, which, put, sx, sy, bg, clip);   // the owner's UI drawn by CSS (list numbers, live dots, rings, labels, the phone's clock): ink too
-      if (filled(e, cs, bg)) { put({ k: 'r', l, t, r: R, b: B, rad: radii(cs, r.width, r.height), clip, el: e }); continue; }   // a painted box: all of it (its padding is painted too)
+      const bk = back(e), bh = bk.behind; for (const which of ['::before', '::after']) pseudo(e, cs, r, which, put, sx, sy, bk.own, clip);   // the owner's UI drawn by CSS (list numbers, live dots, rings, labels, the phone's clock): ink too
+      if (e.tagName === 'IMG') { const P = picture(e, r); if (P) put({ k: 'p', l, t, r: R, b: B, P, clip, el: e }); }
+      if (filled(e, cs, bh)) { put({ k: 'r', l, t, r: R, b: B, rad: radii(cs, r.width, r.height), clip, el: e }); continue; }   // a painted box: all of it (its padding is painted too)
       const w = s => parseFloat(cs[`border${s}Width`]) || 0;
-      if (edge(cs, 'Top', bg)) put({ k: 'r', l, t, r: R, b: t + w('Top'), clip, el: e });
-      if (edge(cs, 'Bottom', bg)) put({ k: 'r', l, t: B - w('Bottom'), r: R, b: B, clip, el: e });
-      if (edge(cs, 'Left', bg)) put({ k: 'r', l, t, r: l + w('Left'), b: B, clip, el: e });
-      if (edge(cs, 'Right', bg)) put({ k: 'r', l: R - w('Right'), t, r: R, b: B, clip, el: e });
+      if (edge(cs, 'Top', bh, bk.show)) put({ k: 'r', l, t, r: R, b: t + w('Top'), clip, el: e });
+      if (edge(cs, 'Bottom', bh, bk.show)) put({ k: 'r', l, t: B - w('Bottom'), r: R, b: B, clip, el: e });
+      if (edge(cs, 'Left', bh, bk.show)) put({ k: 'r', l, t, r: l + w('Left'), b: B, clip, el: e });
+      if (edge(cs, 'Right', bh, bk.show)) put({ k: 'r', l: R - w('Right'), t, r: R, b: B, clip, el: e });
     }
     for (const s of document.querySelectorAll('#mast .ibtn svg')) {   // the contact row's drawn icons: their own outline (an envelope, a disc), not the box around it
       const p = s.firstElementChild, r = p && s.checkVisibility && s.checkVisibility() ? p.getBoundingClientRect() : null; if (!r || !r.width) continue;
@@ -241,6 +277,7 @@
   // the one test: is (x, y) (page px) ink
   function hitItem(q, x, y) {
     if (q.clip && (x < q.clip.l || x >= q.clip.r || y < q.clip.t || y >= q.clip.b)) return false;
+    if (q.k === 'p') return picPixel(q.P, x - q.l, y - q.t);
     if (q.k === 'r') { if (x < q.l || x >= q.r || y < q.t || y >= q.b) return false;
       if (q.rad) { const [tl, tr, br, bl] = q.rad, cut = (cx, cy, rr) => rr > 0 && Math.hypot(x - cx, y - cy) > rr;
         if (x < q.l + tl && y < q.t + tl && cut(q.l + tl, q.t + tl, tl)) return false; if (x >= q.r - tr && y < q.t + tr && cut(q.r - tr, q.t + tr, tr)) return false;
@@ -252,20 +289,21 @@
     const L = q.k === 'g' ? [q.ras || (q.ras = rasterPseudo(q))] : (q.lines0 ??= raster(q.node, q.el)), z = L && L[q.k === 'g' ? 0 : q.li]; if (!z) return false;
     const X = Math.floor((x - q.l + PAD) * KS), Y = Math.floor((y - q.t + PAD) * KS); return X >= 0 && Y >= 0 && X < z.W && Y < z.H && z.a[Y * z.W + X] === 1;
   }
-  function solidAt(x, y) { if (!ensure()) return false; const a = grid.get(Math.floor(x / CELL) * 1000003 + Math.floor(y / CELL)); if (a) for (const q of a) if (hitItem(q, x, y)) return true; return false; }
+  function solidAt(x, y) { return ensure() && at0(x, y); }
+  function at0(x, y) { const a = grid.get(Math.floor(x / CELL) * 1000003 + Math.floor(y / CELL)); if (a) for (const q of a) if (hitItem(q, x, y)) return true; return false; }
   // contact under a span [x0, x1] at height y (page px): the columns with ink within tol of y. n: how many, l / r: the outermost of them
   function contact(x0, x1, y, tol = 1) {
-    let n = 0, cols = 0, l = null, r = null;
+    let n = 0, cols = 0, l = null, r = null; if (!ensure()) return { n, cols, cover: 0, l, r };   // once for the whole span, not for every point of it
     for (let cx = Math.floor(x0); cx <= Math.floor(x1); cx++) { cols++; const X = cx + 0.5; let hit = false;
-      for (let yy = y - tol; yy <= y + tol + 1e-6 && !hit; yy += 0.5) hit = solidAt(X, yy);
+      for (let yy = y - tol; yy <= y + tol + 1e-6 && !hit; yy += 0.5) hit = at0(X, yy);
       if (hit) { n++; if (l === null) l = X; r = X; } }
     return { n, cols, cover: cols ? n / cols : 0, l, r };
   }
   // the highest ink surface under [x0, x1] between y0 and y1 (page px): where a body over that span comes to rest, or null
   function supportTop(x0, x1, y0, y1) {
-    let best = null;
-    for (let cx = Math.floor(x0); cx <= Math.floor(x1); cx++) { const X = cx + 0.5; let prev = solidAt(X, y0 - 0.5);
-      for (let y = y0; y <= y1 && (best === null || y < best); y += 0.5) { const s = solidAt(X, y); if (s && !prev) { best = y; break; } prev = s; } }
+    let best = null; if (!ensure()) return null;
+    for (let cx = Math.floor(x0); cx <= Math.floor(x1); cx++) { const X = cx + 0.5; let prev = at0(X, y0 - 0.5);
+      for (let y = y0; y <= y1 && (best === null || y < best); y += 0.5) { const s = at0(X, y); if (s && !prev) { best = y; break; } prev = s; } }
     return best;
   }
   if (DOM) {
@@ -276,12 +314,13 @@
     if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { rMemo = new WeakMap(); mark(); });
     const mo = new MutationObserver(rs => { for (const m of rs) { const t = m.target.nodeType === 1 ? m.target : m.target.parentElement; if (t && !t.closest(SKIP)) { mark(); return; } } });
     const go = () => mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
+    new MutationObserver(() => { bgMemo = null; bAt = -1e9; mark(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });   // light or dark: other lines can be seen now
     const ro = window.ResizeObserver ? new ResizeObserver(mark) : null;   // a layout shift (a block grew, the fonts swapped) moves every letter below it
     if (document.body) { go(); if (ro) ro.observe(document.body); } else addEventListener('DOMContentLoaded', () => { go(); if (ro) ro.observe(document.body); });
   }
   const textRuns = runsFor;
 
-  const I = { rgba, pageBg, differs, filled, edge, topSolid, bottomSolid, visibleBox, textInk, topAt, topIn, snap, span, textRuns, runsFor, raster, solidAt, contact, supportTop,
+  const I = { LIMIT, rgba, pageBg, behind, differs, filled, picTop, edge, topSolid, bottomSolid, visibleBox, textInk, topAt, topIn, snap, span, textRuns, runsFor, raster, solidAt, contact, supportTop,
     stats: () => ({ items, builtAt, cells: grid.size }), pseudoAt: (i, x, y) => !!(pList[i] && hitItem(pList[i], x, y)), pseudos: () => { ensure(); const out = new Set(); for (const a of grid.values()) for (const q of a) if (q.pseudo) out.add(q); pList = [...out]; return pList.map(q => ({ k: q.k, l: q.l, t: q.t, r: q.r, b: q.b, hole: q.hole || 0, which: q.pseudo, el: q.el.tagName + '.' + String(q.el.className).split(' ').join('.'), text: q.lines ? q.lines.map(L => L.s).join('|') : '' })); }, dirty: () => { dirty = true; },
     refresh: () => { if (DOM && performance.now() - builtAt > 50) build(); } };   // measured again now (a contact about to be judged air is judged on the page as it is)
   G.INK = I;

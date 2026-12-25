@@ -1017,15 +1017,14 @@
     if ((S.rideAt += dt) >= 1) {   // settled food rides its ledge as the page reflows (one rect read per item a second)
       S.rideAt = 0;
       for (const it of S.food) {
-        const L = it.ledge; if (!it.settled || !L || !L.el) continue;
-        const r = L.el.isConnected ? L.el.getBoundingClientRect() : null;
-        if (!r || !r.height) { it.settled = false; it.ledge = null; physKick(); continue; }
-        it.y = r.top + scrollY + L.dy;
+        const L = it.ledge; if (!it.settled || it.st === 'held' || it.st === 'gone') continue;
+        const r = L && L.el.isConnected ? L.el.getBoundingClientRect() : null; if (r && r.height) { const y = r.top + scrollY + L.dy; L.line += y - it.y; L.y = it.y = y; }
+        const c = foodRest(it, it.y - 1.5, it.y + 1.5); if (c) it.y = c.y; else { it.settled = false; it.ledge = null; it.vy = 0; physKick(); }   // what it lay on is no longer under it: it falls on
       }
     }
   }
   // Fixed-step physics while anything is in the air or in a hand: gravity, bounce (restitution .4), rolling friction,
-  // sleep when slow. The colliders are the top edges of the ledges Hugo already scans.
+  // sleep when slow. What it can lie on is the page's ink (ink.js), nothing else.
   let physRAF = 0, physLast = 0, physAcc = 0;
   function physKick() { if (!physRAF && DOM && !SIM && G.requestAnimationFrame) { physLast = performance.now(); physAcc = 0; physRAF = requestAnimationFrame(physFrame); } }
   function physFrame(tm) {
@@ -1036,23 +1035,38 @@
     renderFood();
     if (S.food.some(it => it.st === 'held' || (!it.settled && it.st !== 'gone'))) physRAF = requestAnimationFrame(physFrame);
   }
+  const foodSize = it => Math.max(3, Math.round(3 + 5 * Math.sqrt(it.n)));   // px across, as drawn
+  // Only ink carries it (12-25: it slept on a line's top beside a low letter, 10 px over black). The round of it against what the page
+  // really shows, column by column: the lowest it can lie with its foot between y0 and y1, and to which side that touch is.
+  function foodRest(it, y0, y1) {
+    const I = G.INK, R = foodSize(it) / 2; if (!I) return null; let L = null, C = null, Q = null;
+    for (let d = .5 - Math.ceil(R); d < R; d++) {
+      const sag = R - Math.sqrt(Math.max(0, R * R - d * d)), t = I.supportTop(it.x + d, it.x + d, y0 - sag - .5, y1 - sag + .5); if (t == null) continue; const y = t + sag;
+      if (Math.abs(d) < 1) C = C == null ? y : Math.min(C, y); else if (d < 0) { if (L == null || y < L.y) L = { y, d }; } else if (Q == null || y < Q.y) Q = { y, d };
+    }
+    const y = Math.min(C ?? Infinity, L ? L.y : Infinity, Q ? Q.y : Infinity); if (y === Infinity) return null;
+    const l = L && L.y < y + .75, q = Q && Q.y < y + .75;
+    return { y, lean: (C != null && C < y + .75) || (l && q) ? 0 : (l ? L.d : Q.d) / R };   // lean: it touches on one side only and rolls off to the other
+  }
   function physStep(it, H, fl) {
     const py = it.y; it.vy += 1400 * H; it.x += it.vx * H; it.y += it.vy * H;
-    let f = null;
-    for (const q of fl) if (q.support !== false && it.x >= q.x1 && it.x <= q.x2 && py <= q.y + .5 && it.y >= q.y && (!f || q.y < f.y)) f = q;
-    if (f) {
-      it.y = f.y;
-      if (it.vy > 80) { it.vy = -it.vy * .4; it.vx *= .7; }
+    const c = it.vy > 0 ? foodRest(it, py, it.y) : null;
+    if (c) {
+      it.y = c.y;
+      if (it.vy > 80) { it.vy = -it.vy * .4; it.vx = it.vx * .7 - c.lean * 40; }
       else {
-        it.vy = 0; it.vx *= Math.max(0, 1 - 8 * H);
-        if (Math.abs(it.vx) < 6) {   // asleep on this ledge: remember which one, so it rides it
-          it.settled = true; it.vx = 0; it.touched = S.t;
-          let dy = 0; try { dy = f.y - (f.el.getBoundingClientRect().top + scrollY); } catch (e) { dy = 0; }
-          it.ledge = f.el && !f.fr && !f.ground ? { el: f.el, dy, x1: f.x1, x2: f.x2, y: f.y, text: !!f.text } : { el: null, dy: 0, x1: f.x1, x2: f.x2, y: f.y, ground: !!f.ground };
+        it.vy = 0; it.vx = it.vx * Math.max(0, 1 - 8 * H) - c.lean * 500 * H;
+        if ((it.tn = (it.tn || 0) + 1) % 45 === 1) { it.rocks = Math.abs(it.x - (it.tx ?? 1e9)) < 1.5; it.tx = it.x; }   // rocking between two letters for most of a second without getting anywhere: that is where it lies
+        if (it.rocks || (Math.abs(it.vx) < 6 && Math.abs(c.lean) < .3)) {   // asleep there: remember which ledge that is, so it rides it
+          it.settled = true; it.vx = 0; it.touched = S.t; it.ledge = null; it.tx = null; it.tn = 0; it.rocks = false;
+          for (const f of fl) { if (f.support === false || f.fr || !f.el || f.ground || it.x < f.x1 - 4 || it.x > f.x2 + 4) continue;
+            const y = f.runs ? G.INK.topIn(f.runs, it.x - 4, it.x + 4) : f.y; if (y == null || Math.abs(y - it.y) > 4) continue;
+            let dy = 0; try { dy = it.y - (f.el.getBoundingClientRect().top + scrollY); } catch (e) { continue; }
+            it.ledge = { el: f.el, dy, x1: f.x1, x2: f.x2, y: it.y, line: f.y, text: !!f.text }; break; }
         }
       }
     }
-    if (it.y > document.documentElement.scrollHeight + 300) it.st = 'gone';
+    if (it.y > document.documentElement.scrollHeight + 20) it.st = 'gone';
   }
   function renderFood() {
     if (!DOM || SIM) return;
@@ -1065,7 +1079,7 @@
         it.el = L.appendChild(Object.assign(document.createElement('i'), { className: 'rel-crumb' }));
         Object.assign(it.el.style, { position: 'absolute', left: 0, top: 0, borderRadius: '50%', pointerEvents: 'none', transition: 'opacity .6s, background-color 1.5s', willChange: 'transform' });
       }
-      const s = Math.max(3, Math.round(3 + 5 * Math.sqrt(it.n)));
+      const s = foodSize(it);
       if (it.sz !== s) { it.sz = s; it.el.style.width = it.el.style.height = s + 'px'; }
       it.el.style.background = it.st === 'stale' ? '#8F846E' : '#C9A86A';
       it.el.style.transform = `translate(${(it.x - s / 2).toFixed(1)}px,${(it.y - s).toFixed(1)}px)`;

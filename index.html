@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>/* How the first 20 s went, for whoever asks this page itself (window.__start; kept nowhere, sent nowhere): first picture, the longest wait between two pictures and between two timers, long scripts. Pictures late
+   and timers on time: the drawing waited. Both late with a long script: that script. Both late without one: the machine was busy elsewhere (12-24: 80 s without a picture, and nothing to tell why). */
+(() => { const W = window.__start = { first: 0, gap: 0, gapAt: 0, timer: 0, timerAt: 0, hidden: document.hidden, long: [] }; let a = 0, b = performance.now();
+  const f = n => { if (!W.first) W.first = Math.round(n); else if (n - a > W.gap) { W.gap = Math.round(n - a); W.gapAt = Math.round(a); } a = n; if (n < 2e4) requestAnimationFrame(f); }; requestAnimationFrame(f);
+  const g = () => { const n = performance.now(); if (n - b > W.timer) { W.timer = Math.round(n - b); W.timerAt = Math.round(b); } b = n; if (n < 2e4) setTimeout(g, 100); }; g();
+  document.addEventListener('visibilitychange', () => { W.hidden = true; }, { once: true });
+  try { const o = new PerformanceObserver(l => { for (const e of l.getEntries()) if (W.long.length < 24 && e.duration > 99) W.long.push([Math.round(e.startTime), Math.round(e.duration)]); }); o.observe({ type: 'longtask', buffered: true }); setTimeout(() => o.disconnect(), 2e4); } catch {} })();</script>
 <script>/* iOS zooms the whole page in when a field rendered under 16px gets focus (the embedded apps sit scaled down inside their frames) and never zooms back out. Capping the scale stops that; pinch zoom still works on iOS. */
 if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.querySelector('meta[name=viewport]').content += ',maximum-scale=1';
 /* Every load opens at the top of the scroll home: no restored scroll position (a #hash in the URL still jumps). */
@@ -18,21 +25,21 @@ try { if (localStorage.getItem('theme') === 'light') document.documentElement.da
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/jsm/"}}</script>   <!-- before the module preloads below: a module fetch ahead of the map would void it -->
 <!-- The agents' files, all fetched now in parallel instead of one after another from the end of the page; bootAgents (bottom) runs them in this order. Version tokens live here only. -->
-<link rel="preload" as="script" href="mortal-kernel.js?v=20261224r6" data-agent>
-<link rel="preload" as="script" href="readtag.js?v=20261224r6" data-agent>
+<link rel="preload" as="script" href="mortal-kernel.js?v=20261224r7" data-agent>
+<link rel="preload" as="script" href="readtag.js?v=20261224r7" data-agent>
 <link rel="preload" as="script" href="depth.js?v=20261219k2" data-agent>
-<link rel="preload" as="script" href="ink.js?v=20261224r6" data-agent>
-<link rel="preload" as="script" href="contact.js?v=20261224r6" data-agent>
-<link rel="preload" as="script" href="bond.js?v=20261224r6" data-agent>
-<link rel="preload" as="script" href="dove-agent.js?v=20261224r6" data-agent>
-<link rel="modulepreload" href="dove3d.js?v=20261224r6" data-agent>
-<link rel="modulepreload" href="hugo3d.js?v=20261224r6" data-agent>
-<link rel="modulepreload" href="agent-gl.js?v=20261224r6">
-<link rel="modulepreload" href="soul-core/passing/passing.js?v=20261224r6">
-<link rel="modulepreload" href="void3d.js?v=20261210s1">
-<link rel="modulepreload" href="cast3d.js?v=20261224r6">   <!-- Ricky and Zion, seated on the hero's name (phone: "Oliver"; desktop: "Chiagozie" and CH6RIZARD) -->
-<link rel="modulepreload" href="backpack.js?v=20261224r6">
-<link rel="modulepreload" href="rope.js?v=20261224r6">
+<link rel="preload" as="script" href="ink.js?v=20261224r7" data-agent>
+<link rel="preload" as="script" href="contact.js?v=20261224r7" data-agent>
+<link rel="preload" as="script" href="bond.js?v=20261224r7" data-agent>
+<link rel="preload" as="script" href="dove-agent.js?v=20261224r7" data-agent>
+<link rel="modulepreload" href="dove3d.js?v=20261224r7" data-agent>
+<link rel="modulepreload" href="hugo3d.js?v=20261224r7" data-agent>
+<link rel="modulepreload" href="agent-gl.js?v=20261224r7">
+<link rel="modulepreload" href="soul-core/passing/passing.js?v=20261224r7">
+<link rel="modulepreload" href="void3d.js?v=20261224r7">
+<link rel="modulepreload" href="cast3d.js?v=20261224r7">   <!-- Ricky and Zion, seated on the hero's name (phone: "Oliver"; desktop: "Chiagozie" and CH6RIZARD) -->
+<link rel="modulepreload" href="backpack.js?v=20261224r7">
+<link rel="modulepreload" href="rope.js?v=20261224r7">
 <link rel="modulepreload" href="./vendor/three/build/three.module.min.js">
 <link rel="modulepreload" href="./vendor/three/jsm/loaders/GLTFLoader.js">
 <link rel="modulepreload" href="./vendor/three/jsm/utils/BufferGeometryUtils.js">
@@ -369,8 +376,10 @@ html{touch-action:manipulation}
   .mindex{display:block;padding:0 0 8px;position:static;background:none;border:0;backdrop-filter:none}
   .mindex .wrap{display:block;height:auto;padding:0 20px;overflow:visible}
   .mindex .lbl{display:block;font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:0 0 8px;text-align:center}   /* centered: The Void's mascot sits on the row edge at the left */
-  .mrow{display:flex;gap:14px;align-items:center;width:100%;padding:12px 0;border:0;border-top:1px solid var(--rule);background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
-  .mrow:last-of-type{border-bottom:1px solid var(--rule)}
+  :root[data-theme="dark"]{--row:var(--line)}   /* on the phone the dividers of the lists and sections are floors the characters stand on: the grey of the page's other lines, so one sees what they stand on (owner 12-25, the dark page only) */
+  .mrow{display:flex;gap:14px;align-items:center;width:100%;padding:12px 0;border:0;border-top:1px solid var(--row,var(--rule));background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+  .mrow:last-of-type{border-bottom:1px solid var(--row,var(--rule))}
+  .rows details,ol.plain,ol.plain li,details.fold,.realm,section.plain,footer{border-color:var(--row,var(--rule))}
   .mrow .th{width:60px;height:60px;border-radius:12px;object-fit:cover;flex:0 0 auto;background:#0b0b0c}
   .mrow .th.dv{border-radius:0;object-fit:contain;background:none}
   .mrow .ic{width:60px;height:60px;border-radius:12px;flex:0 0 auto;border:1px solid var(--line);display:grid;place-items:center;font:500 13px var(--mono);color:var(--muted)}
@@ -476,7 +485,7 @@ body.simple>section,body.simple>footer,body.simple>.mindex{display:none!importan
 @media (min-width:1100px){
   #mast .facts{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;gap:0 56px;align-items:start}
   #mast .facts>div{min-width:0}
-  #mast .facts .v{white-space:nowrap;font-size:clamp(11px,.82vw,16px)}
+  #mast .facts .v{white-space:nowrap;font-size:clamp(11px,.82vw,12px)}   /* no larger: the column stops growing at 1280, and from 1700 on the three texts ran into each other */
 }
 </style>
 <script async src="https://ezersaves.com/assets/ph.js" data-brand="portfolio"></script>
@@ -535,7 +544,8 @@ body.simple>section,body.simple>footer,body.simple>.mindex{display:none!importan
   // comes from a probe on the line, not from the text box, whose height differs from browser to browser and from font to font.
   const cv = document.createElement('canvas'), inkTop = (b, x) => { try { const mr = m.getBoundingClientRect(), px = x + mr.left + m.clientLeft, r = document.createRange(), s = b.tn.textContent; let q = null;
     for (let i = b.k; i < s.length; i++) { r.setStart(b.tn, i); r.setEnd(b.tn, i + 1); const c = r.getBoundingClientRect(); if (c.width && px >= c.left - 1 && px <= c.right + 1) { q = { ch: s[i], l: c.left, w: c.width }; break; } } if (!q) return null;
-    const p = document.createElement('span'); p.style.cssText = 'display:inline-block;width:0;height:0;margin:0;padding:0;vertical-align:baseline'; b.host.insertBefore(p, b.tn); const base = p.getBoundingClientRect().bottom; p.remove();
+    const p = document.createElement('span'); p.style.cssText = 'display:inline-block;width:0;height:0;margin:0;padding:0;vertical-align:baseline'; b.host.insertBefore(p, b.tn.previousSibling ? b.tn.nextSibling : b.tn);   // behind the second word, not before it: where the name breaks (320 px) that is the line it stands on
+    const base = p.getBoundingClientRect().bottom; p.remove();
     const S = 3, pad = 6, W = Math.ceil((q.w + pad * 2) * S), H = Math.ceil(b.fs * 1.5 * S), g = cv.getContext('2d', { willReadFrequently: true }), y0 = b.fs * 1.15; cv.width = W; cv.height = H; g.scale(S, S); const cs = getComputedStyle(b.host); g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; g.fillText(q.ch, pad, y0);
     const D = g.getImageData(0, 0, W, H).data; let top = H; for (let c = Math.max(0, Math.floor((px - q.l + pad - 2) * S)); c <= Math.min(W - 1, (px - q.l + pad + 2) * S); c++) for (let y = 0; y < top; y++) if (D[(y * W + c) * 4 + 3] > 110) { top = y; break; }
     return top < H ? base - mr.top - m.clientTop - y0 + top / S : null; } catch { return null; } };
@@ -547,8 +557,18 @@ body.simple>section,body.simple>footer,body.simple>.mindex{display:none!importan
   const tick = () => { place(); if (!done && performance.now() < 3e4) requestAnimationFrame(tick); }; tick(); document.addEventListener('DOMContentLoaded', place);
   const anew = () => { for (const id in was) delete was[id]; place(); };   // same box, other letters: read the ink again
   addEventListener('resize', () => { snapped = {}; anew(); }); if (document.fonts) { document.fonts.ready.then(anew); document.fonts.addEventListener?.('loadingdone', anew); } if (window.ResizeObserver) { const o = new ResizeObserver(place); o.observe(h1); const c = m.querySelector('.ctas'); if (c) o.observe(c); }
+  // hooks: every place in the bar that can hold one, px of the view
+  const nav = document.querySelector('nav[aria-label="Sections"]'), glyph = {}, simple = () => document.body.classList.contains('simple');
+  // is the switch's outline drawn so that one sees it (the same limit as for all ink here, 1.4)? On the light page it is not (1.29): the hook goes to the switch's letters then
+  const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(q => (q /= 255) <= 0.04045 ? q / 12.92 : ((q + 0.055) / 1.055) ** 2.4); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] + 0.05; };
+  const seen = e => { const a = lum(getComputedStyle(e).borderBottomColor), b = lum(getComputedStyle(document.body).backgroundColor); return Math.max(a, b) / Math.min(a, b) >= 1.4; };
+  const hooks = () => { const L = []; if (!nav || simple()) return L; const sw = nav.querySelector('#mode'), b = sw && sw.getBoundingClientRect(); const line = !!(b && b.width) && seen(sw); if (line) for (let x = b.left + b.height / 2; x <= b.right - b.height / 2; x += 4) L.push({ x, y: b.bottom - 1, el: sw });
+    for (const a of nav.querySelectorAll(line ? 'a' : 'a,#mode span')) { const tn = a.firstChild; if (!tn || tn.nodeType !== 3 || !a.getClientRects().length) continue; const cs = getComputedStyle(a), f = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, up = cs.textTransform === 'uppercase', c = document.createRange();
+      for (let i = 0; i < tn.length; i++) { const ch = up ? tn.data[i].toUpperCase() : tn.data[i]; if (!ch.trim()) continue; c.setStart(tn, i); c.setEnd(tn, i + 1); const q = c.getBoundingClientRect(), g = glyph[f + ch] ||= foot(f, ch); if (q.width && g) L.push({ x: q.left + g.x, y: q.top + g.y, el: a }); } }
+    return L; };
+  const foot = (f, ch) => { const g = cv.getContext('2d', { willReadFrequently: true }), S = 4; cv.width = 160; cv.height = 160; g.scale(S, S); g.font = f; const A = g.measureText(ch).fontBoundingBoxAscent; g.fillText(ch, 4, A); const D = g.getImageData(0, 0, 160, 160).data; let y = 159, on = x => D[(y * 160 + x) * 4 + 3] > 150; for (; y > 0; y--) { const X = []; for (let x = 0; x < 160; x++) if (on(x)) X.push(x); if (X.length > 1) return { x: X[X.length >> 1] / S - 4, y: y / S }; } return null; };   // the lowest stroke of that letter
   // pose: the joints his picture was drawn with. rest: its parts back into just that picture; after so many ms the live body, drawn with the same joints, can take its place unseen
-  window.__castPH = { at: id => own[id] || null, pose: id => (M[key()][id] || {}).pose || null,
+  window.__castPH = { hooks, at: id => own[id] || null, pose: id => (M[key()][id] || {}).pose || null,
     rest: id => { if (!el[id] || !own[id]) return 0; for (const e of el[id].querySelectorAll('*')) for (const a of e.getAnimations ? e.getAnimations() : []) { const f = getComputedStyle(e).transform; a.cancel(); e.animate([{ transform: f }, { transform: 'none' }], { duration: 200, easing: 'ease-in-out', fill: 'forwards' }); } return 220; },
     snap: (id, x, y) => { snapped[id] = 1; set(id, x, y); },
     fade: (one, same) => { if (done) return; for (const id in el) if ((!one || id === one) && !el[id].classList.contains('out')) { snapped[id] = 1; if (same) el[id].style.transition = 'opacity .05s .06s'; el[id].classList.add('out'); setTimeout(() => el[id].remove(), 700); } done = Object.values(el).every(i => i.classList.contains('out')); } };   // one: that one's stand-in alone (each goes live on his own)
@@ -1003,11 +1023,11 @@ window.SCION_CONFIG = { size: matchMedia('(max-width:760px)').matches ? 16 : 26,
 }
 
 // Ricky and Zion (cast3d.js): the hero's cast, seated from their first frame (phone: on "Oliver"; desktop: Ricky on "Chiagozie", Zion on CH6RIZARD); up when Hugo is down his rope.
-{ const s = document.createElement('script'); s.type = 'module'; s.src = 'cast3d.js?v=20261224r6'; document.head.append(s); }
+{ const s = document.createElement('script'); s.type = 'module'; s.src = 'cast3d.js?v=20261224r7'; document.head.append(s); }
 
 // The Void mascot (void3d.js): independent of the agents; lives only with the Void project.
 // He starts once the three on the name are live, or with the first scroll toward him: starting in the middle of their start held them all up (12-24).
-{ let on = 0, iv = 0; const go = () => { if (on) return; on = 1; clearInterval(iv); const s = document.createElement('script'); s.type = 'module'; s.src = 'void3d.js?v=20261210s1'; document.head.append(s); };
+{ let on = 0, iv = 0; const go = () => { if (on) return; on = 1; clearInterval(iv); const s = document.createElement('script'); s.type = 'module'; s.src = 'void3d.js?v=20261224r7'; document.head.append(s); };
   iv = setInterval(() => { if ((window.__castLog || []).some(q => q.ev === 'shown') || performance.now() > 9000) { clearInterval(iv); setTimeout(go, 700); } }, 150); addEventListener('scroll', go, { once: true, passive: true }); }
 
 // Phones keep an old copy of this page (restored tabs, back-forward cache): if the server has a newer one, reload once.
