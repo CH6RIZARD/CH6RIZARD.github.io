@@ -74,8 +74,8 @@
   const level = (A, B) => Math.abs(A.y - B.y) < Math.max(28, Math.max(A.headH || 0, B.headH || 0) * 0.5);   // on the same ledge (letters of one word differ by a few px)
   const others = (id, me) => { const L = []; for (const [k, b] of bodies) { if (k === id) continue; const s = b.get(); if (s && s.land) Object.assign(s, s.land, { mode: 'sit', to: null, fixed: true });   // on his way down his rope he already holds the place he comes down to: nobody walks into it under him
     if (s && !s.held && !s.fly && !s.perch && !s.ride && (s.m || 1) >= 0.1 && Math.abs((s.lane || 0) - (me.lane || 0)) < 0.5 && level(me, s)) L.push(Object.assign(s, { id: k })); } return L; };
-  // Is there room for `id` to stop at page x (feet at y)? Nobody's footprint, and nobody on the way to stop there.
-  function free(id, x, y, pad = 0) { const me = C.get(id); if (!me) return true; for (const b of others(id, { ...me, y: y ?? me.y })) { const R = me.r + b.r + pad; if (Math.abs(b.x - x) < R && b.mode !== 'walk' || b.to != null && Math.abs(b.to - x) < R || b.to == null && Math.abs(b.x - x) < R) return false; } return true; }
+  // Is there room for `id` to stop at page x (feet at y)? Nobody's footprint, and nobody on the way to stop there. now: is there room to come down there this moment (someone walking off slowly is still there)?
+  function free(id, x, y, pad = 0, now = 0) { const me = C.get(id); if (!me) return true; for (const b of others(id, { ...me, y: y ?? me.y })) { const R = me.r + b.r + pad; if (Math.abs(b.x - x) < R && (b.mode !== 'walk' || now && Math.abs(b.x + (b.vx || 0) * 0.5 - x) < R) || b.to != null && Math.abs(b.to - x) < R || b.to == null && Math.abs(b.x - x) < R) return false; } return true; }
   // Someone it stands inside of (screen x, whatever the depth), and whether it is the one to walk out of it.
   function inside(id) { const me = C.get(id); if (!me) return null; for (const b of others(id, me)) if (Math.abs(b.x - me.x) < (me.r + b.r) * 0.9 && b.mode !== 'walk') return { b, mine: !!b.fixed || (me.claim ?? 0) < (b.claim ?? 0) || ((me.claim ?? 0) === (b.claim ?? 0) && id > b.id) }; return null; }
   const C = {
