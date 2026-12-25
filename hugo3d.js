@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   // the body is meshopt-compressed (1.43 MB -> 0.24 MB)
-import { lit, PR, warm, draw as blit } from './agent-gl.js?v=20261224r5';   // one renderer for all of them
-import './soul-core/passing/passing.js?v=20261224r5';   // globalThis.PASSING: how two on one ledge get by each other, the same rule as the desktop's
+import { lit, PR, warm, draw as blit } from './agent-gl.js?v=20261224r6';   // one renderer for all of them
+import './soul-core/passing/passing.js?v=20261224r6';   // globalThis.PASSING: how two on one ledge get by each other, the same rule as the desktop's
 import { createDancer, attachPage, dropOf } from './dance.js?v=20261123m1';   // his dancing: a move grammar on the beat (dance.js)
 
 // A second being can live in this same code: void3d.js loads it again as hugo3d.js?being=void (The Void's mascot). He brings his own body
@@ -151,6 +151,19 @@ function armTo(b, H, sx, du, df) { const U = UARM, F = FARM; b.updateWorldMatrix
   _h3.set(0, 0, 0).addScaledVector(BODY.left, H.q[0] * sx).addScaledVector(BODY.up, H.q[1]).addScaledVector(BODY.fwd, H.q[2]).applyQuaternion(_hq); _h3.addScaledVector(_h2, -_h3.dot(_h2)).normalize();
   _h3.multiplyScalar(s * U).addScaledVector(_h2, c * U);   // shoulder to elbow
   _h2.multiplyScalar(D).sub(_h3).normalize(); _h3.normalize(); _hq.invert(); du.lerp(_h3.applyQuaternion(_hq), H.w).normalize(); df.lerp(_h2.applyQuaternion(_hq), H.w).normalize(); }
+// Nobody's hand, nor the coil of rope in it, lies on another's face (owner's eye, 12-24: Hugo's hands hang and wave at the height of the others' heads): on its way it goes round the head, whatever the arm is doing,
+// and stays beside it. Only towards somebody he is greeting may it go where it likes. Whoever is in the other lane is in front of him or behind him, not beside him: his hand does not meet them.
+const HEADS = { at: -1, L: [] }, ROUND = { L: { a: null, w: 1, p: new THREE.Vector3(), q: [0.6, -0.7, -0.3] }, R: { a: null, w: 1, p: new THREE.Vector3(), q: [0.6, -0.7, -0.3] } }, _r1 = new THREE.Vector3(), _r2 = new THREE.Vector3(), _rq = new THREE.Quaternion(), PALM = CFG.size * (ALT ? 0.035 : 0.06);
+function headsNear() { if (t - HEADS.at < (HEADS.L.length ? 0.03 : 0.12)) return HEADS.L; HEADS.at = t; const C = CT(), me = pageX(st.x), gr = st.beh && st.beh.id === 'greet_peer' && st.beh.o && st.beh.o.x ? st.beh.o.x.id : null; HEADS.L.length = 0; if (!C || !st.bornOnce) return HEADS.L;
+  for (const b of C.others(WHO)) if (b.id !== 'dove' && b.id !== gr && b.headH && Math.abs(b.x - me) < CFG.size * 0.8 && Math.abs((b.back || 0) - (st.lane || 0)) < 0.5) HEADS.L.push({ x: b.x - scrollX - innerWidth / 2, y: innerHeight / 2 - (b.y - scrollY - b.headH * 0.8), r: b.headH * 0.17 + CFG.size * (st.ropeHeld ? 0.15 : 0.075) });
+  return HEADS.L; }
+function roundHeads(side, up, du, df, sx, dt) { const G = ROUND[side], L = headsNear(); if (!L.length) { G.a = null; return; }
+  if (G.a == null) { const m = up.matrixWorld.elements; G.p.copy(du).transformDirection(model.matrixWorld).multiplyScalar(UARM).add(_r2.copy(df).transformDirection(model.matrixWorld).multiplyScalar(FARM + PALM)); const X = G.p.x + m[12], Y = G.p.y + m[13]; if (!L.some(q => Math.hypot(X - q.x, Y - q.y) < q.r + CFG.size * 0.08)) return; }   // by where he was a frame ago: far from every head there is nothing to work out
+  up.updateWorldMatrix(true, false); model.getWorldQuaternion(_rq); G.p.copy(du).multiplyScalar(UARM).applyQuaternion(_rq).add(_r2.copy(df).multiplyScalar(FARM + PALM).applyQuaternion(_rq)).add(_r1.setFromMatrixPosition(up.matrixWorld)); _r2.setLength(PALM);   // the middle of his palm, not his wrist
+  let h = null, d = 0; for (const q of L) { const e = Math.hypot(G.p.x - q.x, G.p.y - q.y); if (e < q.r && (!h || e / q.r < d / h.r)) { h = q; d = e; } } if (!h) { G.a = null; return; }
+  const a = d > 0.5 ? Math.atan2(G.p.y - h.y, G.p.x - h.x) : G.a ?? Math.PI / 2; if (G.a == null) G.a = a; const da = Math.atan2(Math.sin(a - G.a), Math.cos(a - G.a)); G.a += Math.max(-9 * dt, Math.min(9 * dt, da));   // round it at a hand's pace, never across it
+  const X = h.x + Math.cos(G.a) * h.r, Y = h.y + Math.sin(G.a) * h.r, Z = G.p.z;
+  for (let i = 0; i < 3; i++) { G.p.set(X, Y, Z).sub(_r2); armTo(up, G, sx, du, df); model.getWorldQuaternion(_rq); _r2.copy(df).applyQuaternion(_rq).setLength(PALM); } }   // his forearm turns as the hand goes round, and the palm with it
 function applyArms(dt, stiff) {
   if (!BODY) return;
   const grip = armGrip, KU = springK(...(grip ? [75, 1] : stiff ? [40, 1] : [14, 0.4]), dt), KF = springK(...(grip ? [75, 1] : stiff ? [40, 1] : [12, 0.35]), dt);   // on the rope his arms carry him: they do not trail their hold
@@ -160,7 +173,7 @@ function applyArms(dt, stiff) {
     for (const key of ['u', 'f']) { const [pp, pv, vp, vv] = key === 'u' ? KU : KF, V = C['v' + key]; for (let i = 0; i < 3; i++) { const p = C[key][i] - T[key][i], v = V[i]; C[key][i] = p * pp + v * pv + T[key][i]; V[i] = p * vp + v * vv; } }
     const toModel = v => new THREE.Vector3().addScaledVector(BODY.left, v[0] * sx).addScaledVector(BODY.up, v[1]).addScaledVector(BODY.fwd, v[2]).normalize();
     const up = side === 'L' ? B.armL : B.armR, fo = side === 'L' ? B.foreL : B.foreR;
-    const du = toModel(C.u), df = toModel(C.f), H = HOLD[side]; H.w += (H.W - H.w) * Math.min(1, dt * 9); if (stiff || grip) H.w = 0; if (H.w > 0.02 && up && fo) armTo(up, H, sx, du, df);
+    const du = toModel(C.u), df = toModel(C.f), H = HOLD[side]; H.w += (H.W - H.w) * Math.min(1, dt * 9); if (stiff || grip) H.w = 0; if (H.w > 0.02 && up && fo) armTo(up, H, sx, du, df); if (!stiff && !grip && up && fo) roundHeads(side, up, du, df, sx, dt);
     if (up) { aimBone(up, du); up.updateMatrixWorld(true); }
     if (fo) aimBone(fo, df);
   }
@@ -212,7 +225,7 @@ function poseStand(ph, amt, latch) {          // ph: walk phase 0..1, amt: 0 sti
     else { a = lift = amt; X = (q < 0.5 ? 1 - 4 * q : -Math.cos(Math.PI * (q - 0.5) * 2)) * amt; }
     // The knee's bend carries the ankle back under him; the thigh lifts by half of it, so the foot is where X says (it came 28 px short, landed under or
     // behind him and dragged the body back: 12-24).
-    const kn = (0.06 + 0.2 * bump(p, 0.12, 0.07)) * a + (1.05 * bump(p, 0.72, 0.1) + (latch ? 0.35 * bump(p, 0.91, 0.04) + 0.25 * bump(p, 0.555, 0.04) : 0)) * Math.sqrt(lift) + 0.04 + (latch && PL.clr ? PL.clr[sd] : 0), hk = Math.min(0.85, kn / 2);
+    const kn = (0.06 + 0.2 * bump(p, 0.12, 0.07)) * a + (1.05 * bump(p, 0.72, 0.1) + (latch ? 0.35 * bump(p, 0.91, 0.04) + 0.25 * bump(p, 0.555, 0.04) : 0)) * Math.sqrt(Math.max(0, lift)) + 0.04 + (latch && PL.clr ? PL.clr[sd] : 0), hk = Math.min(0.85, kn / 2);
     return [-(hk + Math.asin(Math.max(-1, Math.min(1, X * Math.sin(sty.hip) / Math.cos(hk))))), kn]; };
   if (!latch) LA.L.q = LA.R.q = null;
   const [hL, kL] = leg(ph, 'L'), [hR, kR] = leg(ph + 0.5, 'R');
@@ -465,6 +478,7 @@ function lowNow(e) {
 // where it is at that moment. In height, the stance ankle is held where his straight leg puts it, so his hips sink as the leg
 // angles and rise over it (the walk's bob, from his own legs, not a curve).
 const PL = { sd: null, A: null, o: { L: null, R: null }, y: 0, lx: null }, _pv = new THREE.Vector3();
+const hipsIn = u => Math.max(0, (u - 0.2) / 0.8);   // the first fifth of a turn is his head's and his chest's, then the hips and the free foot come round
 const turnFoot = () => st.turn ? (st.turn.foot ??= (!legsBusy() && !(st.amt > 0.005) && PL.sd ? PL.sd : frac(st.ph) < 0.5 ? 'L' : 'R')) : null;   // the foot he turns on: the one bearing him as the turn starts
 const pgOf = v => { const k = CFG.perspective / (CFG.perspective - v.z); return { x: v.x * k + innerWidth / 2 + O.x, y: innerHeight / 2 - v.y * k + O.y, k }; };
 function plant(on, f, dt) {
@@ -717,12 +731,14 @@ function inkOK(c, dx, y, detail) {
   return n >= (moving ? 1 : c.soles.length);
 }
 const inkFloorOK = (f, x) => !INKM || f.ground || f.fr || INKM.supportTop(pgx(x - HALF_W), pgx(x + HALF_W), pgy(footY(f, x)) - 1, pgy(footY(f, x)) + 1.5) !== null;   // a ledge only catches him where its ink is under him
+// the nearest place on a ledge with its ink under him, room for him and nobody there, at most far px from x0
+const nearInk = (q, x0, far) => { const a = q.x1 + HALF_W + 1.5, b = q.x2 - HALF_W - 1.5, c = Math.max(a, Math.min(b, x0)); if (b < a) return null; for (let d = 0; Math.abs(c - x0) + d <= far; d += 3) for (const x of d ? [c + d, c - d] : [c]) if (x >= a && x <= b && inkFloorOK(q, x) && pass(x, q.y, CFG.size + 4) && !bodyAt(x, footY(q, x))) return x; return null; };
 function inkGuard(f, dt) {
   if (!INKM || f.ground || f.fr || st.held || st.air || st.standIn || (st.enter && st.enter.again) || window.__inkFreeze) return false;   // f.fr: a ledge inside the Read less frame. The mask knows the frame only as one solid box; scan() took the ledge because its edge is drawn (topSolid). Judged by the mask, nothing in there could be held: he slid out of the picture (12-24)
     // __inkFreeze: tmp/cast/sprites.py only, while it paints the page out for a still
   const c = contactsNow(); if (inkOK(c, 0, st.y)) { st.inkBad = 0; if (st.mode === 'idle') st.inkSteps = 0; return false; }
   if (!st.inkBad) st.inkBadT = t; st.inkBad = (st.inkBad || 0) + 1;   // a shuffle onto ink beside him happens at once; a hop or a fall waits 0.15 s of it (a time, not frames: at 8 fps three frames were 0.4 s drawn on air), so a passing transient (his own sit-down, a reflow) never throws him off
-  if (INKM.refresh) { INKM.refresh(); if (inkOK(c, 0, st.y)) { st.inkBad = 0; return false; } }   // the page measured again before he is judged on air
+  if (INKM.refresh && t - st.inkBadT >= 0.1) { INKM.refresh(); if (inkOK(c, 0, st.y)) { st.inkBad = 0; return false; } }   // the page measured again before he is judged on air (from 0.15 s on); not for every gap in his stride: each look stops a slow phone for 35 ms
   const R = CFG.size * (c.sit ? 1.2 : 0.5), h = (c.sit ? SIT_H : CFG.size) + 4;   // seated he scoots further along his ledge before he gives up the seat
   for (let d = 1; d <= R; d++) for (const dx of [-d, d]) { let x = st.x + dx; if (!onFloor(f, x)) continue; const y = footY(f, x); if (!inkOK(c, dx, y)) continue;
     if (d <= 6 && !c.sit && st.mode === 'idle' && !st.goal && dt && (st.inkSteps || 0) < 3 && standInk(f, x)) { if (!(t < (st.inkStepAt || 0))) { st.inkStepAt = t + 1; st.inkSteps = (st.inkSteps || 0) + 1; goTo(f, x, { auto: 1, tol: 1.2 }); } return false; }   // a foot over a gap: he steps onto the ink beside him, he is not slid there
@@ -738,11 +754,11 @@ function inkGuard(f, dt) {
     (st.inkLog || (st.inkLog = [])).push({ t: +t.toFixed(2), ev: 'hop', dx, mode: st.mode }); if (st.inkLog.length > 20) st.inkLog.shift();
     st.inkHop = { t, n: st.inkHop && t - st.inkHop.t < 3 ? st.inkHop.n + 1 : 1 };
     const vy = Math.sqrt(2 * G * (Math.max(0, st.y - y) + 14 * K)), T = vy / G + Math.sqrt(2 * Math.max(0, vy * vy / (2 * G) + y - st.y) / G);   // up to the apex, down to the ink's height
-    st.mode = 'walk'; st.sitK = 0; st.amt = 0; st.dropF = f; st.air = true; st.hop = true; st.floor = null; st.vy = -vy; st.vx = (x - st.x) / Math.max(0.15, T); st.dir = Math.sign(x - st.x) || st.dir; return true; }
+    st.mode = 'walk'; st.sitK = 0; st.amt = 0; st.dropF = f; st.air = true; st.hop = true; st.floor = null; st.vy = -vy; st.vx = (x - st.x) / Math.max(0.15, T); if (!st.goal) st.dir = Math.sign(x - st.x) || st.dir; return true; }   // a hop back onto the ink does not turn him from his way
   if (t - st.inkBadT < 0.15) return false;
   if (!c.sit && !(st.inkHop && t - st.inkHop.t < 3 && st.inkHop.n >= 6)) { const s = freeSpot(f, st.x, 0, CFG.size * 1.6); if (s != null && Math.abs(s - st.x) > 3) {   // ink further along his ledge: a longer hop to it, before gravity has him
     const y = footY(f, s), vy = Math.sqrt(2 * G * (Math.max(0, st.y - y) + 26 * K)), T = vy / G + Math.sqrt(2 * Math.max(0, vy * vy / (2 * G) + y - st.y) / G); st.inkHop = { t, n: st.inkHop && t - st.inkHop.t < 3 ? st.inkHop.n + 1 : 1 };
-    st.mode = 'walk'; st.amt = 0; st.dropF = f; st.air = true; st.hop = true; st.floor = null; st.vy = -vy; st.vx = (s - st.x) / Math.max(0.15, T); st.dir = Math.sign(s - st.x) || st.dir; return true; } }
+    st.mode = 'walk'; st.amt = 0; st.dropF = f; st.air = true; st.hop = true; st.floor = null; st.vy = -vy; st.vx = (s - st.x) / Math.max(0.15, T); if (!st.goal) st.dir = Math.sign(s - st.x) || st.dir; return true; } }
   (st.inkLog || (st.inkLog = [])).push({ t: +t.toFixed(2), ev: 'fell', x: Math.round(st.x), y: Math.round(st.y), sit: c.sit, mode: st.mode, seat: c.seat && c.seat.map(Math.round) }); if (st.inkLog.length > 20) st.inkLog.shift();
   st.inkFell = { f, x: st.x, t }; st.floor = null; st.air = true; st.hop = false; st.vx = 0; st.vy = 0; st.mode = 'walk'; st.sitK = 0; st.amt = 0; st.route = null; return true;   // nothing to stand on within reach: gravity
 }
@@ -880,7 +896,7 @@ function attend(dt) { ATT.el += dt; if (ATT.el >= 0.1) { const e = Math.min(0.3,
   if (!q || q.rest) { ATT.dir = (st.dir || 1) * 0.6; ATT.pitch = q ? 0.1 : 0; } else if (q.you) { ATT.dir = 0; ATT.pitch = 0; }
   else { const dx = q.x - st.x, dy = q.y - (st.y - (st.headH || sz) * 0.85), g = sz * 1.1; ATT.dir = Math.max(-1, Math.min(1, Math.atan2(dx, g) / FACE)); ATT.pitch = Math.max(-0.45, Math.min(0.4, 0.75 * Math.atan2(dy, Math.hypot(dx, g)))); }
   // what he looks at lies behind him: he turns to it, once it has held him for a moment
-  const back = q && !q.rest && !q.you && st.mode === 'idle' && !st.goal && !st.turn && st.floor && !st.air && !(gest && (OWN_GAZE.has(gest.name) || gest.rel)) && (q.x - st.x) * st.dir < -sz * 0.3; ATT.far = back ? ATT.far + dt * (0.6 + q.e) : 0; if (ATT.far > 0.8) { ATT.far = 0; st.dir = -st.dir; } }
+  const back = q && !q.rest && !q.you && st.mode === 'idle' && !st.goal && !st.turn && t - (st.turnT ?? -9) > 2 && st.floor && !st.air && !(gest && (OWN_GAZE.has(gest.name) || gest.rel)) && (q.x - st.x) * st.dir < -sz * 0.3; ATT.far = back ? ATT.far + dt * (0.6 + q.e) : 0; if (ATT.far > 0.8) { ATT.far = 0; st.dir = -st.dir; } }
 function weigh(e) {
   const sz = CFG.size, hx = st.x, hy = st.y - (st.headH || sz) * 0.8, V = window.__visitor, T = performance.now() / 1000, M = window.__castMinds?.[WHO], who = M && M.act && M.act.peer, need = M ? M.b.A.press[2] : 0.3, na = M ? M.b.s.na : 0.5, L = ATT.L = [];
   const add = (id, x, y, w, v = 0, k = 6, o) => { w /= 1 + Math.hypot(x - hx, y - hy) / (k * sz); if (v > 25 && (ATT.v.get(id) || 0) < 10) ATT.h.set(id, (ATT.h.get(id) || 0) * 0.3); ATT.v.set(id, v); L.push({ id, x, y, w, v, ...o }); };
@@ -1009,7 +1025,7 @@ function gesture(dt, sitting, still) {
   if (gest.food && !gest.bit && u > (gest.name === 'eat' ? 0.4 : 0.6)) { gest.bit = 1; foodBite(gest.food); }   // the bite lands on the apex of the move
   // Feeding is one causal chain (owner 2026-11-15): the seed bag out of the backpack, face the bird, shake it (backpack.js drops the real
   // food into REL from the bag's mouth), watch, the bag back in. The chain sets the pace, not a timer. No bag, no feeding: never an empty hand.
-  if (gest.name === 'feed') { const P = ENV.__pack, g = gest; if (dv) st.dir = Math.sign(dv.x - st.x) || st.dir;
+  if (gest.name === 'feed') { const P = ENV.__pack, g = gest; if (dv && !st.goal) st.dir = Math.sign(dv.x - st.x) || st.dir;
     if (!g.ph || g.ph === 'take' || g.ph === 'shake') { const no = feedWhy(!!g.ph); if (no) { logAct('body', 'feed', 'stopped: ' + no); if (P && P.holding === 'food') P.stow(); g.ph = 'fail'; } }   // no bird in reach (or not hungry before the bag is out): no feeding
     if (!g.ph && !(P && P.busy) && !st.air && !st.held && st.mode !== 'climb' && st.mode !== 'lane' && (st.amt || 0) < 0.05) {   // a full stop on the ground first (the pack refuses a take while he walks or is in the air)
       g.ph = 'take'; g.start ??= t; if (!P) g.ph = 'fail'; else P.take('food').then(r => { if (g.ph !== 'take') return; if ((r === true || (r && r.ok)) && P.holding === 'food') g.ph = 'shake'; else if (!g.retried) { g.retried = true; g.why = r && r.why; g.ph = ''; } else g.ph = 'fail'; }, () => { g.ph = 'fail'; }); }   // refused (true without the bag, or {ok:false, why}): one retry once the pack is free again, then the feeding is off
@@ -1153,7 +1169,7 @@ const take = e => {
   const now = performance.now();
   if (st.held) return;
   {                                                // he is picked up (release lets go)
-    st.held = true; st.climb = null; st.fallTo = null; st.dropF = null; st.hop = false; st.goal = null; st.air = false; st.floor = null; st.mode = 'walk'; st.amt = 0; st.vx = st.vy = 0;
+    st.held = true; st.leap = 0; st.climb = null; st.fallTo = null; st.dropF = null; st.hop = false; st.goal = null; st.air = false; st.floor = null; st.mode = 'walk'; st.amt = 0; st.vx = st.vy = 0;
     pointerId = e.pointerId; try { hit.setPointerCapture(e.pointerId); } catch {} noFrames.disabled = false; hit.style.cursor = 'grabbing'; document.body.style.cursor = 'grabbing';   // the embeds (iframes) go deaf while he is held: over one, the let-go went to it and he hung in the air for good
     // He is held where you took him: by the head, the chest, or the legs (then he hangs upside down from your hand).
     st.grip = Math.max(0.3, Math.min(1, (st.y - (e.clientY + O.y)) / CFG.size)); st.flip = false;   // held where you took him, always the right way up
@@ -1183,7 +1199,7 @@ const release = e => {
   st.air = true; st.letGo = 1; st.vx = Math.max(-1600, Math.min(1600, pvx)); st.vy = Math.max(-1800, Math.min(1800, pvy));   // a toss keeps the hand's speed
   st.dir = st.vx < 0 ? -1 : 1;
   // Let go with his legs in the letters (their tops at his shins or his hips): he pulls his feet up onto them, he does not sink through what is solid.
-  if (Math.hypot(pvx, pvy) < 600) { let b = null; for (const q of floors) { if (!q.runs) continue; const x = Math.max(q.x1 + HALF_W + 1.5, Math.min(q.x2 - HALF_W - 1.5, st.x)); if (Math.abs(x - st.x) > HALF_W * 1.5) continue; const d = st.y - footY(q, x); if (d < -CFG.size * 0.3 || d > CFG.size * 0.55 || !inkFloorOK(q, x) || !pass(x, q.y, CFG.size + 4)) continue; if (!b || Math.abs(d) < Math.abs(b.d)) b = { q, x, d }; }
+  if (Math.hypot(pvx, pvy) < 600) { let b = null; for (const q of floors) { if (!q.runs || Math.abs(q.y - st.y) > CFG.size) continue; const x = nearInk(q, st.x, HALF_W * 3); if (x == null) continue; const d = st.y - footY(q, x); if (d < -CFG.size * 0.3 || d > CFG.size * 0.55) continue; if (!b || Math.abs(d) < Math.abs(b.d)) b = { q, x, d }; }
     if (b && b.d >= 0) { st.vy = -Math.sqrt(2 * G * (b.d + 10 * K)); st.vx = (b.x - st.x) / 0.2; st.dropF = b.q; } }
   const sp = Math.hypot(pvx, pvy); ENV.REL?.ev('visitor', sp > 600 ? 'tossed' : 'released', WHO, Math.min(1, sp / 1800), { stress: st.stress || 0 }); poke(sp > 600 ? 'the cursor threw me' : 'the cursor let me go');
 };
@@ -1619,6 +1635,27 @@ function walkInSide() {   // a ledge in view that reaches the screen's side: in 
   st.floor = tgt.f; st.x = x0; st.y = footY(tgt.f, tgt.x); st.dir = -side; st.mode = 'walk'; st.amt = 0;
   return true;
 }
+// No ledge reaches the screen's side, but there is footing within a good running jump of it (four and a half of his heights, as far as people jump): he comes in from beyond the edge with one.
+function leapIn() {
+  const now = performance.now(); if (now - scrolledAt < 700) return false; if (now - scanAt > 80) scan();   // the page has come to rest and is measured as it is now: he lands on what is there
+  const c = []; for (const f of floors) { if (f.ground || f.screen || f.fr || f.y < O.y + CFG.size * 1.15 + (barInk ? barInk.h : 0) || f.y > O.y + innerHeight * 0.9 || f.x2 - f.x1 < 2 * HALF_W + 8) continue;
+    for (const side of [-1, 1]) { const gap = Math.max(0, side < 0 ? f.x1 - O.x : O.x + innerWidth - f.x2), far = CFG.size * 4.5 - gap; let x = null; for (let d = HALF_W + 1.5 + (gap ? 0 : CFG.size * 0.5); d < far && x == null; d += 3) { const q = side < 0 ? Math.max(f.x1, O.x) + d : Math.min(f.x2, O.x + innerWidth) - d; if (q > f.x1 + HALF_W && q < f.x2 - HALF_W && onFloor(f, q) && firm(f, q) && clear(q, f.y, CFG.size + 4) && !bodyAt(q, footY(f, q))) x = q; }
+      if (x != null) c.push({ f, x, side, w: Math.abs(x - (side < 0 ? O.x : O.x + innerWidth)) / CFG.size + Math.abs(f.y - O.y - innerHeight * 0.45) / innerHeight * 3 }); } }
+  if (!c.length) return false; const p = c.sort((a, b) => a.w - b.w)[0], x0 = p.side < 0 ? O.x - HALF_W * 1.5 : O.x + innerWidth + HALF_W * 1.5, y = footY(p.f, p.x), D = Math.abs(p.x - x0), room = y - O.y - (barInk ? barInk.h : 0) - CFG.size * 1.05, up = Math.max(CFG.size * 0.16, Math.min(room, CFG.size * 0.3 + D * 0.16)), vy = Math.sqrt(2 * G * up);
+  st.goal = null; st.route = null; st.floor = null; st.away = 0; st.z = st.zs = 0; st.peek = false; st.lostN = (st.lostN || 0) + 1; st.sitK = 0; st.climb = null; st.amt = 0;
+  Object.assign(st, { air: true, hop: true, leap: 1, dropF: p.f, x: x0, y, vy: -vy, vx: (p.x - x0) / (2 * vy / G), dir: -p.side, mode: 'walk' });
+  return true;
+}
+// While the visitor scrolls and he is out of the picture anyway: he is there already where they are going, on a ledge that has not come into view yet. Nobody sees him get there.
+function ahead(d) {
+  const c = [];
+  for (const f of floors) { if (f.ground || f.screen || f.fr || f.x2 - f.x1 < 2 * HALF_W + 8 || (d > 0 ? f.y - CFG.size * 1.3 < O.y + innerHeight || f.y > O.y + innerHeight * 1.7 : f.y > O.y - 6 || f.y < O.y - innerHeight * 0.7)) continue;
+    const a = Math.max(f.x1 + HALF_W + 2, O.x + HALF_W), b = Math.min(f.x2 - HALF_W - 2, O.x + innerWidth - HALF_W); for (let k = 0; k < 5 && b > a; k++) { const x = a + (b - a) * Math.random(); if (onFloor(f, x) && firm(f, x) && clear(x, f.y, CFG.size + 4) && !bodyAt(x, footY(f, x))) { c.push({ f, x }); break; } } }
+  if (!c.length) return false; c.sort((a, b) => (a.f.y - b.f.y) * d); const p = c[0];   // the first that comes into view: who knows how far they go on
+  if (st.relOrder) relEnd('interrupted'); if (st.beh) behEnd(false);
+  Object.assign(st, { goal: null, route: null, climb: null, prep: null, enter: null, dropF: null, floor: p.f, air: false, hop: false, x: p.x, y: footY(p.f, p.x), vx: 0, vy: 0, z: 0, zs: 0, peek: false, amt: 0, sitK: 0, mode: 'idle', dir: p.x < O.x + innerWidth / 2 ? 1 : -1, yaw: null, idleUntil: t + 0.5, lostN: (st.lostN || 0) + 1, heldT: t });
+  return true;
+}
 // Back into the visitor's view like a game character (the viewport is the level): by the route graph when a support in view is
 // reachable (walk, climb, drop), else the lost case below. Elizabeth's rule: relocate only while unseen, and always enter the frame.
 function comeBack() {
@@ -1639,8 +1676,7 @@ function climbIn() {
   return true;
 }
 const lost = () => { if (ALT) return st.entering && ((st.y > O.y + innerHeight ? climbIn() : climbDown()) || walkInSide());   // ALT: only as his entrance into a realm
-  const below = st.y > O.y + innerHeight, hurry = t - (st.wayT ?? -1e9) < 30;   // left behind again so soon: the visitor is moving on, no time to come down a rope and stow it
-  const L = hurry ? (below ? [climbIn, walkInSide, climbDown] : [walkInSide, climbDown]) : below ? [climbIn, walkInSide, climbDown] : [climbDown, walkInSide], k = hurry ? -1 : L.indexOf(st.wayIn); if (k >= 0) L.push(L.splice(k, 1)[0]);   // from the side he is on; with time to spare the way he took last only if there is no other
+  const below = st.y > O.y + innerHeight, L = below ? [climbIn, walkInSide, leapIn] : [walkInSide, leapIn, climbIn]; if (t - (st.wayT ?? -1e9) >= 30 && st.wayIn === L[0]) L.reverse();   // from the side he is on, with time to spare not the same way twice. No rope: it fell from above the screen with nobody there, lay in a heap on a line above him while he went on down with nothing in his hands, and each time he could have walked in (owner, and measured on the phone: 12-24)
   for (const w of L) if (w()) { st.wayIn = w; st.wayT = t; return true; } return false; };   // false: no way yet, he stays where he is
 function hopUp(vy) { if (!st.floor || st.mode === 'sit' || (st.sitK || 0) > 0.04) return; st.dropF = st.floor; st.air = true; st.hop = true; st.floor = null; st.vx = 0; st.vy = -vy; st.mode = 'walk'; }   // a hop on the spot comes down on the ledge it left, never past it
 function applyOrder(o) {
@@ -1744,7 +1780,7 @@ const headingEl = title => title ? [...document.querySelectorAll('h1,h2,h3')].fi
 const underEl = el => { if (!el) return null; const r = el.getBoundingClientRect(); return floorNear(r.left + O.x + Math.min(r.width, 300) / 2, r.top + O.y); };
 const planPick = (o, ctx) => { if (o && o.plan && o.step === 0 && o.plan.pick) st.planTarget = o.plan.pick(ctx) || null; return o && o.plan ? st.planTarget : null; };
 const cursorPt = () => (pointer.in ? { x: pointer.cx + O.x, y: pointer.cy + O.y, what: 'cursor' } : st.tapAt && t - st.tapAt.t < 20 ? { x: st.tapAt.x, y: st.tapAt.y, what: 'touch' } : { x: O.x + innerWidth / 2, y: O.y + innerHeight * 0.85, what: 'visitor' });
-const lookAt = (pt, dur) => { if (!pt) return; st.interest = pt; st.glance = { x: pt.x, y: pt.y, until: t + dur, what: pt.what, you: pt.you }; if (Math.abs(pt.x - st.x) > 6) st.dir = Math.sign(pt.x - st.x); };
+const lookAt = (pt, dur) => { if (!pt) return; st.interest = pt; st.glance = { x: pt.x, y: pt.y, until: t + dur, what: pt.what, you: pt.you }; st.face = Math.abs(pt.x - st.x) > 6 && !st.goal ? { d: Math.sign(pt.x - st.x), at: t + 0.25 } : null; };   // his eyes and head go to it at once, his body a moment later and only if he stays: on his way it keeps to the way (waiting for somebody behind him he was turned to them and back to his goal every frame; setting off the other way he turned to the thing and back again: 12-24)
 const youPt = o => { const V = window.__visitor, m = V && performance.now() / 1000 - V.at < 12 ? mine(V) : null; return m ? { ...m, what: 'touch' } : { x: st.x, y: st.y - CFG.size * 0.8, what: 'you', you: 1 }; };   // where the visitor is: at their finger, else in front of the page
 const dovePt = () => { const d = ENV.__scion; return d ? { x: d.x, y: d.y - 10, what: 'dove' } : null; };
 const REACH = () => CFG.size * 3.5;   // a leap from the screen's edge: up to 3.5 bodies (the climb tween carries him; the hang and pull-up sell it)
@@ -2036,6 +2072,8 @@ function relStep(f) {
   const d = ENV.__scion;
   const reach = !!d && d.mode === 'perch' && !d.held && d.y >= st.y - UP && floors.some(q => Math.abs(q.y - d.y) < 6 && d.x > q.x1 && d.x < q.x2);
   const o = R.want(WHO, { reach, floorY: f.y });
+  if (st.hereX == null || Math.hypot(st.x - st.hereX, st.y - st.hereY) > CFG.size * 0.6) { st.hereX = st.x; st.hereY = st.y; st.hereT = t; }
+  if (o && !st.relOrder && !o.goal && !o.pounce && t - st.hereT > 5) { autonomy(f); return; }   // the bond would have him stand (turned away from the bird, sulking) where he has been standing for 5 s: his own life moves him on first (12 s with his back to it: 12-24)
   if (!o || (st.away >= 1.5 && !o.goal && !o.pounce) || st.away >= 4.5) { if (st.relOrder) relEnd('interrupted'); autonomy(f); return; }   // fully off camera for 4.5 s: any order yields, nobody sees it   // out of view, an order that keeps him standing (a sulk, a stare) yields to getting back where he is seen
   if (!st.relOrder && (st.relRun || 0) >= 2) { if (!(st.relHold > 0)) st.relHold = t + 6 + Math.random() * 4; if (t < st.relHold) { autonomy(f); return; } st.relHold = 0; st.relRun = 0; }   // two bond orders without a move of his own between: his own life gets a turn (6-10 s) before the bird again
   if (o.id !== (st.relOrder && st.relOrder.id)) applyOrder(o);
@@ -2084,19 +2122,21 @@ function born() {   // first appearance (patch 5, item 0): an entrance, never a 
     const xs = []; for (const nm of floors) if (nm.name && nm.y > O.y && nm.y < O.y + innerHeight) for (let x = nm.x1 + HALF_W * 0.6; x <= nm.x2 - HALF_W * 0.6; x += 6) if (sitRoom(x, nm.y) && castClear(x, O.y - CFG.size, nm.y)) xs.push({ f: nm, x, ok: seatHolds(nm, x) });   // both words, end to end: he sits on his name (standing there would put his head in the nav)
     const stn = []; for (const nm of floors) if (nm.name && nm.y > O.y && nm.y < O.y + innerHeight) for (let x = nm.x1 + HALF_W; x <= nm.x2 - HALF_W; x += 4) if (onFloor(nm, x) && standInk(nm, x) && clear(x, nm.y, CFG.size + 4) && castClear(x, O.y - CFG.size, nm.y)) stn.push({ f: nm, x });   // where he can stand
     const good = xs.filter(q => q.ok), pool = good.length ? good : xs;   // a spot whose seat holds on the ink first; none measured yet (fonts still loading): any clear spot on his name, and he sits only if it holds when he lands
-    if (stn.length && !phone()) { tgt = stn[(Math.random() * stn.length) | 0]; sit = false; }   // off his rope he stands: he works it with his whole body (rope.js work(); owner 12-24: he need not stand still for it)
-    else if (pool.length) { tgt = pool[(Math.random() * pool.length) | 0]; sit = true; }
+    if (pool.length) { tgt = pool[(Math.random() * pool.length) | 0]; sit = true; }
     else {   // seated cast can fill the sit spots on a phone "Oliver": he still comes down onto the name, standing in a gap, never past it to the page bottom
       if (stn.length) { tgt = stn[(Math.random() * stn.length) | 0]; sit = false; }
       else if (nameIn && (st.bornNameTries = (st.bornNameTries || 0) + 1) < 90) return false;   // name in view but no ink yet: wait, do not rope down onto a lower ledge
     }
   }
-  // On the phone he is there from the first picture, seated on his name (index.html's stand-in, window.__castPH), and takes that very seat over: no rope, which left
+  // He is there from the first picture, seated on his name, on the phone and the laptop alike (index.html's stand-in, window.__castPH), and takes that very seat over: no rope, which left
   // him out of sight above the view until the pack had come (owner 12-24: "Hugo never loads").
-  if (tgt && sit && phone() && !simple() && !st.wasBorn) { const o = window.__castPH && window.__castPH.at('hugo'), mr = document.getElementById('mast')?.getBoundingClientRect(), nm = tgt.f, want = o && mr ? o.x + mr.left + O.x : solidSeat(nm); let q = tgt, bd = 1e9; st.wasBorn = true;
-    for (const f of floors) if (f.name && Math.abs(f.y - nm.y) < CFG.size * 0.4) for (let x = Math.max(f.x1 + HALF_W * 0.6, want - CFG.size); x <= Math.min(f.x2 - HALF_W * 0.6, want + CFG.size); x += 0.5) if (Math.abs(x - want) < bd && sitRoom(x, f.y) && seatHolds(f, x)) { bd = Math.abs(x - want); q = { f, x }; }
+  if (!simple() && !st.wasBorn) { const o = window.__castPH && window.__castPH.at('hugo'), mr = document.getElementById('mast')?.getBoundingClientRect(), nm = floors.find(f => f.name && f.y > O.y && f.y < O.y + innerHeight), want = !nm ? null : o && mr ? o.x + mr.left + O.x : sit && tgt ? solidSeat(tgt.f) : null; let q = null, bd = 1e9;
+    if (want != null) for (const f of floors) if (f.name && (!o || !mr || Math.abs(f.y - (o.y + mr.top + O.y)) < CFG.size * 0.4)) for (let x = Math.max(f.x1 + HALF_W * 0.6, want - CFG.size); x <= Math.min(f.x2 - HALF_W * 0.6, want + CFG.size); x += 0.5) if (Math.abs(x - want) < bd && sitRoom(x, f.y) && seatHolds(f, x)) { bd = Math.abs(x - want); q = { f, x }; }
+    if (!q && nm && o && (st.bornSeatTries = (st.bornSeatTries || 0) + 1) < 90) return false;   // his picture sits there; the letters under it are not measured yet
+    st.wasBorn = true; if (q) {
     Object.assign(st, { goal: null, route: null, dropF: null, away: 0, z: 0, zs: 0, peek: false, floor: q.f, air: false, hop: false, x: q.x, y: footY(q.f, q.x), vx: 0, vy: 0, dir: 1, amt: 0, sitK: 1, mode: 'sit', yaw: null, sitAt: t, bornOnce: true, idleUntil: t + 1e6, standIn: performance.now() });
     ENV.MORTAL?.signal?.(WHO, 'BODY_READY', { x: q.x, y: st.y, side: 0, dur: 0.4 }); ENV.MORTAL?.signal?.(WHO, 'ENTERED', { x: q.x, y: st.y, sit: true }); return true; }
+    if (o) window.__castPH.fade('hugo'); }   // no seat for him there after all: his picture goes, he comes in like anybody else
   if (!tgt) {
     let c = spots(true).filter(p => p.f.x1 <= O.x + 40 || p.f.x2 >= O.x + innerWidth - 40);   // a ledge that reaches the screen's side: a walk-in
     if (!c.length && (bornTries = (bornTries || 0) + 1) > 90) c = spots(false);   // nothing for ~1.5 s: start anywhere he fits
@@ -2105,11 +2145,10 @@ function born() {   // first appearance (patch 5, item 0): an entrance, never a 
   }
   // He drops in from above the view onto his spot and lands with his own squash (the owner: no running in from empty space).
   const ty = footY(tgt.f, tgt.x);
-  if (!ALT) {   // down the rope out of his pack, never a bare fall (owner 2026-11-16); seated once the coil is away. He waits just above the view until the pack has loaded (the pack must size itself on a posed body, so he is born first)
-    st.goal = null; st.route = null; st.dropF = null; st.away = 0; st.z = st.zs = 0; st.peek = false; st.floor = null; st.air = false; st.hop = false; st.x = tgt.x; st.vx = st.vy = 0; st.dir = tgt.x < O.x + innerWidth / 2 ? 1 : -1; st.amt = 0; st.ph = Math.random(); st.bornOnce = true;
-    st.mode = 'climb'; st.climb = { f: tgt.f, t0: t, down: true, y0: ropeTop(), yTo: ty, x0: tgt.x, xTo: null, rope: true, k: -1, wait: true, born: { sit } };
-    (st.downLog || (st.downLog = [])).push({ t, edge: false, rope: true, born: true });
-    ENV.MORTAL?.signal?.(WHO, 'BODY_READY', { x: tgt.x, y: ty, side: 0, dur: 1.5 }); if (returning) st.pendGest = { name: 'wave', dur: 2.4, side: 1, amp: 1, any: true };
+  if (!ALT) {   // born again (Scroll and Read less changed under him) or born where his name is not in view: he walks in from the side or climbs in over the lower edge. No way in for 3 s: he is there, faded in where he fits
+    st.y = O.y - 1; const now = performance.now(), ok = walkInSide() || leapIn() || climbIn();
+    if (!ok) { if (now - (st.bornAt ??= now) < 3000) return false; Object.assign(st, { goal: null, route: null, dropF: null, away: 0, z: 0, zs: 0, peek: false, floor: tgt.f, air: false, hop: false, x: tgt.x, y: ty, vx: 0, vy: 0, dir: tgt.x < O.x + innerWidth / 2 ? 1 : -1, amt: 0, sitK: sit ? 1 : 0, mode: sit ? 'sit' : 'idle', yaw: null, sitAt: t, idleUntil: t + 0.6 }); canvas.style.transition = 'none'; canvas.style.opacity = 0; requestAnimationFrame(() => { canvas.style.transition = 'opacity .2s'; canvas.style.opacity = 1; }); }
+    st.bornOnce = true; st.bornAt = null; ENV.MORTAL?.signal?.(WHO, 'BODY_READY', { x: st.x, y: ty, side: 0, dur: 1 }); if (returning) st.pendGest = { name: 'wave', dur: 2.4, side: 1, amp: 1, any: true };
     return true;
   }
   st.fallTo = { f: tgt.f, sit };
@@ -2160,20 +2199,24 @@ function stepBody(dt) {
     st.vx *= Math.max(0, 1 - 0.3 * dt);   // a little air drag
     if (ROOF && st.y < CFG.size && st.vy < 0) { st.y = CFG.size; st.vy = 0; }   // ALT: his realm's top is a ceiling
     const W = docW();
-    if (st.x < HALF_W) { st.x = HALF_W; st.vx = Math.abs(st.vx) * 0.5; } else if (st.x > W - HALF_W) { st.x = W - HALF_W; st.vx = -Math.abs(st.vx) * 0.5; }
+    if (st.leap && st.x > HALF_W && st.x < W - HALF_W) st.leap = 0;   // in from beyond the edge
+    if (st.leap) ; else if (st.x < HALF_W) { st.x = HALF_W; st.vx = Math.abs(st.vx) * 0.5; } else if (st.x > W - HALF_W) { st.x = W - HALF_W; st.vx = -Math.abs(st.vx) * 0.5; }
     swingLimbs(dt, (st.vx - lastVx) / dt, (st.vy - lastVy) / dt + G, 0.7); lastVx = st.vx; lastVy = st.vy;
     st.tilt += ((st.vx * 0.0005) - st.tilt) * Math.min(1, dt * 4);
     let f = landingBelow(st.x, py - 2);   // py - 2: whatever he has not reached yet still catches him (a ledge less than 1 px under him was skipped, and he fell past it)   // gravity is the page's: the view (scroll) never catches him nor limits where he lands
     if (st.fallTo) f = st.fallTo.f;   // his birth: nothing on the way catches him
-    // Let go beside the letters (the gap between two words, a line's end): narrower than he is, so he does not drop through it like a stone. He twists toward the footing he would just miss.
-    if (st.letGo && !st.fallTo && !st.dropF && st.vy > 0) { const lim = f ? footY(f, st.x) : 1e9; let b = null;
-      for (const q of floors) { if (!q.runs || q === f || q.x2 - q.x1 < HALF_W * 2 + 4) continue; const x = Math.max(q.x1 + HALF_W + 1.5, Math.min(q.x2 - HALF_W - 1.5, st.x)), d = Math.abs(x - st.x); if (d < 0.5 || d > HALF_W * 1.9) continue; const y = footY(q, x); if (y > py && y < lim - 4 && (!b || y < b.y) && inkFloorOK(q, x) && pass(x, q.y, CFG.size + 4)) b = { x, y, q }; }
-      if (b && st.y >= b.y) { f = b.q; st.x = b.x; }   // there: one foot has it, he lands on it
-      else if (b) { const T = (Math.sqrt(st.vy * st.vy + 2 * G * Math.max(0, b.y - st.y)) - st.vy) / G; st.vx += ((b.x - st.x) / Math.max(0.05, T) - st.vx) * Math.min(1, dt * 24); } }
+    // Let go beside the letters (the gap between two words, a line's end): narrower than he is, so he does not drop through it like a stone. He twists toward the footing he would just miss,
+    // as far as the time until he is down there lets him; what he does not reach any more, the next ledge below may still give him.
+    if (st.letGo && !st.fallTo && !st.dropF && st.vy > 0) { const full = !!f && bodyAt(st.x, footY(f, st.x)), lim = f && !f.ground && !full ? footY(f, st.x) : 1e9; let b = null;   // full: somebody stands where he would come down
+      const A = st.letGo.q ? st.letGo : null; if (A && floors.includes(A.q) && footY(A.q, A.x) > py && footY(A.q, A.x) < lim - 4) b = { x: A.x, y: footY(A.q, A.x), q: A.q };   // what he has set his eye on he keeps to
+      else for (const q of floors) { if ((q === f && !full) || q.ground || q.screen || q.x2 - q.x1 < HALF_W * 2 + 4 || q.y > lim || q.y - py > innerHeight || q.y < py - CFG.size) continue; const y0 = q.y, T = (Math.sqrt(st.vy * st.vy + 2 * G * Math.max(0, y0 - st.y)) - st.vy) / G, far = Math.max(HALF_W * 1.9, Math.min(CFG.size * 1.2, T * CFG.size * 2.2)); if (q.x1 - far > st.x || q.x2 + far < st.x) continue;
+        const x = nearInk(q, st.x, far); if (x == null || Math.abs(x - st.x) < 0.5) continue; const y = footY(q, x); if (y > py && y < lim - 4 && (!b || y < b.y)) b = { x, y, q }; }
+      if (b) st.letGo = { q: b.q, x: b.x }; if (b && st.y >= b.y && Math.abs(b.x - st.x) < HALF_W * 1.5) { f = b.q; st.x = b.x; }   // there: one foot has it, he lands on it
+      else if (b && st.y < b.y) { const T = (Math.sqrt(st.vy * st.vy + 2 * G * Math.max(0, b.y - st.y)) - st.vy) / G; st.vx += ((b.x - st.x) / Math.max(0.05, T) - st.vx) * Math.min(1, dt * 24); } }
     if (st.dropF && (!f || f.y > st.dropF.y)) f = st.dropF;   // the ledge he chose to step down to catches him
     st.landF = f;   // where his shadow falls while he is up
     const ly = f ? footY(f, st.x) : 0;   // where his feet land: the letter tops under him on a text ledge
-    if (f && st.y >= ly && st.vy > 0) { const born = st.fallTo; st.fallTo = null; st.letGo = 0; if (f === st.dropF) st.x = Math.max(f.x1 + HALF_W, Math.min(f.x2 - HALF_W, st.x)); st.dropF = null; st.y = footY(f, st.x); st.floor = f; st.air = false; st.squash = Math.max(0.4, Math.min(1, st.vy / 600)); st.sqAt = t; if (st.vy > 420) kickDust(st.x, st.y, 3 + Math.round(5 * Math.min(1, (st.vy - 420) / 600))); st.vy = 0; st.vx = 0; st.land = 0.23; st.hop = false; st.mode = 'walk'; st.tilt = 0;   // land: a squash (x1.3, y0.7) recovering in ~0.23 s (Celeste's 1.75/s)
+    if (f && st.y >= ly && st.vy > 0) { const born = st.fallTo; st.fallTo = null; st.letGo = 0; st.leap = 0; if (f === st.dropF) st.x = Math.max(f.x1 + HALF_W, Math.min(f.x2 - HALF_W, st.x)); st.dropF = null; st.y = footY(f, st.x); st.floor = f; st.air = false; st.squash = Math.max(0.4, Math.min(1, st.vy / 600)); st.sqAt = t; if (st.vy > 420) kickDust(st.x, st.y, 3 + Math.round(5 * Math.min(1, (st.vy - 420) / 600))); st.vy = 0; st.vx = 0; st.land = 0.23; st.hop = false; st.mode = 'walk'; st.tilt = 0;   // land: a squash (x1.3, y0.7) recovering in ~0.23 s (Celeste's 1.75/s)
       if (st.pounce) { ENV.REL?.ev(WHO, 'pounceLand', 'dove', 0, { x: st.x, y: st.y }); st.pounce = null; relEnd('ok'); st.mode = 'idle'; st.idleUntil = t + 0.8; }
       else if (gest && gest.rel) st.mode = 'idle';
       if ((st.shaken || 0) > 0.35) { ENV.REL?.ev(WHO, 'fell', null, Math.min(0.8, st.shaken), { x: st.x, y: st.y }); poke('landed hard'); st.fellAt = t; }
@@ -2243,7 +2286,8 @@ function stepBody(dt) {
   const f = st.floor; if (!f) return;
   if (!refloor(f)) { poke('ledge gone'); st.floor = null; st.air = true; st.hop = false; st.vx = 0; st.vy = 0; st.mode = 'walk'; return; }   // his ledge is gone (a view switch): he drops from where he is in the page to the next one
   st.y = footY(f, st.x);
-  if (inkGuard(f, dt)) return;   // ink.js: no ink under his soles / seat: onto ink he can reach, or down
+  const early = t - (st.heldT ?? -9) < 3;   // set down ahead of the visitor (ahead()): the page is still coming to rest under him, sections fade in and frames load: nothing is judged yet
+  if (!early && inkGuard(f, dt)) return;   // ink.js: no ink under his soles / seat: onto ink he can reach, or down
   // the page shifted under him (an app loaded, a block grew): if his spot now runs through words, step off and fall to a clear floor
   const room = () => pass(st.x, f.y - 4, (st.mode === 'sit' ? SIT_H : st.mode === 'crawl' || (st.crawlK || 0) > 0.05 ? (st.lowH || CRAWL_H) : CFG.size) + 4, undefined, false);   // staying needs less than arriving: his own line settling a few px (fonts, the hero) is no reason to fall; nor is the nav, which rides with the view (a scroll), not the world
   if ((f.screen || f.ground) && st.z === 0 && st.mode !== 'lane' && !st.held && !room()) {   // the catch floor runs through words: never in front of them. Behind them (dimmed, out again where his whole body clears: backOut) while a support is found; with no back lane here, the nearest clear spot along the edge (he cannot walk out of a word he is already in: every step is a wall)
@@ -2252,7 +2296,7 @@ function stepBody(dt) {
     else { let x = null; for (let k = 1; k < 40 && x == null; k++) for (const q of [st.x + k * 20, st.x - k * 20]) if (q > O.x + HALF_W && q < O.x + innerWidth - HALF_W && clear(q, f.y, CFG.size + 4)) { x = q; break; } if (x != null) st.x = x; }
     st.catchTry = 0;
   }
-  if (!f.ground && !f.screen && st.mode !== 'prep' && !st.enter && !room() && performance.now() - scrolledAt > 250 && !(performance.now() - scanAt > 100 && (scan(), room()))) { if (ALT) { const x = nearSpot(f); if (x != null && Math.abs(x - st.x) > 0.5) { st.x += Math.sign(x - st.x) * Math.min(Math.abs(x - st.x), 80 * dt); return; } if (st.mode !== 'crawl' && pass(st.x, f.y - 4, CRAWL_H + 4)) { if (x != null) st.dir = Math.sign(x - st.x) || st.dir; st.mode = 'crawl'; st.crawlT = t; st.amt = 0; return; } }   // no room to stand right here (a low ceiling): on all fours toward room, never frozen in place   // ALT: the page moved text onto his spot: he shuffles to the nearest free one on his ledge, he does not fall off it
+  if (!early && !f.ground && !f.screen && st.mode !== 'prep' && !st.enter && !room() && performance.now() - scrolledAt > 250 && !(performance.now() - scanAt > 100 && (scan(), room()))) { if (ALT) { const x = nearSpot(f); if (x != null && Math.abs(x - st.x) > 0.5) { st.x += Math.sign(x - st.x) * Math.min(Math.abs(x - st.x), 80 * dt); return; } if (st.mode !== 'crawl' && pass(st.x, f.y - 4, CRAWL_H + 4)) { if (x != null) st.dir = Math.sign(x - st.x) || st.dir; st.mode = 'crawl'; st.crawlT = t; st.amt = 0; return; } }   // no room to stand right here (a low ceiling): on all fours toward room, never frozen in place   // ALT: the page moved text onto his spot: he shuffles to the nearest free one on his ledge, he does not fall off it
     poke('no room: ' + st.mode); st.air = true; st.vx = 0; st.vy = 0; st.floor = null; st.mode = 'walk'; return; }   // a stale scan (the hero settling a few px) is no reason to fall; look again first (mid-scroll: neither a fall nor a rescan until it stops)
   if ((st.markAt || 0) < t) { seenAt.set(cell(st.x, st.y), t); st.markAt = t + 1; }
   if (!st.anchor || Math.hypot(st.x - st.anchor.x, st.y - st.anchor.y) > 160) st.anchor = { x: st.x, y: st.y, t };
@@ -2303,7 +2347,7 @@ function stepBody(dt) {
       if (!refloor(g.f) || t > g.until) giveUp('never got there');   // could not get there: try elsewhere for a while
       else if (!g.rel && g.f !== f && !pass(g.x, g.f.y, CFG.size + 4)) giveUp('no room there now');   // the spot filled in since he chose it (the phone's bar slid over it): not a place to pace toward until the timeout
       else if (g.f === f) {
-        if (Math.abs(g.x - st.x) < (g.tol || 8)) {
+        if (Math.abs(g.x - st.x) < (g.auto && !g.onInk && (g.x - st.x) * st.dir < 0 ? Math.max(g.tol || 8, CFG.size * 0.16) : g.tol || 8)) {   // a few px behind him: near enough, he does not turn round for them
           if (bodyAt(st.x)) { const s = freeSpot(f, st.x, 0, CFG.size * 4); if (s != null && Math.abs(s - st.x) > 3) { st.goal = { f, x: s, until: t + 8, tol: 3, mind: g.mind, auto: 1, leg: g.leg }; return; } }   // never stops inside someone: on to the nearest free ink
           if (ALT && !clear(st.x, f.y, CFG.size + 4) && clear(g.x, f.y, CFG.size + 4)) st.x = g.x;   // ALT: the last few px onto the clear spot he chose (stopping short of it left him in front of a label, and the walk on looped)
           if (f.runs && !g.leg && !g.onInk && !standInk(f, st.x)) { const s = inkSpot(f); if (s != null && Math.abs(s - st.x) > 1) { st.goal = { ...g, x: s, until: t + 3, tol: 1.2, onInk: 1 }; return; } }   // a walk never ends with a sole over a gap: he takes the nearest ink that holds both feet
@@ -2354,7 +2398,7 @@ function stepBody(dt) {
     const k = (st.spdK || 1) * (ENV.REL ? ENV.REL.body(WHO).speedK : 1) * (st.carrying ? 0.7 : 1) * (0.82 + 0.28 * (st._n ? st._n.energy : 0.65));   // a run, a creep, a sore leg, a bird in hand; tired he walks slower
     // Someone on the way (passing(), above): one of the two has the right of way, the other goes round in the back lane, waits, or turns back.
     const g0 = st.goal, W = st.pw && st.pwT === t ? st.pw : null, pgo = x => x - scrollX + O.x;
-    if (W && W.land != null && g0 && g0.f === f) { const x = freeSpot(f, pgo(W.land), 0, CFG.size); if (x == null) { giveUp('someone is there'); st.mode = 'idle'; st.idleUntil = t + jitterT(0.7, 0.4); return; } if (Math.abs(x - g0.x) > 2) { g0.x = x; g0.tol = 3; } const s = Math.sign(x - st.x); if (s && s !== st.dir) { if (t < (st.landAt || 0)) { giveUp('no free place there'); st.mode = 'idle'; st.idleUntil = t + jitterT(0.4, 0.4); } else st.landAt = t + 1.2; return; } }   // somebody stands where he was going: the nearest place that is free
+    if (W && W.land != null && g0 && g0.f === f) { const x = freeSpot(f, pgo(W.land), 0, CFG.size); if (x == null) { giveUp('someone is there'); st.mode = 'idle'; st.idleUntil = t + jitterT(0.7, 0.4); return; } if (Math.abs(x - g0.x) > 2) { g0.x = x; g0.tol = 3; } const s = Math.sign(x - st.x); if (s && s !== st.dir) { if (t < (st.landAt || 0) || t - (st.turnT ?? -9) < 1.2) { giveUp('no free place there'); st.mode = 'idle'; st.idleUntil = t + jitterT(0.4, 0.4); } else st.landAt = t + 1.2; return; } }   // somebody stands where he was going: the nearest place that is free
     if (W && W.back) { giveUp('no way past ' + W.who); if (W.face != null) lookAt({ x: pgo(W.face), y: st.y - CFG.size * 0.7, what: W.who }, 1.4); st.mode = 'idle'; st.idleUntil = t + jitterT(0.8, 0.4); return; }   // he gives this way up; passing.js keeps it shut for a while
     if (!W || W.k >= 0.06) st.askT = null;
     const pv = W ? W.k : 1; let nx = st.x + st.dir * walkSpeed() * go * dt * k * Math.max(pv, 0);
@@ -2444,11 +2488,20 @@ function realm() {
   const r = h.getBoundingClientRect(); if (realm.sat && (r.bottom < -innerHeight || r.top > innerHeight * 2)) return false;   // not before he is seated in his load realm: that happens at load, far off screen or not
   const y = -(r.top + h.clientTop); if (!realm.seen) { realm.seen = 1; curSY = y; } O.x = -(r.left + h.clientLeft); O.y = y; pageW = h.clientWidth; return true;
 }
+// The last net (the desktop's landing, 12-24: a root of a hair below zero is no number, the springs keep it for good, and he is gone for half a minute): no missing number stays in his
+// bones, his springs or his place. Whatever let it in is told loudly; he starts again from his rest pose where he last was.
+const good = { x: 0, y: 0 };
+function whole() {
+  let n = st.x + st.y + (st.vx || 0) + (st.vy || 0) + (st.yaw || 0) + (st.amt || 0) + st.ph + (st.tilt || 0) + PL.y + view.position.x + view.position.y + view.position.z + view.rotation.x + view.rotation.z + view.scale.x + inner.position.x + inner.position.y; for (const b of rest.keys()) n += b.quaternion.x + b.quaternion.w; if (Number.isFinite(n)) { good.x = st.x; good.y = st.y; return; }
+  const bad = [...rest.keys()].filter(b => !Number.isFinite(b.quaternion.x + b.quaternion.w)).map(b => b.name); (window.__lostNumbers ||= []).push({ t: +t.toFixed(2), who: WHO, mode: st.mode, land: st.land, gest: gest && gest.name, bad }); console.error(WHO + ': a number went missing in his body', st.mode, gest && gest.name, bad.join(' ') || 'place or view');
+  for (const [b, q] of rest) b.quaternion.copy(q); cur.clear(); armCur.L = armCur.R = null; look = lookGoal = 0; ATT.dir = ATT.pitch = 0; POST.lx = 0; HOLD.L.w = HOLD.R.w = 0; Object.assign(PL, { sd: null, A: null, lx: null, res: null, lb: null, lt: null, y: 0 }); PL.o.L = PL.o.R = null; view.position.set(0, 0, 0); view.rotation.set(0, 0, 0); inner.position.set(0, 0, 0); st.turn = null; st.yaw = null;
+  for (const k of ['vx', 'vy', 'amt', 'ph', 'tilt', 'sitK', 'squash', 'land', 'lean', 'lane', 'zs']) if (st[k] != null && !Number.isFinite(st[k])) st[k] = 0; if (!Number.isFinite(st.x)) st.x = good.x; if (!Number.isFinite(st.y)) st.y = good.y; gest = null; model.updateMatrixWorld(true);
+}
 function frame(now) {
   requestAnimationFrame(frame);
   // Real time, up to a quarter second per frame: on a slow page (a busy machine draws a few frames a second) he keeps
   // living at the right speed, and in step with REL's clock, instead of moving in slow motion. Physics runs in 50 ms slices.
-  const dt = Math.min((now - last) / 1000, 0.25); last = now; t += dt;
+  const dt = Math.max(0, Math.min((now - last) / 1000, 0.25)); last = now; t += dt;
   if (ALT && !realm()) { canvas.style.visibility = 'hidden'; hit.style.display = 'none'; hud.style.opacity = 0; if (shadeCss) { shade.style.opacity = 0; shadeCss = ''; } return; }
   // not on every scroll frame, and not mid-scroll at all (a full-page layout read then stutters the scroll), unless very stale
   if (simple() !== st.simple) { const was = st.simple; st.simple = simple(); scan(); if (!ALT && was != null && st.bornOnce && !st.held && (st.y > docH() + 40 || st.y < O.y - CFG.size || (!st.simple && (!st.floor || st.floor.ground || st.floor.screen || st.floor.fr)))) { if (st.beh) behEnd(false); Object.assign(st, { floor: null, air: false, goal: null, route: null, climb: null, prep: null, mode: 'walk', bornOnce: false, sitK: 0 }); bornTries = 0; st.bornNameTries = 0; } }   // Scroll / Read less flipped: his world changed under him, look now (not after the scroll settles)
@@ -2462,6 +2515,7 @@ function frame(now) {
   if (!ALT && st.bornOnce && !st.air && !st.held && !st.dead && !st.enter && !st.standIn && (!['prep', 'climb'].includes(st.mode) || (st.climb && st.climb.hang)) && now - scrolledAt > 250 && t - (st.dogAt || 0) > 1 && st.away >= ((st.y < O.y ? O.y - st.y : st.y - CFG.size - O.y - innerHeight) > innerHeight * 0.2 ? 0.2 : 1.5)) {
     st.dogAt = t; if (st.relOrder) relEnd('interrupted'); if (st.beh) behEnd(false); st.goal = null; st.route = null; if (st.mode === 'crawl' || st.mode === 'lane') { st.mode = 'idle'; st.crawlK = 0; st.hopL = null; st.hopY = 0; }
     const on = st.climb && st.climb.hang; if (lost() && on && st.mode !== 'climb') { st.climb = null; ENV.__pack.rope.drop(); } }
+  if (!ALT && st.bornOnce && !st.air && !st.held && !st.dead && !st.standIn && !simple() && st.away > 0.15 && now - scrolledAt < 100 && Math.abs(st.scrollV || 0) > 30 && t - (st.aheadT ?? -9) > 0.2) { if (ahead(Math.sign(st.scrollV))) st.aheadT = t; }
   if (!st.floor && !st.air && !st.held && st.mode !== 'climb') { if (st.bornOnce) { st.air = true; st.hop = false; st.vy = 0; } else if (!born()) { canvas.style.visibility = 'hidden'; return; } }   // born once; after that a lost floor is a fall from where he is (no relocation, no drop from the top), never a vanish
   if (ENV.REL) {   // H10: what REL's contact did to him; he animates it himself
     const hb = ENV.REL.body(WHO); st.dazed = hb.dazed > 0; st.carrying = ENV.REL.body('dove').heldBy === WHO;
@@ -2479,7 +2533,7 @@ function frame(now) {
   if (st.dead && st.floor && !st.held && !st.air && st.mode !== 'climb') { st.goal = null; st.amt = 0; st.idleUntil = t + 1; st.mode = sitRoom(st.x, st.floor.y) ? 'sit' : 'idle'; }   // he can still fall or be carried
   if (PIN() && st.bornOnce && st.floor && !st.held && !st.air && (st.mode !== 'sit' || st.goal)) { st.goal = null; st.route = null; st.prep = null; st.amt = 0; st.mode = 'sit'; }
   if (!reduced) { for (let r = dt; r > 1e-6; r -= 0.05) step(Math.min(0.05, r)); } else st.mode = 'idle';
-  if (!reduced && st.floor && !st.air && !st.held && st.mode !== 'climb' && refloor(st.floor)) { st.y = footY(st.floor, st.x); inkGuard(st.floor, 0); }   // the pose drawn this frame is the one judged: the last substep's walk can carry a sole back out over a gap after the substep's own check
+  if (!reduced && st.floor && !st.air && !st.held && st.mode !== 'climb' && refloor(st.floor)) { st.y = footY(st.floor, st.x); if (t - (st.heldT ?? -9) >= 3) inkGuard(st.floor, 0); }   // the pose drawn this frame is the one judged: the last substep's walk can carry a sole back out over a gap after the substep's own check
   st.land = Math.max(0, (st.land || 0) - dt);
   if (st.air && !st.wasAir) st.airAt = t; if (!st.air && st.wasAir && st.floor) st.landT = 0.35; st.wasAir = st.air;   // takeoff and touchdown moments: the stretch and the follow-through hang off them
   // Overshoot-and-settle: when a walk stops, momentum carries the chest forward and a critically-damped spring pulls it back (Disney #8: follow-through)
@@ -2531,7 +2585,7 @@ function frame(now) {
   else { poseLean = 0; poseStand(st.ph, st.land > 0 ? 0 : st.amt, !(st.land > 0) && !!st.floor);
     if (st.land > 0) { const kn = 0.5 + (st.squash || 0.5); rot(B.thighL, -0.45 * kn); rot(B.thighR, -0.45 * kn); rot(B.shinL, 0.8 * kn); rot(B.shinR, 0.8 * kn); }   // knees give with the impact
     if ((st.landT || 0) > 0) { const u = 1 - st.landT / 0.35, e = (1 - u) * (1 - u); mix(B.head, 0.3 * e * (st.squash || 0.5) * 2, 0, 0, 1); st.landT -= dt; }   // follow-through: the head keeps going down, then comes back (the arms overshoot on their own springs)
-    if (st.turn && (st.mode === 'walk' || st.mode === 'idle')) { const u = Math.min(1, (t - st.turn.t0) / st.turn.dur), e = Math.sin(u * Math.PI);   // the pivot: weight on one bent leg, arms counter-swing
+    if (st.turn && (st.mode === 'walk' || st.mode === 'idle')) { const u = hipsIn(Math.min(1, (t - st.turn.t0) / st.turn.dur)), e = Math.sin(u * Math.PI);   // the pivot: weight on one bent leg, arms counter-swing
       const ld = turnFoot(), fr = ld === 'L' ? 'R' : 'L', lf = Math.min(1, 3 * e);   // a step-turn (owner 12-19): he turns on the loaded foot (plant() holds it) and the free one is up while it comes round
       mix(B['thigh' + fr], -0.45, 0, 0, lf); mix(B['shin' + fr], 0.9, 0, 0, lf); mix(B['thigh' + ld], 0.1, 0, 0, e); armMix('L', [0.2, -0.9, -0.35], [0.1, -0.9, -0.2], e); armMix('R', [0.2, -0.9, 0.35], [0.1, -0.9, 0.3], e); }
     st.duck = (st.duck || 0) + ((!st.floor ? 0 : ALT ? (ROOF ? Math.max(0, Math.min(1, (CFG.size + 2 - st.floor.y) / DUCK)) : 0) : barInk ? Math.max(0, Math.min(1, barShort(st.x, st.floor.y) / DUCK)) : 0) - (st.duck || 0)) * Math.min(1, dt * 7);
@@ -2540,6 +2594,7 @@ function frame(now) {
       mix(B.thighL, -(st.anticCrouch || 0.12) * aw, 0, 0, 1); mix(B.thighR, -(st.anticCrouch || 0.12) * aw, 0, 0, 1); mix(B.shinL, (st.anticCrouch || 0.12) * 1.7 * aw, 0, 0, 1); mix(B.shinR, (st.anticCrouch || 0.12) * 1.7 * aw, 0, 0, 1); mix(B.chest, (st.anticLean || 0.06) * st.dir * aw, 0, 0, 1); }
     if (st.over) mix(B.chest, st.over.x, 0, 0, 1);   // overshoot-and-settle: the momentum carries past centre and springs back (Disney #8)
     inner.position.copy(feet).multiplyScalar(-S); }
+  if (st.face && (st.goal || st.air || st.held || !['idle', 'sit'].includes(st.mode))) st.face = null; else if (st.face && t >= st.face.at) { st.dir = st.face.d; st.face = null; }
   attend(dt);
   // hovering: he looks at the pointer
   if (st.hover && !st.held && t >= (st.hoverAt || 0)) { const dx = (st.px || st.x) - st.x; lookGoal = Math.max(-0.9, Math.min(0.9, dx / 200)); }
@@ -2549,7 +2604,7 @@ function frame(now) {
   // 40 % as a whole-body tilt about the feet (Sackboy leans from the ground up).
   const lean = st.air || st.held ? 0 : Math.max(-0.28, Math.min(0.28, (st.ax || 0) * st.dir * 0.0012)) + 0.06 * st.amt; st.lean = lean;
   const turnRem = st.turn ? Math.atan2(Math.sin(st.turn.to - st.yaw), Math.cos(st.turn.to - st.yaw)) : 0;   // through a turn the head leads the body
-  { const y0 = st.yaw ?? 0, still = 1 - Math.min(1, st.amt * 2), all = Math.abs(y0) < 1.5 && !st.air && !st.held ? Math.max(-1.35, Math.min(1.35, look * FACE - y0)) : look * 0.8; twist = all * (sitE > 0.9 ? 0.45 : 0.32) * still; const lk = all - twist, hw = 0.6 + 0.8 * (st._mo ? st._mo.c : 0.5);   // lk: he turns his head as far as his face still shows; past that it was a bare ball (owner 12-24)
+  { const y0 = st.yaw ?? 0, still = 1 - Math.min(1, st.amt * 2), all = Math.abs(y0) < 1.5 && !st.air && !st.held ? Math.max(-1.35, Math.min(1.35, look * FACE - y0)) : look * 0.8; twist = all * (sitE > 0.9 ? 0.45 : 0.32) * still + Math.max(-0.45, Math.min(0.45, turnRem * 0.3)); const lk = all - twist, hw = 0.6 + 0.8 * (st._mo ? st._mo.c : 0.5);   // lk: he turns his head as far as his face still shows; past that it was a bare ball (owner 12-24)
   rot(B.head, -0.05 + ATT.pitch + Math.sin(t * 0.7) * 0.04 * hw + Math.sin(t * 1.9) * 0.02 * hw - (lean - 0.06 * st.amt) * 0.8, lk + Math.sin(t * 0.53) * 0.04 * hw + Math.max(-0.6, Math.min(0.6, turnRem * 0.4)), -lk * 0.12); }
   { const br = 1 + 0.6 * (1 - (st._n ? st._n.energy : 0.65));
   rot(B.chest, Math.sin(t * (1.6 - 0.3 * (1 - (st._n ? st._n.energy : 0.65)))) * 0.045 * br + (st.mode === 'walk' ? sty.lean * st.amt : 0) + (sitE > 0.001 && sitE < 0.999 ? poseLean : 0) + lean * 0.6, -sty.roll * 0.05 + twist, -sty.roll * 0.04 + (sty.sway || 0) + (sitE > 0.97 ? (st.stance || 0) * 0.1 : sitE > 0.001 ? (RISE.side === 'L' ? 1 : -1) * RISE.roll : 0)); }
@@ -2595,10 +2650,10 @@ function frame(now) {
   const yawGoal = dz && !st.air ? Math.sign(st.dir || 1) * 0.7 + dz.yaw : st.mode === 'lane' && st.hopL ? (st.hopL.to < 0 ? st.dir * (Math.PI / 2 + 0.7) : st.dir * (Math.PI / 2 - 0.9)) :   // into the page or out of it, through profile
     st.mode === 'climb' ? (st.climb && st.climb.rope ? ropeFace() * (Math.PI / 2 - 0.2) : Math.PI) : crawlE > 0.3 ? (st.dir > 0 ? Math.PI / 2 : -Math.PI / 2) :(st.mode === 'sit' || sitE > 0.5) && !st.air ? (SIDEWAYS ? sitDir() * SITYAW : ALT && st.floor && st.floor.text && sideOf(st.x, st.y) ? sideOf(st.x, st.y) * (Math.PI / 2 - 0.15) : -0.35) : (st.dir > 0 ? Math.PI / 2 - 0.45 : -Math.PI / 2 + 0.45) - (st.mode === 'walk' ? st.dir * (st.laneV ? 0.4 * Math.sign(-st.laneV) : 0) : 0);   // stepping across his ledge he turns that way
   if (st.yaw == null) st.yaw = yawGoal;
-  // A reversal is never a mirror flip: he turns through profile over 0.2 s (eased), the direction locked for the turn; small
+  // A reversal is never a mirror flip: he turns through profile in half a second or so (eased), head and chest first, the direction locked for the turn; small
   // changes of bearing ease in as before.
-  if (!dz && Math.abs(Math.atan2(Math.sin(yawGoal - st.yaw), Math.cos(yawGoal - st.yaw))) > 0.6 && !(st.turn && st.turn.to === yawGoal)) { st.turn = { from: st.yaw, to: yawGoal, t0: t, dur: 0.3 }; if (st.mode === 'walk' && !st.air) st.amt = 0; }
-  if (st.turn) { const u = Math.min(1, (t - st.turn.t0) / st.turn.dur), d = Math.atan2(Math.sin(st.turn.to - st.turn.from), Math.cos(st.turn.to - st.turn.from)); st.yaw = st.turn.from + d * u * u * (3 - 2 * u); if (u >= 1) st.turn = null; }
+  if (!dz && Math.abs(Math.atan2(Math.sin(yawGoal - st.yaw), Math.cos(yawGoal - st.yaw))) > 0.6 && !(st.turn && st.turn.to === yawGoal)) { st.turn = { from: st.yaw, to: yawGoal, t0: t, dur: ((st.amt > 0.05 ? 0.42 : 0.5) + 0.12 * Math.random()) * (ALT ? 0.94 : 1.06) / Math.max(0.85, Math.min(1.2, st.spdK || 1)) }; st.turnT = t; if (st.mode === 'walk' && !st.air) st.amt = 0; }
+  if (st.turn) { const u = Math.min(1, (t - st.turn.t0) / st.turn.dur), d = Math.atan2(Math.sin(st.turn.to - st.turn.from), Math.cos(st.turn.to - st.turn.from)), k = hipsIn(u); st.yaw = st.turn.from + d * k * k * (3 - 2 * k); if (u >= 1) st.turn = null; }
   else { let dyaw = yawGoal - st.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); st.yaw += dyaw * Math.min(1, dt * (dz ? 14 : 7)); }
   inner.rotation.y = st.yaw;
   const planting = !!FOOT.L && !!st.floor && !st.air && !st.held && !dz && (st.mode === 'walk' || st.mode === 'idle') && sitE < 0.01 && crawlE < 0.01 && !(st.land > 0);   // on his feet his feet are planted: walking, turning (on the loaded foot) and standing (owner 12-19: idle poses moved them)
@@ -2640,6 +2695,7 @@ function frame(now) {
     const css = hidden ? '' : `translate(${Math.round(sx)}px,${Math.round(sy2)}px) scale(${(lsc * k * (1 + 0.5 * sq)).toFixed(2)},${(lsc * k).toFixed(2)})|${Math.min(1, 0.85 * k * k + 0.35 * sq).toFixed(2)}`;   // impact: wider and darker for the squash's 0.23 s
     if (css !== shadeCss) { shadeCss = css; if (css) { const [tr, op] = css.split('|'); shade.style.transform = tr; shade.style.opacity = op; } else shade.style.opacity = 0; } }
   stepDust(dt);
+  whole();
   draw();
 }
 let scrolledAt = 0;
@@ -2678,8 +2734,9 @@ new MutationObserver(ms => { if (ms.some(m => m.target !== hit && m.target !== h
     C.add(WHO, () => (!st.bornOnce || st.dead || (ALT && !host) ? null : { x: st.x - O.x + scrollX, y: st.y - (st.hopY || 0) - O.y + scrollY, r: bodyR(), headH: st.headH || CFG.size, vx: st.vx, vy: st.air ? st.vy : 0,
       m: ALT ? 0.4 : 1, lane: st.zs || 0, z: (st.lane || 0) * FOOTR * 2.2, back: st.lane || 0, pass: st.passBus, claim: claim(), to: st.goal && st.floor && st.goal.f === st.floor && !st.air ? pageX(st.goal.x) : null, front: st.mode === 'sit' || !!st.ropeHeld,
       land: st.climb && st.climb.rope && st.climb.down && !st.climb.land && st.climb.yTo != null ? { x: st.climb.x0 - O.x + scrollX, y: st.climb.yTo - O.y + scrollY } : null,   // where he will come down
-      fixed: st.held || PIN() || st.mode === 'sit' || !!st.ropeHeld || ['prep', 'climb', 'lane', 'crawl'].includes(st.mode), held: st.held, air: st.air, mode: ['prep', 'climb'].includes(st.mode) ? 'climb' : st.mode, dir: st.dir }),
-      (dx, dy, dvx) => { if (fixed()) return 0; if (st.air) { st.x += dx; st.vx += dvx; return 1; }
+      fixed: st.held || PIN() || st.mode === 'sit' || !!st.ropeHeld || ['prep', 'climb', 'lane', 'crawl'].includes(st.mode), held: st.held, air: st.air, mode: ['prep', 'climb'].includes(st.mode) ? 'climb' : st.mode, dir: st.dir, since: t - (st.turnT ?? -9) }),
+      (dx, dy, dvx) => { if (fixed()) return 0; if (st.air) { if (st.letGo) return 0;   // let go above somebody: he finds his own way down beside them; pushed out of them he was 40 px further in one frame, over the name's edge
+         st.x += dx; st.vx += dvx; return 1; }
         return 0; });   // on his feet nobody shoves him: he goes round (passing.js)
     C.on(WHO, (type, o) => { if (st.held || st.dead || !o) return;
       const pt = o.x != null ? { x: o.x + O.x - scrollX, y: o.y + O.y - scrollY, what: o.with } : { ...(dovePt() || { x: st.x, y: st.y - CFG.size }), what: o.with };
@@ -2701,4 +2758,4 @@ function handover() { if (!st.standIn) return; const P = /[?&]castCapture\b/.tes
   (window.__castLog || []).push({ t: Math.round(now), ev: 'shown hugo' }); canvas.style.transition = 'none'; canvas.style.opacity = 1; setTimeout(() => { canvas.style.transition = 'opacity .2s'; }, 200); st.standIn = 0; st.taken = now; st.idleUntil = P ? t + 1 + Math.random() * 0.6 : t + 1e6; }
 requestAnimationFrame(frame);
 // The backpack (backpack.js, realms/hugo/pack): loaded after his first frame so it never delays him; it owns ENV.__pack.
-let packPose = null; if (!ALT) requestAnimationFrame(() => setTimeout(() => import('./backpack.js?v=20261224r5').then(m => m.boot({ model, B, rest, st, armMix, mix, springK, body: () => BODY, glb: CFG.glb, size: CFG.size, persp: CFG.perspective, canvas, warm: warmUp })).then(f => { packPose = f; }, e => console.warn('backpack', e)), 0));
+let packPose = null; if (!ALT) requestAnimationFrame(() => setTimeout(() => import('./backpack.js?v=20261224r6').then(m => m.boot({ model, B, rest, st, armMix, mix, springK, body: () => BODY, glb: CFG.glb, size: CFG.size, persp: CFG.perspective, canvas, warm: warmUp })).then(f => { packPose = f; }, e => console.warn('backpack', e)), 0));
