@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import * as GL from './agent-gl.js?v=20261225r7p';   // the renderer it shares with Hugo and the others
+import * as GL from './agent-gl.js?v=20261225r7t';   // the renderer it shares with Hugo and the others
 
 const { lit, PR, warm, draw: blit, pace } = GL;   // pace (who may skip a picture when the machine cannot keep up) only where agent-gl.js has it
 const CFG = window.SCION_CONFIG = Object.assign({ size: 82, perspective: 900 }, window.SCION_CONFIG || {});

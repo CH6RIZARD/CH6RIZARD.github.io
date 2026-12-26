@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   // the body is meshopt-compressed (1.43 MB -> 0.24 MB)
-import { lit, PR, warm, draw as blit } from './agent-gl.js?v=20261225r7p';   // one renderer for all of them
-import './soul-core/passing/passing.js?v=20261225r7p';   // globalThis.PASSING: how two on one ledge get by each other, the same rule as the desktop's
+import { lit, PR, warm, draw as blit } from './agent-gl.js?v=20261225r7t';   // one renderer for all of them
+import './soul-core/passing/passing.js?v=20261225r7t';   // globalThis.PASSING: how two on one ledge get by each other, the same rule as the desktop's
 import { createDancer, attachPage, dropOf } from './dance.js?v=20261123m1';   // his dancing: a move grammar on the beat (dance.js)
 
 // A second being can live in this same code: void3d.js loads it again as hugo3d.js?being=void (The Void's mascot). He brings his own body
@@ -167,7 +167,43 @@ function roundHeads(side, up, du, df, sx, dt) { const G = ROUND[side], L = heads
   const a = d > 0.5 ? Math.atan2(G.p.y - h.y, G.p.x - h.x) : G.a ?? Math.PI / 2; if (G.a == null) G.a = a; const da = Math.atan2(Math.sin(a - G.a), Math.cos(a - G.a)); G.a += Math.max(-9 * dt, Math.min(9 * dt, da));   // round it at a hand's pace, never across it
   const X = h.x + Math.cos(G.a) * h.r, Y = h.y + Math.sin(G.a) * h.r, Z = G.p.z;
   for (let i = 0; i < 3; i++) { G.p.set(X, Y, Z).sub(_r2); armTo(up, G, sx, du, df); model.getWorldQuaternion(_rq); _r2.copy(df).applyQuaternion(_rq).setLength(PALM); } }   // his forearm turns as the hand goes round, and the palm with it
-function applyArms(dt, stiff) {
+// The one guard over every gesture and every mix of them, and over the springs between two of them (owner, 12-25: from the side a straight raised arm with a flat, still hand can be read as a salute that nobody here means):
+// where the hand would stand between 20 degrees below the shoulder (his picture is taken from close by: what points toward the visitor looks higher than it is) and 70 degrees above it, the elbow keeps a bend of 75 degrees at
+// least, soft at both ends of that stretch, and stands far enough out of the line of sight that the bend is seen. Shoulder, elbow and hand are solved for that bend, so none of the ways into it or out of it leads through a
+// straight arm. The elbow goes where it already is, or hangs (hand low) or stands out (hand high); low down the hand comes to the height of the shoulder; a hand that wants to his chin and does not reach it (Void's, Zion's stood
+// out in front of the face for up to 20 s) comes up to it with a bent elbow. Free of it are only hands that hold on or carry: on a climb, on the rope, at the pack, on his own knee or the ledge
+const _g1 = new THREE.Vector3(), _g2 = new THREE.Vector3(), _g3 = new THREE.Vector3(), _g4 = new THREE.Vector3(), _g5 = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gs = (a, b, x) => { const q = Math.max(0, Math.min(1, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
+const armFree = () => armGrip || st.held || st.ropeHeld || st.mode === 'climb' || st.mode === 'prep' || (!ALT && ENV.__pack && (ENV.__pack.busy || ENV.__pack.holding));
+function bendArm(du, df, sx, on, chin, H, dt) { const U = UARM, F = FARM, d = _g1.copy(du).multiplyScalar(U).addScaledVector(df, F).normalize(), y = Math.max(-1, Math.min(1, d.dot(BODY.up))), el = Math.asin(y), W = _gs(-0.56, -0.35, el) * (1 - _gs(1.27, 1.42, el)) * on; if (W < 0.002) { H.sv = 0; return; }
+  const need = (1.31 + 0.12 * chin) * W, be = du.angleTo(df), s = Math.max(0, 1 - be / need), hi = _gs(0.5, 1, el), p = _g3.copy(du).addScaledVector(d, -du.dot(d)), q = _g4.copy(BODY.left).multiplyScalar(sx * (0.35 + 0.6 * hi)).addScaledVector(BODY.up, 0.5 * hi - 1).normalize(); if (p.lengthSq() > 1e-6) p.normalize(); else p.set(0, 0, 0);
+  if (s > 0) { const e2 = el - s * (1 - hi) * (1 - chin) * (Math.max(0, el) + 0.1), h = _g2.copy(d).addScaledVector(BODY.up, -y); if (h.lengthSq() < 4e-4) h.copy(BODY.fwd); h.normalize(); d.copy(h).multiplyScalar(Math.cos(e2)).addScaledVector(BODY.up, Math.sin(e2));
+    p.multiplyScalar(1 - s).addScaledVector(q, s); p.addScaledVector(d, -p.dot(d)); if (p.lengthSq() < 2.5e-3) p.copy(q).addScaledVector(d, -q.dot(d)); p.normalize(); }   // p: which way the elbow goes from the line between shoulder and hand
+  let turned = false; const n = _g2.copy(d).cross(_g5.set(-view.position.x, -view.position.y - CFG.size * 0.7, CFG.perspective).normalize().applyQuaternion(model.getWorldQuaternion(_gq).invert())), w = n.length();   // n: across that line in the picture. An elbow bent straight toward the visitor or away from him is not seen
+  if (w > 0.3) { n.divideScalar(w); if (n.dot(q) < 0) n.negate(); const a = p.dot(n), m = 0.75 * W * Math.min(1, (w - 0.3) * 3), sg = !H.sv ? (a < -0.3 ? -1 : 1) : a > 0.2 ? 1 : a < -0.2 ? -1 : Math.sign(H.sv); H.sv = H.sv ? H.sv + (sg - H.sv) * Math.min(1, dt * 10) : sg; if (Math.abs(H.sv - sg) < 0.02) H.sv = sg;
+    const A = H.sv * Math.max(Math.abs(a), m); if (Math.abs(A - a) > 1e-4) { p.addScaledVector(n, -a); if (p.lengthSq() < 1e-6) p.copy(n).cross(d); p.normalize().multiplyScalar(Math.sqrt(Math.max(0, 1 - A * A))).addScaledVector(n, A).normalize(); turned = true; } }
+  if (s <= 0 && !turned) return; const b = Math.max(be, need), c = Math.cos(b), a = Math.atan2(F * Math.sin(b), U + F * c), D = Math.sqrt(U * U + F * F + 2 * U * F * c); du.copy(d).multiplyScalar(Math.cos(a)).addScaledVector(p, Math.sin(a)).normalize(); df.copy(d).multiplyScalar(D).addScaledVector(du, -U).normalize(); }
+// And the other limit (12-25): no elbow bends further than an elbow does, 137 degrees, and no forearm lies flat back on the upper arm as it is seen (a hand at the strap of his pack made a stump of the far arm). There the hand goes
+// to another place, lower and further forward, and the elbow stays on its side
+const _u1 = new THREE.Vector3(), _u2 = new THREE.Vector3(), _u3 = new THREE.Vector3(), _u4 = new THREE.Vector3();
+function unfold(du, df, H, on, dt) { const U = UARM, F = FARM, v = _u1.set(-view.position.x, -view.position.y - CFG.size * 0.7, CFG.perspective).normalize().applyQuaternion(model.getWorldQuaternion(_gq).invert()), up = _u2.copy(BODY.up).addScaledVector(v, -v.dot(BODY.up)).normalize(), r = _u3.copy(up).cross(v);
+  const ex = du.dot(r) * U, ey = du.dot(up) * U, gx = df.dot(r) * F, gy = df.dot(up) * F, hx = ex + gx, hy = ey + gy, l2 = ex * ex + ey * ey || 1, le = Math.sqrt(l2), k = Math.max(0, Math.min(1, (hx * ex + hy * ey) / l2)), ox = hx - k * ex, oy = hy - k * ey, gap = Math.hypot(ox, oy) / CFG.size;
+  const w = on * (1 - _gs(0.07, 0.13, gap)) * _gs(1.9, 2.4, Math.abs(Math.atan2(ex * gy - ey * gx, ex * gx + ey * gy))) * _gs(0.25, 0.45, le / U); let mx = -ey / le, my = ex / le; if (mx * (st.dir || 1) * 0.8 - my * 0.6 < 0) { mx = -mx; my = -my; }
+  const sd = (ox * mx + oy * my) / CFG.size, sg = !H.s ? (sd < -0.03 ? -1 : 1) : sd > 0.02 ? 1 : sd < -0.05 ? -1 : H.s; H.s = w > 0.01 ? sg : 0; const a = H.on ? Math.min(1, dt * 9) : 1, m = w * (0.15 - Math.min(0.15, gap)) * CFG.size * sg; H.on = 1; H.x = (H.x || 0) + (mx * m - (H.x || 0)) * a; H.y = (H.y || 0) + (my * m - (H.y || 0)) * a;
+  if (Math.hypot(H.x, H.y) < 0.002 * CFG.size && (on < 0.5 || du.angleTo(df) <= 2.39)) return; const T = _u4.copy(du).multiplyScalar(U).addScaledVector(df, F).addScaledVector(r, H.x).addScaledVector(up, H.y), d = T.length(); if (d > 1e-3) T.divideScalar(d); else T.copy(BODY.fwd);
+  armAt(du, df, T, d); }
+// the hand to a place (T: the way to it from the shoulder, d: how far), the elbow stays on its side; never stretched further than he had it or 75 degrees of bend, never bent over 137
+function armAt(du, df, T, d) { const U = UARM, F = FARM, D = Math.max(Math.sqrt(U * U + F * F + 2 * U * F * Math.cos(2.39)), Math.min(0.985 * (U + F), Math.max(_u1.copy(du).multiplyScalar(U).addScaledVector(df, F).length(), Math.sqrt(U * U + F * F + 2 * U * F * 0.259)), d)), e = _u1.copy(du).addScaledVector(T, -du.dot(T)); if (e.lengthSq() < 1e-6) e.copy(BODY.up).negate().addScaledVector(T, T.dot(BODY.up)); e.normalize();
+  const c = Math.max(-1, Math.min(1, (U * U + D * D - F * F) / (2 * U * D))); du.copy(T).multiplyScalar(c).addScaledVector(e, Math.sqrt(1 - c * c)).normalize(); df.copy(T).multiplyScalar(D).addScaledVector(du, -U).normalize(); }
+// A hand is never inside him (Void's sank into his chest and his jaw, live as well): the middle of the palm stays outside of his trunk, from the hips to the shoulders, and of his head
+const _o1 = new THREE.Vector3(), _o2 = new THREE.Vector3(), _o3 = new THREE.Vector3(), TRUNK = CFG.size * (ALT ? 0.125 : 0.095), SKULL = CFG.size * (ALT ? 0.15 : 0.135), SKULLUP = CFG.size * (ALT ? 0 : 0.1), PALMAT = CFG.size * 0.03;
+function outOfBody(arm, du, df, on) { if (on < 0.05 || !B.thighL || !B.armL || !B.head) return; const inv = _gq.copy(model.getWorldQuaternion(_gq)).invert(), sh = _o1.setFromMatrixPosition(arm.matrixWorld), rel = (v, x) => v.sub(x).applyQuaternion(inv);   // from his shoulder, in his own frame
+  const hp = rel(_u3.setFromMatrixPosition(B.thighL.matrixWorld).add(_u2.setFromMatrixPosition(B.thighR.matrixWorld)).multiplyScalar(0.5), sh), nk = rel(_u4.setFromMatrixPosition(B.armL.matrixWorld).add(_u2.setFromMatrixPosition(B.armR.matrixWorld)).multiplyScalar(0.5), sh), hd = rel(_o3.setFromMatrixPosition(B.head.matrixWorld), sh).addScaledVector(BODY.up, SKULLUP);
+  const T = _o2.copy(du).multiplyScalar(UARM).addScaledVector(df, FARM + PALMAT); let hit = false;
+  { const ax = nk.sub(hp), k = Math.max(0, Math.min(1, _u2.copy(T).sub(hp).dot(ax) / Math.max(1, ax.lengthSq()))), r = _u2.copy(T).sub(hp).addScaledVector(ax, -k), l = r.length(); if (l < TRUNK) { if (l < TRUNK * 0.15) r.addScaledVector(BODY.fwd, TRUNK * 0.3); r.setLength((TRUNK - l) * on); T.add(r); hit = true; } }
+  { const r = _u2.copy(T).sub(hd), l = r.length(); if (l < SKULL) { if (l < SKULL * 0.15) r.addScaledVector(BODY.fwd, SKULL * 0.3); r.setLength((SKULL - l) * on); T.add(r); hit = true; } }
+  if (!hit) return; T.addScaledVector(df, -PALMAT); const d = T.length(); if (d > 1e-3) armAt(du, df, T.divideScalar(d), d); }
+let armWatch = false, armOn = 1;   // on from his first picture (his body is measured in many poses before that)
+function applyArms(dt, stiff) { if (armWatch) armOn += ((armFree() ? 0 : 1) - armOn) * Math.min(1, dt * 12);   // let go of a hold, the elbow gives over a tenth of a second or two, it does not snap
   if (!BODY) return;
   const grip = armGrip, KU = springK(...(grip ? [75, 1] : stiff ? [40, 1] : [14, 0.4]), dt), KF = springK(...(grip ? [75, 1] : stiff ? [40, 1] : [12, 0.35]), dt);   // on the rope his arms carry him: they do not trail their hold
   for (const side of ['L', 'R']) {
@@ -176,7 +212,7 @@ function applyArms(dt, stiff) {
     for (const key of ['u', 'f']) { const [pp, pv, vp, vv] = key === 'u' ? KU : KF, V = C['v' + key]; for (let i = 0; i < 3; i++) { const p = C[key][i] - T[key][i], v = V[i]; C[key][i] = p * pp + v * pv + T[key][i]; V[i] = p * vp + v * vv; } }
     const toModel = v => new THREE.Vector3().addScaledVector(BODY.left, v[0] * sx).addScaledVector(BODY.up, v[1]).addScaledVector(BODY.fwd, v[2]).normalize();
     const up = side === 'L' ? B.armL : B.armR, fo = side === 'L' ? B.foreL : B.foreR;
-    const du = toModel(C.u), df = toModel(C.f), H = HOLD[side]; H.w += (H.W - H.w) * Math.min(1, dt * 9); if (stiff || grip) H.w = 0; if (H.w > 0.02 && up && fo) armTo(up, H, sx, du, df); if (!stiff && !grip && up && fo) roundHeads(side, up, du, df, sx, dt);
+    const du = toModel(C.u), df = toModel(C.f), H = HOLD[side]; H.w += (H.W - H.w) * Math.min(1, dt * 9); if (stiff || grip) H.w = 0; if (H.w > 0.02 && up && fo) armTo(up, H, sx, du, df); if (!stiff && !grip && up && fo) roundHeads(side, up, du, df, sx, dt); if (armWatch) { const P = H.P, c = P && H.W > 0 ? P.reduce((n, q) => n + (q[0] === 'chin' ? q[1] : 0), 0) / P.reduce((n, q) => n + q[1], 0) : 0; H.c = (H.c || 0) + (c - (H.c || 0)) * Math.min(1, dt * 6); bendArm(du, df, sx, armOn * (1 - H.w * (1 - H.c)), H.c, H, dt); const q = armOn * (1 - 0.2 * H.c); outOfBody(up, du, df, armOn); unfold(du, df, H.f1 ||= {}, q, dt); unfold(du, df, H.f2 ||= {}, q, dt); outOfBody(up, du, df, armOn); }
     if (up) { aimBone(up, du); up.updateMatrixWorld(true); }
     if (fo) aimBone(fo, df);
   }
@@ -1137,11 +1173,11 @@ function posture(sitE, dt) { const sit = sitE > 0.97, stand = sitE < 0.02, A = s
     bx += K0 * (POST.lx - 0.22 * Math.max(0, ATT.haste - 0.2)); bz += K0 * POST.lz; }
   if (A > 0) { addr(B.chest, bx, 0, bz); addr(B.head, -bx * 0.75, 0, -bz * 0.6); } }
 const PINS = {}, _bv = new THREE.Vector3(), _pw = new THREE.Vector3(), _pt = new THREE.Vector3(), _bl = new THREE.Vector3(), _bu = new THREE.Vector3(), _bf = new THREE.Vector3(), _bq = new THREE.Quaternion();
-const ELBOW = { knee: [0.7, -0.5, -0.3], over: [1, -0.2, -0.2], shin: [0.8, -0.6, 0.1], back: [0.35, 0, -1], side: [0.6, 0, -0.9], chin: [0.4, -1, 0], hip: [1, 0.1, -0.5], strap: [0.75, -0.9, -0.1] };
+const ELBOW = { knee: [0.7, -0.5, -0.3], over: [1, -0.2, -0.2], shin: [0.8, -0.6, 0.1], back: [0.35, 0, -1], side: [0.6, 0, -0.9], chin: [0.9, -0.8, 0], hip: [1, 0.1, -0.5], strap: [0.45, -0.8, -0.7] };
 function holdPoints() { if (!BODY || (!HOLD.L.W && !HOLD.R.W && HOLD.L.w < 0.02 && HOLD.R.w < 0.02)) return; const z = CFG.size; model.updateWorldMatrix(true, false); model.getWorldQuaternion(_bq); _bl.copy(BODY.left).applyQuaternion(_bq); _bu.copy(BODY.up).applyQuaternion(_bq); _bf.copy(BODY.fwd).applyQuaternion(_bq);
   const at = (b, l, u, f) => { b.updateWorldMatrix(true, false); return _pt.setFromMatrixPosition(b.matrixWorld).addScaledVector(_bl, l * z).addScaledVector(_bu, u * z).addScaledVector(_bf, f * z); };
   for (const q of ['L', 'R']) { const H = HOLD[q], P = H.P, s = q === 'L' ? 1 : -1; if (!P || !P.length) continue; let W = 0, top = null; _pw.set(0, 0, 0); H.q = [0, 0, 0];
-    for (const [k, w] of P) { const p = k === 'knee' ? at(B['shin' + q], 0, 0.085, -0.03) : k === 'over' ? at(B['shin' + RISE.lead], 0.03 * s, q === RISE.lead ? 0.07 : 0.1, -0.02) : k === 'shin' ? at(B['shin' + q], -0.05 * s, 0.05, 0.07) : k === 'chin' ? at(B.head, 0, 0.0, 0.17) : k === 'hip' ? at(B['thigh' + q], 0.1 * s, 0.13, 0.02) : k === 'strap' ? at(B['arm' + q], -0.07 * s, -0.09, 0.14)
+    for (const [k, w] of P) { const p = k === 'knee' ? at(B['shin' + q], 0, 0.085, -0.03) : k === 'over' ? at(B['shin' + RISE.lead], 0.03 * s, q === RISE.lead ? 0.07 : 0.1, -0.02) : k === 'shin' ? at(B['shin' + q], -0.05 * s, 0.05, 0.07) : k === 'chin' ? (ALT ? at(B.head, 0.045 * s, -0.09, 0.13) : at(B.head, 0, 0.0, 0.17)) : k === 'hip' ? at(B['thigh' + q], 0.1 * s, 0.13, 0.02) : k === 'strap' ? at(B['arm' + q], -0.07 * s, -0.09, 0.14)
         : (() => { const v = view.position, id = q + k; if (!PINS[id] || H.w < 0.5 || (RISE.act && !RISE.set)) { const b = B['arm' + q]; b.updateWorldMatrix(true, false); _bv.setFromMatrixPosition(b.matrixWorld).sub(v); PINS[id] = [_bv.dot(_bl) + 0.04 * s * z, k === 'side' ? Math.max(-0.08 * z, Math.min(0.06 * z, _bv.dot(_bf) * 0.5)) : _bv.dot(_bf) - 0.07 * z]; }
           const on = _pt.set(0, 0, 0).addScaledVector(_bl, PINS[id][0]).addScaledVector(_bf, PINS[id][1]); on.y = (0.05 - (st.lift || 0)) * z; return on.add(v); })();   // on the ledge itself, under the shoulder it carries (his arms are short), beside him or behind him; once it bears him it stays where it was set
       _pw.addScaledVector(p, w); W += w; for (let i = 0; i < 3; i++) H.q[i] += ELBOW[k][i] * w; if (!top || w > top) top = w; }
@@ -1159,6 +1195,8 @@ function interestNear() {
   }
   return c.length ? pickOf(c) : null;
 }
+// a direction told as the visitor sees it (right, up, toward them), in his own frame for that arm: he stands half turned, and what is forward to him may point at them
+const seenDir = (q, x, y, z) => { const a = st.yaw || 0, c = Math.cos(a), k = Math.sin(a); return [(x * c - z * k) * (q === 'L' ? 1 : -1), y, x * k + z * c]; };
 function gesture(dt, sitting, still) {
   if (!still) { gest = null; return; }
   if (forced && (!gest || t - gest.t0 > gest.dur)) gest = { name: forced, t0: t, dur: 6, side: 1, amp: 1 };
@@ -1242,7 +1280,7 @@ function gesture(dt, sitting, still) {
       const dx = tg ? tg.x - st.x : sd * 60, dy = tg ? (st.y - CFG.size * 0.6) - tg.y : 0;
       lookGoal = Math.max(-1, Math.min(1, dx / 160)); mix(B.head, Math.max(-0.35, Math.min(0.45, -dy / 300)), 0, 0, w);
       addr(B.chest, 0.3 * A * w, 0, 0); if (!sitting) { const n = dx * st.dir > 0; addr(n ? B.thighL : B.thighR, -0.12 * w, 0, 0); addr(n ? B.shinL : B.shinR, 0.3 * w, 0, 0); } const reach = Math.max(0, Math.sin(Math.min(1, u * 1.4) * Math.PI)) * (st.interest && st.interest.what === 'you' ? 0 : 1);   // he leans to it out of the hips
-      armMix(dx > 0 ? (st.dir > 0 ? 'R' : 'L') : (st.dir > 0 ? 'L' : 'R'), [0.3, -0.2 + (dy > 0 ? -0.3 : 0.3), 0.9], [0.2, -0.1 + (dy > 0 ? -0.4 : 0.4), 1], w * reach * 0.9); break; }
+      const X = Math.sign(dx) || 1, q = X > 0 ? 'L' : 'R', hi = _gs(-0.35, 0.35, dy / CFG.size), m = (a, b) => a + (b - a) * hi; armMix(q, seenDir(q, X * m(0.7, 0.6), m(-0.62, -0.5), 0.3), seenDir(q, X * m(0.85, 0.7), m(-0.45, 0.65), 0.3), w * reach * 0.9); break; }
     case 'greet': { const d = ENV.__scion; const dx = d ? d.x - st.x : sd * 60;   // the dove is right here: he crouches to its level and tilts his head at it (no hand held out: an empty hand reads as food that is not there)
       lookGoal = Math.max(-1, Math.min(1, dx / 90)); mix(B.head, 0.3, 0, sd * 0.28 * A, w); mix(B.chest, 0.3, 0, 0, w);
       mix(B.thighL, -0.85, 0, 0, w); mix(B.thighR, -0.6, 0, 0, w); mix(B.shinL, 1.35, 0, 0, w); mix(B.shinR, 1.0, 0, 0, w); break; }
@@ -1298,14 +1336,14 @@ function gesture(dt, sitting, still) {
       armMix('L', [0.3, -0.85, 0.42], [-0.95, 0.12, 0.3], w); armMix('R', [0.3, -0.85, 0.42], [-0.95, 0.2, 0.36], w); mix(B.head, -0.1, 0, 0, w); break; }
     case 'peer': mix(B.chest, 0.35, 0, 0, w); mix(B.head, 0.5, 0, 0, w); armMix('L', [0.3, -0.8, 0.35], [0.1, -0.9, 0.3], w); armMix('R', [0.3, -0.8, 0.35], [0.1, -0.9, 0.3], w); break;   // looking down over the edge
     case 'hands': armMix('L', [0.15, -0.8, 0.5], [-0.6, -0.2, 0.75], w); armMix('R', [0.15, -0.8, 0.5], [-0.6, -0.25, 0.7], w); break;
-    case 'point': { const tg = st.interest || { x: st.x + sd * 100, y: st.y - CFG.size }, dx = tg.x - st.x, up = Math.max(-0.3, Math.min(0.6, (st.y - CFG.size * 0.75 - tg.y) / 250)), e = Math.sin(Math.min(1, u * 1.4) * Math.PI);   // there: the arm straight at it, eyes with it
-      armMix(dx > 0 ? (st.dir > 0 ? 'R' : 'L') : (st.dir > 0 ? 'L' : 'R'), [0.2, 0.25 + up, 0.9], [0.1, 0.3 + up, 0.95], w * Math.min(1, e * 1.5)); lookGoal = Math.max(-1, Math.min(1, dx / 160)); mix(B.head, -0.25 * up, 0, 0, w); break; }
-    case 'yawn': { const e = Math.sin(Math.min(1, u * 1.3) * Math.PI) * A; armMix(S1, [0.45, 0.35, 0.6], [-0.7, 0.75, 0.55], w * e); armMix(S1 === 'L' ? 'R' : 'L', [0.6, 0.7, -0.1], [0.3, 0.95, -0.1], w * e * 0.8); mix(B.head, -0.3 * e, 0, 0, w); mix(B.chest, -0.1 * e, 0, 0, w); break; }   // a hand to the mouth, the other arm up, head back
+    case 'point': { const tg = st.interest || { x: st.x + sd * 100, y: st.y - CFG.size }, dx = tg.x - st.x, up = Math.max(-0.3, Math.min(0.6, (st.y - CFG.size * 0.75 - tg.y) / 250)), k = t - gest.t0, e = _gs(0, 0.2, k) * (1 - _gs(0.55, 0.8, k)), X = Math.sign(dx) || 1, q = X > 0 ? 'L' : 'R';   // there: a short dab from the elbow, which stays bent and low, the hand in front of his body under his shoulder, over in 0.8 s; his eyes stay on it
+      armMix(q, seenDir(q, 0.42 * X, -0.85, 0.3), seenDir(q, 0.95 * X, 0.15 + 0.35 * up, 0.2), e); lookGoal = Math.max(-1, Math.min(1, dx / 160)); mix(B.head, -0.25 * up, 0, 0, w); break; }
+    case 'yawn': { const e = Math.sin(Math.min(1, u * 1.3) * Math.PI) * A, h = Math.max(0, w * e), q = Math.sin(st.yaw || 0) < 0 ? 'R' : 'L'; HOLD[q].W = Math.max(HOLD[q].W * (1 - h), Math.min(1, h * 1.2)); if (h > 0.25) HOLD[q].P = [['chin', 1]]; armMix(q === 'L' ? 'R' : 'L', [0.6, 0.7, -0.1], [0.3, 0.95, -0.1], w * e * 0.8); mix(B.head, -0.3 * e, 0, 0, w); mix(B.chest, -0.1 * e, 0, 0, w); break; }   // the hand in front of him to the mouth, the other arm up, head back
     case 'lie': { const e = Math.min(1, u * 2.5) * Math.min(1, (1 - u) * 2.5);   // lying back on the ledge, hands behind his head, legs out
       mix(B.chest, -0.85 * e, 0, 0, w); mix(B.head, -0.2 * e, 0, 0, w); mix(B.thighL, -0.35, 0, 0.08, w * e); mix(B.thighR, -0.3, 0, -0.08, w * e); mix(B.shinL, 0.2, 0, 0, w * e); mix(B.shinR, 0.25, 0, 0, w * e);
       armMix('L', [0.5, 0.6, -0.4], [-0.9, 0.5, -0.3], w * e); armMix('R', [0.5, 0.6, -0.4], [-0.9, 0.5, -0.3], w * e); break; }
     case 'lookup': mix(B.head, -0.45 * A, 0, sd * 0.1, w); mix(B.chest, -0.1, 0, 0, w); armMix(S1, [0.5, 0.75, 0.45], [-0.75, 0.55, 0.35], w); lookGoal = sd * 0.2; break;   // a hand over the eyes, looking up
-    case 'wave': { const s = st.dir > 0 ? 'R' : 'L', o = s === 'R' ? 1 : -1; addr(B.chest, -0.06 * w, 0, o * (0.14 + 0.03 * Math.sin(ph * 9 - 0.6)) * w); addr(B.hips, 0, 0, -o * 0.08 * w); armMix(s, [0.72, 0.8, 0.2], [0.2 + Math.sin(ph * 9) * 0.45, 0.95, 0.15], w); } mix(B.head, -0.05, 0, sd * 0.1, w); break;   // hello again: the hand nearer you, up and waving
+    case 'wave': { const s = st.dir > 0 ? 'L' : 'R', o = s === 'L' ? 1 : -1; addr(B.chest, -0.06 * w, 0, o * (0.14 + 0.03 * Math.sin(ph * 9 - 0.6)) * w); addr(B.hips, 0, 0, -o * 0.08 * w); armMix(s, seenDir(s, o * 0.62, -0.38, 0.3), seenDir(s, o * (0.12 + 0.5 * Math.sin(ph * 9)), 1, 0.2), w); } mix(B.head, -0.05, 0, sd * 0.1, w); break;   // hello again: the hand nearer you, up and waving
   }
 }
 
@@ -3083,13 +3121,14 @@ function frame(now) {
     if (kind === 'cradle') { const b = Math.sin(t * 2.2) * 0.04; armMix('L', [0.15, -0.55, 0.7], [-0.75, 0.25 + b, 0.55], 1); armMix('R', [0.15, -0.55, 0.7], [-0.75, 0.25 - b, 0.55], 1); lookGoal = sd * 0.3; mix(B.head, 0.3, 0, 0, 1); }   // cradled, looking down at it
     else armMix((sd > 0) === (st.dir > 0) ? 'R' : 'L', [0.3, -0.1, 0.9], [0.2, 0.2, 1], 1);   // held out at arm's length
   }
+  if (gest && (ARM.L !== arm0.L || ARM.R !== arm0.R || gest.name === 'yawn')) { const k = Math.max(0, 1 - (t - gest.t0) / 0.25); for (const q of ['L', 'R']) if (HOLD[q].P && HOLD[q].P.some(z => z[0] === 'strap')) HOLD[q].W *= k; }   // one hand has something to say: the other lets go of the strap and hangs, and takes it again when that is over
   { const u = gest ? (t - gest.t0) / gest.dur : 0, e = gest ? Math.max(0, Math.min(1, u * 4, (1 - u) * 4)) : 0; for (const q of ['L', 'R']) if (ARM[q] !== arm0[q]) HOLD[q].W *= 1 - e; arm0.L = ARM.L; arm0.R = ARM.R; }   // the gesture has that arm
   if (packPose) packPose(dt); for (const q of ['L', 'R']) if (ARM[q] !== arm0[q] || st.carrying) HOLD[q].W = 0;   // backpack.js: swing the pack off, reach into the pocket, hold or read the item (after gestures, before the springs)
   legFirm = !!st.floor && !st.air && !st.held && (st.mode === 'walk' || st.mode === 'idle') && crawlE < 0.01 && sitE < 0.01;
   armGrip = st.mode === 'climb' && !!st.climb && !!st.climb.rope && !st.climb.land;
   if (RISE.act) { const R = RISE, H = HOLD[R.side], z = CFG.size; R.lack = H.W > 0 ? H.lack ?? 9 : 9; R.behind = balance();   // he leans over to the hand as far as its shoulder needs, less once his hips are up
     const want = !R.nofl && H.P && H.P[0][0] === 'side' ? 1 : 0; R.roll = Math.max(0, Math.min(want ? (st.sitK < 0.5 ? 0.5 : 0.75) : R.roll, R.roll + (want && R.lack > -0.02 * z ? 3.4 : want && R.lack > -0.045 * z ? 0 : -2.2) * dt)); }
-  applyPose(dt, st.held || st.air); holdPoints(dt); applyArms(dt, st.held || st.air); if (ALT) alt.pose();
+  applyPose(dt, st.held || st.air); holdPoints(dt); armWatch = true; applyArms(dt, st.held || st.air); if (ALT) alt.pose();
   const dz = st.dance; st.dance = null; st.hopA = dz ? dz.air : 0;   // set by this frame's dance pose only
   if (dz) { const c = k => cur.get(B[k]) || [0, 0, 0]; dz.drop = dropOf(c('thighL'), c('shinL'), c('thighR'), c('shinR')) - dz.air; }   // from the sprung knees: the planted foot stays put
   const yawGoal = dz && !st.air ? Math.sign(st.dir || 1) * 0.7 + dz.yaw : st.mode === 'lane' && st.hopL ? (st.hopL.to < 0 ? st.dir * (Math.PI / 2 + 0.7) : st.dir * (Math.PI / 2 - 0.9)) :   // into the page or out of it, through profile
@@ -3210,4 +3249,4 @@ function handover() { if (!st.standIn) return; const P = /[?&]castCapture\b/.tes
   (window.__castLog || []).push({ t: Math.round(now), ev: 'shown hugo' }); canvas.style.transition = 'none'; canvas.style.opacity = 1; setTimeout(() => { canvas.style.transition = 'opacity .2s'; }, 200); st.standIn = 0; st.taken = now; st.idleUntil = P ? t + 1 + Math.random() * 0.6 : t + 1e6; }
 requestAnimationFrame(frame);
 // The backpack (backpack.js, realms/hugo/pack): loaded after his first frame so it never delays him; it owns ENV.__pack.
-let packPose = null; if (!ALT) requestAnimationFrame(() => setTimeout(() => import('./backpack.js?v=20261225r7p').then(m => m.boot({ model, B, rest, st, armMix, mix, springK, body: () => BODY, glb: CFG.glb, size: CFG.size, persp: CFG.perspective, canvas, warm: warmUp })).then(f => { packPose = f; }, e => console.warn('backpack', e)), 0));
+let packPose = null; if (!ALT) requestAnimationFrame(() => setTimeout(() => import('./backpack.js?v=20261225r7t').then(m => m.boot({ model, B, rest, st, armMix, mix, springK, body: () => BODY, glb: CFG.glb, size: CFG.size, persp: CFG.perspective, canvas, warm: warmUp })).then(f => { packPose = f; }, e => console.warn('backpack', e)), 0));
