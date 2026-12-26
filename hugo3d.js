@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   // the body is meshopt-compressed (1.43 MB -> 0.24 MB)
-import { lit, PR, warm, draw as blit } from './agent-gl.js?v=20261226r8';   // one renderer for all of them
-import './soul-core/passing/passing.js?v=20261226r8';   // globalThis.PASSING: how two on one ledge get by each other, the same rule as the desktop's
+import { lit, PR, warm, draw as blit } from './agent-gl.js?v=20261226r9';   // one renderer for all of them
+import './soul-core/passing/passing.js?v=20261226r9';   // globalThis.PASSING: how two on one ledge get by each other, the same rule as the desktop's
 import { createDancer, attachPage, dropOf } from './dance.js?v=20261123m1';   // his dancing: a move grammar on the beat (dance.js)
 
 // A second being can live in this same code: void3d.js loads it again as hugo3d.js?being=void (The Void's mascot). He brings his own body
@@ -545,6 +545,13 @@ function soleTop(runs, x0, x1) { let y = null; for (const u of runs) if (u.x2 > 
   const on = t => { let w = 0; for (const u of runs) if (Math.abs(u.top - t) < 0.9) w += Math.max(0, Math.min(u.x2, x1) - Math.max(u.x1, x0)); return w >= 0.45 * (x1 - x0); }; if (on(y)) return y; b = null;
   for (const u of runs) if (u.x2 > x0 && u.x1 < x1 && u.top <= y + 0.03 * CFG.size && (b === null || u.top < b) && on(u.top)) b = u.top; return b ?? y; }
 function soleOf(s) { const sy = Math.sin(st.yaw || 0), as = Math.abs(sy), fw = (ALT ? 0.082 : 0.07) * as + (ALT ? 0.04 : 0.03) * (1 - as), bw = (ALT ? 0.048 : 0.027) * as + (ALT ? 0.04 : 0.03) * (1 - as); return [-(sy > 0 ? bw : fw) * s, (sy > 0 ? fw : bw) * s]; }   // his shoe before and behind the ankle, read off the drawn figures (12-25), a little less than it is: what only its last px would touch does not carry it
+// What he stands on, how he holds his legs and which foot has him change from one picture to the next; his body does not: it goes on from where it was drawn the picture before, whatever drew it, at no more than a
+// body and a half a second besides his own way (12-26: hips up or down 3 to 10 px in one picture, 38 times in 72 s with the three of them, at a change of foot, a landing, the end of a dance)
+function carryOn(dt, k = 1.6) { const q = st.vp; if (!q || t - q.t > 0.1 || t <= q.t) return; const m = k * CFG.size * dt, go = (p, was, d) => was + Math.max(Math.min(0, d) - m, Math.min(Math.max(0, d) + m, p - was)), x = view.position.x + O.x, y = O.y - view.position.y, dx = go(x, q.x, st.x - q.sx) - x, dy = go(y, q.y, st.y - q.sy) - y;
+  if (Math.abs(dx) + Math.abs(dy) > 0.02) { view.position.x += dx; view.position.y -= dy; view.updateMatrixWorld(true); } }
+// the same for his joints: a leg or an arm that another rule takes over (the swing foot's next letter, a hand's hold, the end of a gesture) goes there at 17 rad a second at most, not in one picture; the leg that carries him keeps its foot where it stands (shins turned 40 to 89 degrees in one)
+const LIMBS = ['thighL', 'thighR', 'shinL', 'shinR', 'armL', 'armR', 'foreL', 'foreR', 'chest', 'head'], _cq = new THREE.Quaternion();
+function carryLimbs(dt) { let any = false; const on = st.lq && t - st.lq.t < 0.1 && t > st.lq.t && { sd: st.feetOn && st.lw && t - st.lw.t < 0.05 ? st.lw.sd : null }, Q = st.lq ||= { t: 0 }; for (const k of LIMBS) { const b = B[k]; if (!b) continue; const p = Q[k]; if (on && p) { const m = (k === 'chest' || k === 'head' ? 12 : on.sd && k.endsWith(on.sd) && k[0] !== 'a' && k[0] !== 'f' ? 45 : 17) * dt; if (p.angleTo(b.quaternion) > m) { _cq.copy(p).rotateTowards(b.quaternion, m); b.quaternion.copy(_cq); any = true; } p.copy(b.quaternion); } else Q[k] = (p || new THREE.Quaternion()).copy(b.quaternion); } Q.t = t; if (any) { view.updateMatrixWorld(true); if (ALT) alt.pose(); } }
 function letters(f, dt, sd, still) {
   const z = CFG.size, runs = lineRuns(f), rise = st.rise || 0, o = sd === 'L' ? 'R' : 'L', ph = { L: frac(st.ph), R: frac(st.ph + 0.5) }, turning = !!st.turn, side = Math.abs(Math.sin(st.yaw || 0)) > 0.5;
   let W = st.lw; if (!W || t - W.t > 0.12 || Math.abs(W.yb - st.y) > 0.6 * z) W = st.lw = { t, L: null, R: null, yb: st.y + (Math.abs(rise) < 0.6 * z ? rise : 0), sd: null, x: st.x, ph: st.ph, v: cycleLen(), ty: null, off: { L: 0, R: 0 } }; const fresh = !W.L; W.t = t;
@@ -599,6 +606,7 @@ function letters(f, dt, sd, still) {
     if (over > 0.1) { const m = Math.min(over, 0.12 * z) * Math.sign(dx); view.position.x += m; if (onFloor(f, st.x + m) && may(st.x + m)) { st.x += m; PL.lx = st.x; } view.updateMatrixWorld(true); const left = Math.abs(from(sd).dx) - H; if (left > 1) { const q = put(sd, W[sd].X - Math.sign(dx) * (left + 0.1 * H), W[sd].y); if (q && (W[sd].X - q.x) * Math.sign(dx) > left) { W[sd].X = q.x; W[sd].y = q.y; } } } }   // no further from the foot he stands on than that leg reaches with him well down in his knees: the body waits for the next foot
   { let dip = 0; for (const k of walks && u > 0.8 ? [sd, o] : still ? ['L', 'R'] : [sd]) { const { L, dx, dy, dz } = from(k), V = Math.sqrt(Math.max(0, L * L - dx * dx - dz * dz)); dip = Math.max(dip, (dy - V) * (k === o && walks ? smo((u - 0.8) / 0.2) : 1)); }
     W.land = (W.land || 0) + ((st.land > 0 ? st.land * 20 * K : 0) + 0.24 * (st.sq || 0) * z - (W.land || 0)) * Math.min(1, dt * 30); dip = Math.min(0.2 * z, Math.max(0, dip, W.land)); W.dip = Math.max(dip, (W.dip || 0) - 1.2 * z * dt); if (W.dip > 0.05) { view.position.y -= W.dip; view.updateMatrixWorld(true); } }   // a long step: he sinks into it as far as his legs need to reach both places; a landing goes into his knees
+  carryOn(dt);
   for (const k of [sd, o]) { const w = W[k], x = w.X; let y = w.y + N[k].F + PRESS - (w.lf || 0); if (k === o && (walks || turning)) { y -= N[k].lift * (turning ? 1 : 1); if (walks && u > 0.1 && u < 0.9) { const top = topOf(k, x); if (top !== null) y = Math.min(y, top + N[k].F - 1.2 * K); } }
     for (let i = 0; i < 3 && !reach(k, x, y); i++); if (DEBUG) (W.dbg = k === sd ? '' : W.dbg || '', W.dbg += `${k} X ${(x - O.x).toFixed(1)} [${N[k].a.toFixed(1)} ${N[k].b.toFixed(1)}] on ${under(k, x, w.y).toFixed(2)} ${holds(k, x, w.y) ? 1 : 0} yaw ${(st.yaw || 0).toFixed(2)} want ${(y - O.y).toFixed(1)} F ${N[k].F.toFixed(1)} got ${(pgOf(FOOT[k].getWorldPosition(_pv)).y - O.y).toFixed(1)} dx ${(pgOf(FOOT[k].getWorldPosition(_pv)).x - x).toFixed(1)}${Math.abs(pgOf(FOOT[k].getWorldPosition(_pv)).x - x) > 0.5 ? ' hip ' + [pgOf(_lh.setFromMatrixPosition(B['thigh' + k].matrixWorld)).x - x, y - pgOf(_lh).y, FOOT[k].matrixWorld.elements[14] - _lh.z, (THIGH + SHINLEN) * sc, view.scale.x, view.scale.y, st.yaw, W.ov].map(v => (+v).toFixed(2)).join(' ') : ''}; `); }
   flatFeet();
@@ -670,7 +678,7 @@ function layDown() { const f = st.floor, z = CFG.size, runs = lineRuns(f), L = n
 // dancing: the lower foot is on a letter (over a gap: on the one beside it), a hop of the dance goes up from there
 function danceOn(dz) { if (st.lw && st.lw.L && t - st.lw.t < 0.2) st.dy0 = Math.max(st.lw.L.y, st.lw.R.y); const f = st.floor, z = CFG.size; if (ALT) alt.pose(); view.updateMatrixWorld(true); const y = {}, low = () => { for (const q of ['L', 'R']) { y[q] = -1e9; for (const h of limb(FOOT[q])) y[q] = Math.max(y[q], drawnAt(h).y); } }; low();
   const k = y.L > y.R ? 'L' : 'R', o = k === 'L' ? 'R' : 'L', was = FOOT[o].quaternion.clone(); flatFeet(); FOOT[o].quaternion.copy(was); view.updateMatrixWorld(true); if (ALT) alt.pose(); low();   // the foot that carries him is flat on it
-  const x = pgOf(FOOT[k].getWorldPosition(_pv)).x, at = st.dy0 != null && Math.abs(st.dy0 - f.y) < STEPUP * 1.5 ? st.dy0 : f.y, q = soleSpot(f, x, at) || soleSpot(f, x, at, 1) || { x, y: at }, d = Math.max(-8 * z / 60, Math.min(8 * z / 60, q.x - x)); st.x += d; view.position.x += d; PL.lx = st.x; st.dy0 = q.y; view.position.y -= q.y + PRESS - y[k] - dz.air * z; }
+  const x = pgOf(FOOT[k].getWorldPosition(_pv)).x, at = st.dy0 != null && Math.abs(st.dy0 - f.y) < STEPUP * 1.5 ? st.dy0 : f.y, q = soleSpot(f, x, at) || soleSpot(f, x, at, 1) || { x, y: at }, d = Math.max(-2.4 * z / 60, Math.min(2.4 * z / 60, q.x - x)); st.x += d; view.position.x += d; PL.lx = st.x; st.dy0 = q.y; view.position.y -= q.y + PRESS - y[k] - dz.air * z; carryOn(Math.min(0.05, st.vp ? t - st.vp.t : 0), 3.4); }
 // one leg to a point of the page (x null: only its height): thigh and shin turned about their own axes, a few damped Newton steps
 const _lv = new THREE.Vector3(), _lh = new THREE.Vector3();
 const _ka = new THREE.Vector3(), _kb = new THREE.Vector3(), _kn = new THREE.Vector3(), _kt = new THREE.Vector3(), _kq = new THREE.Quaternion(), _kp = new THREE.Quaternion(), _ks = new THREE.Vector3(), _kv = new THREE.Vector3();
@@ -3539,6 +3547,8 @@ function frame(now) {
   if (st.floor && !planting && !st.air && !st.held && sitE < 0.01 && (crawlE >= 0.01 || dz || st.mode === 'crawl') && ['crawl', 'walk', 'idle'].includes(st.mode)) { st.feetOn = true; if (dz && crawlE < 0.01) { if (FOOT.L && FOOT.R) danceOn(dz); } else layDown(); if (ALT) alt.pose(); }
   if (sitE > 0.001 && !st.air && !st.held && !dz && st.mode !== 'climb' && st.floor && FOOT.L && FOOT.R && B.thighL && B.thighR) settleOn(st.floor, sitE, dt);
   if (ALT && planting) alt.pose();   // the stance foot carries the body (x) and sets its height (y)
+  if (!st.held) carryLimbs(dt); else st.lq = null;
+  st.vp = { t, x: view.position.x + O.x, y: O.y - view.position.y, sx: st.x, sy: st.y };   // (carryOn)
   { const d = ENV.__scion; let best = null;   // H1: his hand (the one nearer the bird) in page coords
     for (const b of [B.handL || B.foreL, B.handR || B.foreR]) { if (!b) continue; b.getWorldPosition(_hv);
       const x = _hv.x + innerWidth / 2 + O.x, y = innerHeight / 2 - _hv.y + O.y;
@@ -3628,4 +3638,4 @@ function handover() { if (!st.standIn) return; const P = /[?&]castCapture\b/.tes
   (window.__castLog || []).push({ t: Math.round(now), ev: 'shown hugo' }); canvas.style.transition = 'none'; canvas.style.opacity = 1; setTimeout(() => { canvas.style.transition = 'opacity .2s'; }, 200); st.standIn = 0; st.taken = now; st.idleUntil = P ? t + 1 + Math.random() * 0.6 : t + 1e6; }
 requestAnimationFrame(frame);
 // The backpack (backpack.js, realms/hugo/pack): loaded after his first frame so it never delays him; it owns ENV.__pack.
-let packPose = null; if (!ALT) requestAnimationFrame(() => setTimeout(() => import('./backpack.js?v=20261226r8').then(m => m.boot({ model, B, rest, st, armMix, mix, springK, body: () => BODY, glb: CFG.glb, size: CFG.size, persp: CFG.perspective, canvas, warm: warmUp })).then(f => { packPose = f; }, e => console.warn('backpack', e)), 0));
+let packPose = null; if (!ALT) requestAnimationFrame(() => setTimeout(() => import('./backpack.js?v=20261226r9').then(m => m.boot({ model, B, rest, st, armMix, mix, springK, body: () => BODY, glb: CFG.glb, size: CFG.size, persp: CFG.perspective, canvas, warm: warmUp })).then(f => { packPose = f; }, e => console.warn('backpack', e)), 0));
