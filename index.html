@@ -25,21 +25,21 @@ try { if (localStorage.getItem('theme') === 'light') document.documentElement.da
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/jsm/"}}</script>   <!-- before the module preloads below: a module fetch ahead of the map would void it -->
 <!-- The agents' files, all fetched now in parallel instead of one after another from the end of the page; bootAgents (bottom) runs them in this order. Version tokens live here only. -->
-<link rel="preload" as="script" href="mortal-kernel.js?v=20261225r7t" data-agent>
-<link rel="preload" as="script" href="readtag.js?v=20261225r7t" data-agent>
+<link rel="preload" as="script" href="mortal-kernel.js?v=20261226r8" data-agent>
+<link rel="preload" as="script" href="readtag.js?v=20261226r8" data-agent>
 <link rel="preload" as="script" href="depth.js?v=20261219k2" data-agent>
-<link rel="preload" as="script" href="ink.js?v=20261225r7t" data-agent>
-<link rel="preload" as="script" href="contact.js?v=20261225r7t" data-agent>
-<link rel="preload" as="script" href="bond.js?v=20261225r7t" data-agent>
-<link rel="preload" as="script" href="dove-agent.js?v=20261225d1" data-agent>
-<link rel="modulepreload" href="dove3d.js?v=20261225r7t" data-agent>
-<link rel="modulepreload" href="hugo3d.js?v=20261225r7t" data-agent>
-<link rel="modulepreload" href="agent-gl.js?v=20261225r7t">
-<link rel="modulepreload" href="soul-core/passing/passing.js?v=20261225r7t">
-<link rel="modulepreload" href="void3d.js?v=20261225r7t">
-<link rel="modulepreload" href="cast3d.js?v=20261225r7t">   <!-- Ricky and Zion, seated on the hero's name (phone: "Oliver"; desktop: "Chiagozie" and CH6RIZARD) -->
-<link rel="modulepreload" href="backpack.js?v=20261225r7t">
-<link rel="modulepreload" href="rope.js?v=20261225r7t">
+<link rel="preload" as="script" href="ink.js?v=20261226r8" data-agent>
+<link rel="preload" as="script" href="contact.js?v=20261226r8" data-agent>
+<link rel="preload" as="script" href="bond.js?v=20261226r8" data-agent>
+<link rel="preload" as="script" href="dove-agent.js?v=20261226d2" data-agent>
+<link rel="modulepreload" href="dove3d.js?v=20261226d2" data-agent>
+<link rel="modulepreload" href="hugo3d.js?v=20261226r8" data-agent>
+<link rel="modulepreload" href="agent-gl.js?v=20261226r8">
+<link rel="modulepreload" href="soul-core/passing/passing.js?v=20261226r8">
+<link rel="modulepreload" href="void3d.js?v=20261226r8">
+<link rel="modulepreload" href="cast3d.js?v=20261226r8">   <!-- Ricky and Zion, seated on the hero's name (phone: "Oliver"; desktop: "Chiagozie" and CH6RIZARD) -->
+<link rel="modulepreload" href="backpack.js?v=20261226r8">
+<link rel="modulepreload" href="rope.js?v=20261226r8">
 <link rel="modulepreload" href="./vendor/three/build/three.module.min.js">
 <link rel="modulepreload" href="./vendor/three/jsm/loaders/GLTFLoader.js">
 <link rel="modulepreload" href="./vendor/three/jsm/utils/BufferGeometryUtils.js">
@@ -534,7 +534,14 @@ body.simple>section,body.simple>footer,body.simple>.mindex{display:none!importan
     live(sf, shin(), 19 + 6 * R()); live(sn, shin(), 19 + 6 * R());
     { let g = 0, n = 0, x = 0, v = 0, y = 0, t = 0; live(head, dt => { if ((t += dt) > n) { n = t + (0.5 + 2.2 * R()) / quick; g = R() * 2 - 1; y = R() - 0.6; } v += (60 * (g - x) - 11 * v) * dt; x += v * dt; return `translate(${(x * 0.02 * q.h).toFixed(2)}px,${(Math.abs(x) * 0.006 * q.h).toFixed(2)}px) rotate(${((x * 7 + y * 3 * Math.abs(x)) * calm).toFixed(2)}deg)`; }, 21 + 5 * R()); }
     { let a = 6.28 * R(), b = 6.28 * R(); const f = 1.5 + 0.5 * R(), s = 0.35 + 0.3 * R(); live(up, dt => { a += f * dt; b += s * dt; return `rotate(${((Math.sin(b) * 1.6 + Math.sin(b * 1.618) * 0.8) * calm).toFixed(3)}deg) scaleY(${(1 + 0.011 * Math.sin(a)).toFixed(4)})`; }, 20 + 5 * R()); } };
-  for (const id of ['hugo', 'ricky', 'zion']) { const i = el[id] = document.createElement('div'); i.className = 'castph ph-no-capture rr-block'; i.dataset.id = id; i.setAttribute('aria-hidden', 'true'); m.append(i); }
+  // How Hugo comes in this time (owner 12-26: different from load to load), out of how he was when he was last here and how long ago that is (hugo3d.js writes it down: hugo.kept). Tired, sore or only just gone he sits
+  // there; rested he comes down his rope; rested and stirred up he is over the bar by his hands before he has thought about it. What he did the last time he remembers, and does not do it again.
+  let way = 'rope'; { let k = {}; try { k = JSON.parse(localStorage.getItem('hugo.kept')) || {}; } catch {} const m = Math.max(0, (Date.now() - (k.at || 0)) / 6e4), r = k.at ? 1 - Math.exp(-m / 240) : 1, en = (k.en ?? 0.8) + (0.85 - (k.en ?? 0.8)) * r, sore = (k.sore || 0) * 2 ** (-m / 3), stir = (k.stir ?? 0.3) * (1 - r);
+    const want = { sit: 0.42 + 0.6 * (1 - en) + 0.5 * sore + 0.15 * (k.sat || 0) * (1 - r), rope: 0.58 + 0.12 * r - 0.25 * sore, hands: 0.32 + 0.32 * en + 0.5 * stir - 0.7 * sore };
+    // no falls for now (hugo3d.js, FALLS): by his hands only where from the bar's edge he reaches the letters but for a third of his height
+    if (!/[?&]debug\b.*[?&]falls\b/.test(location.search)) { const n = document.querySelector('nav[aria-label=Sections]'), z = PH.matches ? 64 : 150; if (h1.getBoundingClientRect().top + 0.38 * parseFloat(getComputedStyle(h1).fontSize) - (n ? n.getBoundingClientRect().bottom : 0) > 1.31 * z) want.hands = -2; }
+    (k.ways || []).slice(-3).reverse().forEach((w, i) => { if (w in want) want[w] = i ? want[w] * (0.55 + 0.2 * i) : -1; }); for (const w in want) if (want[w] > want[way]) way = w; const f = /[?&]debug\b/.test(location.search) && location.search.match(/[?&]way=(sit|rope|hands)/); if (f) way = f[1]; }
+  for (const id of way === 'sit' ? ['hugo', 'ricky', 'zion'] : ['ricky', 'zion']) { const i = el[id] = document.createElement('div'); i.className = 'castph ph-no-capture rr-block'; i.dataset.id = id; i.setAttribute('aria-hidden', 'true'); m.append(i); }
   const W = { oliver: 'Oliver', chia: 'Chiagozie', ch6: 'CH6RIZARD' };
   const box = t => { const host = t === 'ch6' ? m.querySelector('.ctas a[href$="/CH6RIZARD"] .lbl') : h1; if (!host) return null;
     const tn = [...host.childNodes].find(n => n.nodeType === 3 && n.textContent.includes(W[t])); if (!tn) return null;
@@ -567,8 +574,24 @@ body.simple>section,body.simple>footer,body.simple>.mindex{display:none!importan
       for (let i = 0; i < tn.length; i++) { const ch = up ? tn.data[i].toUpperCase() : tn.data[i]; if (!ch.trim()) continue; c.setStart(tn, i); c.setEnd(tn, i + 1); const q = c.getBoundingClientRect(), g = glyph[f + ch] ||= foot(f, ch); if (q.width && g) L.push({ x: q.left + g.x, y: q.top + g.y, el: a }); } }
     return L; };
   const foot = (f, ch) => { const g = cv.getContext('2d', { willReadFrequently: true }), S = 4; cv.width = 160; cv.height = 160; g.scale(S, S); g.font = f; const A = g.measureText(ch).fontBoundingBoxAscent; g.fillText(ch, 4, A); const D = g.getImageData(0, 0, 160, 160).data; let y = 159, on = x => D[(y * 160 + x) * 4 + 3] > 150; for (; y > 0; y--) { const X = []; for (let x = 0; x < 160; x++) if (on(x)) X.push(x); if (X.length > 1) return { x: X[X.length >> 1] / S - 4, y: y / S }; } return null; };   // the lowest stroke of that letter
+  let rope = null; const ropeOff = () => { if (rope) { rope.svg.remove(); rope.top.remove(); rope.gone = true; } }, throwRope = () => {
+    if (rope || simple() || way !== 'rope') return; if (matchMedia('(max-height:380px)').matches) { way = 'hands'; return; } const z = PH.matches ? 64 : 150, K = z / 150, kh = Math.max(4, 7 * K), mr = m.getBoundingClientRect(), bar = nav ? nav.getBoundingClientRect().bottom : 0, A = box('chia'), B = box('oliver'), C = [];
+    for (const b of [A, B]) { if (!b || !b.w || (b === B && A && B.t > A.t + b.fs * 0.5)) continue; for (const h of hooks()) { const x = h.x - mr.left - m.clientLeft; if (x < b.l + 0.05 * b.w || x > b.l + 0.95 * b.w || Object.values(own).some(o => Math.abs(o.x - x) < z * 0.62 && Math.abs(o.y - b.t) < z)) continue; const y = inkTop(b, x); if (y != null && y + mr.top + m.clientTop > bar + z * 0.75 && y + mr.top < innerHeight) C.push({ h, y: y + mr.top + m.clientTop }); } }
+    if (!C.length) { way = 'hands'; return; } const room = c => Math.min(z, ...Object.values(own).map(o => (Math.abs(o.y - c.y + mr.top + m.clientTop) < z ? Math.abs(o.x - c.h.x + mr.left + m.clientLeft) : z))), q = C.sort((a, b) => room(b) - room(a))[0], ax = q.h.x - 0.72 * kh, ay = q.h.y + 1.55 * kh, len = q.y - ay - 0.04 * z, n = Math.max(24, Math.min(90, Math.ceil(len / (6 * K)))), rest = len / n, NS = 'http://www.w3.org/2000/svg';
+    const x = [], y = [], px = [], py = [], mk = zi => { const v = document.createElementNS(NS, 'svg'); v.setAttribute('aria-hidden', 'true'); v.setAttribute('class', 'agent-ui ph-no-capture rr-block'); v.style.cssText = `position:fixed;left:0;top:0;width:100vw;height:${zi > 1e4 ? bar + 'px' : '100vh'};overflow:hidden;pointer-events:none;z-index:${zi}`; const p = v.appendChild(document.createElementNS(NS, 'path')); p.setAttribute('style', `fill:none;stroke:#9a7b56;stroke-width:${Math.max(1.2, 1.8 * K)}px;stroke-linecap:round;stroke-linejoin:round`); document.body.appendChild(v); return v; };
+    for (let i = 0; i <= n; i++) { x.push(ax + (i ? (i % 2 ? 1 : -1) * (0.2 + 0.3 * Math.random()) * rest : 0)); y.push(ay + i * rest * 0.1); px.push(x[i] - (i ? (Math.random() - 0.5) * 0.3 : 0)); py.push(y[i]); }
+    const svg = mk(9997), top = mk(10001), hk = top.appendChild(document.createElementNS(NS, 'path')); hk.setAttribute('style', `fill:none;stroke:#8d8f94;stroke-width:${Math.max(1.3, 1.9 * K)}px;stroke-linecap:round`); const Q = (a, b) => `${(ax + a * kh).toFixed(1)} ${(ay + b * kh).toFixed(1)}`; hk.setAttribute('d', `M${Q(0, 0)}L${Q(0, -0.9)}C${Q(0, -1.9)} ${Q(1.5, -1.9)} ${Q(1.35, -0.8)}`);
+    rope = { hook: q.h, ax, ay, n, rest, x, y, px, py, svg, top, take: ropeOff, gone: false }; let last = performance.now(); const t0 = last;
+    const step = now => { if (rope.gone) return; if (simple() || now - t0 > 25000) return ropeOff(); requestAnimationFrame(step); const h = Math.min(1 / 30, (now - last) / 1000) / 3; last = now; if (!(h > 0)) return;
+      for (let s = 0; s < 3; s++) { for (let i = 1; i <= n; i++) { const vx = (x[i] - px[i]) * 0.998, vy = (y[i] - py[i]) * 0.998; px[i] = x[i]; py[i] = y[i]; x[i] += vx; y[i] += vy + 1400 * h * h; }
+        for (let k = 0; k < 14; k++) for (let i = 0; i < n; i++) { const dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], d = Math.hypot(dx, dy) || 1e-6, w = i ? 0.5 : 0, c = (d - rest) / d; x[i] += dx * c * w; y[i] += dy * c * w; x[i + 1] -= dx * c * (1 - w); y[i + 1] -= dy * c * (1 - w); }
+        for (let i = 1; i <= n; i++) { const dx = x[i] - ax, dy = y[i] - ay, d = Math.hypot(dx, dy), l = i * rest; if (d > l) { x[i] = ax + dx * l / d; y[i] = ay + dy * l / d; } } }
+      let d = `M${x[0].toFixed(1)} ${y[0].toFixed(1)}`; for (let i = 1; i < n; i++) d += `Q${x[i].toFixed(1)} ${y[i].toFixed(1)} ${((x[i] + x[i + 1]) / 2).toFixed(1)} ${((y[i] + y[i + 1]) / 2).toFixed(1)}`; d += `L${x[n].toFixed(1)} ${y[n].toFixed(1)}`; svg.firstChild.setAttribute('d', d); top.firstChild.setAttribute('d', d); };
+    requestAnimationFrame(step); };
+  // as soon as the name stands still in its own font: thrown before that it would hang beside the word it is meant for
+  if (way === 'rope') { let k = 0, was2 = ''; const go = () => { const b = box('chia'), q = b && [b.l, b.t, b.w].map(Math.round).join(); k = q && b.w && q === was2 ? k + 1 : 0; was2 = q; if ((k >= 6 && (!document.fonts || document.fonts.status === 'loaded')) || performance.now() > 2500) return throwRope(); requestAnimationFrame(go); }; requestAnimationFrame(go); }
   // pose: the joints his picture was drawn with. rest: its parts back into just that picture; after so many ms the live body, drawn with the same joints, can take its place unseen
-  window.__castPH = { hooks, at: id => own[id] || null, pose: id => (M[key()][id] || {}).pose || null,
+  window.__castPH = { hooks, way: () => way, rope: () => (rope && !rope.gone ? rope : null), dropRope: () => { ropeOff(); way = 'hands'; }, at: id => own[id] || null, pose: id => (id === 'hugo' && way !== 'sit' ? null : (M[key()][id] || {}).pose || null),
     rest: id => { if (!el[id] || !own[id]) return 0; for (const e of el[id].querySelectorAll('*')) for (const a of e.getAnimations ? e.getAnimations() : []) { const f = getComputedStyle(e).transform; a.cancel(); e.animate([{ transform: f }, { transform: 'none' }], { duration: 200, easing: 'ease-in-out', fill: 'forwards' }); } return 220; },
     snap: (id, x, y) => { snapped[id] = 1; set(id, x, y); },
     fade: (one, same) => { if (done) return; for (const id in el) if ((!one || id === one) && !el[id].classList.contains('out')) { snapped[id] = 1; if (same) el[id].style.transition = 'opacity .05s .06s'; el[id].classList.add('out'); setTimeout(() => el[id].remove(), 700); } done = Object.values(el).every(i => i.classList.contains('out')); } };   // one: that one's stand-in alone (each goes live on his own)
@@ -906,15 +929,16 @@ for (const f of document.querySelectorAll('figure.dorm')) {
   if (!matchMedia('(max-width:760px)').matches) return;
   const sheet = document.querySelector('.msheet'), panel = sheet.querySelector('.panel');
   let open = null, mark = null;
+  let back = null;   // the section goes back into the page when the sheet has slid out, not before: whoever is in it rides down with it
   const close = (fromHistory) => {
     if (!open) return;
-    sheet.classList.remove('on'); mark.replaceWith(open); open = null; mark = null;
+    sheet.classList.remove('on'); { const m = mark, s = open; back = () => { back = null; m.replaceWith(s); }; const b = back; setTimeout(() => { if (back === b) b(); }, 330); } open = null; mark = null;
     document.documentElement.style.overflow = '';
     if (!fromHistory && history.state && history.state.msheet) history.back();
   };
   const show = id => {
     const sec = document.getElementById(id); if (!sec) return;
-    if (open) close(true);
+    if (open) close(true); if (back) back();
     mark = document.createComment('msheet'); sec.replaceWith(mark); panel.append(sec); open = sec;
     panel.scrollTop = 0; sheet.classList.add('on'); document.documentElement.style.overflow = 'hidden';
     if (typeof fitDesk === 'function') requestAnimationFrame(fitDesk);
@@ -1023,11 +1047,11 @@ window.SCION_CONFIG = { size: matchMedia('(max-width:760px)').matches ? 16 : 26,
 }
 
 // Ricky and Zion (cast3d.js): the hero's cast, seated from their first frame (phone: on "Oliver"; desktop: Ricky on "Chiagozie", Zion on CH6RIZARD); up when Hugo is down his rope.
-{ const s = document.createElement('script'); s.type = 'module'; s.src = 'cast3d.js?v=20261225r7t'; document.head.append(s); }
+{ const s = document.createElement('script'); s.type = 'module'; s.src = 'cast3d.js?v=20261226r8'; document.head.append(s); }
 
 // The Void mascot (void3d.js): independent of the agents; lives only with the Void project.
 // He starts once the three on the name are live, or with the first scroll toward him: starting in the middle of their start held them all up (12-24).
-{ let on = 0, iv = 0; const go = () => { if (on) return; on = 1; clearInterval(iv); const s = document.createElement('script'); s.type = 'module'; s.src = 'void3d.js?v=20261225r7t'; document.head.append(s); };
+{ let on = 0, iv = 0; const go = () => { if (on) return; on = 1; clearInterval(iv); const s = document.createElement('script'); s.type = 'module'; s.src = 'void3d.js?v=20261226r8'; document.head.append(s); };
   iv = setInterval(() => { if ((window.__castLog || []).some(q => q.ev === 'shown') || performance.now() > 9000) { clearInterval(iv); setTimeout(go, 700); } }, 150); addEventListener('scroll', go, { once: true, passive: true }); }
 
 // Phones keep an old copy of this page (restored tabs, back-forward cache): if the server has a newer one, reload once.

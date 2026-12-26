@@ -5,12 +5,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { makeCoil, bootRope } from './rope.js?v=20261225r7t';
+import { makeCoil, bootRope } from './rope.js?v=20261226r8';
 
 const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _p = new THREE.Vector3(), _p2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(), _s2 = new THREE.Vector3(), _v = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
 const _g = new THREE.Vector3();
-import { lit } from './agent-gl.js?v=20261225r7t';
+import { lit } from './agent-gl.js?v=20261226r8';
 const mat = c => lit('thing', { color: c, flatShading: true });
 
 function makeBook() {   // two halves hinged on the spine (local y); closed they lie face to face, open they make a V toward him
@@ -235,7 +235,7 @@ export async function boot({ model, B, rest, st, armMix, mix, springK, body, glb
       u = job.kind === 'take' ? job.u : 1 - job.u; itemName = job.item;
       swingU = Math.min(sm(u / 0.3), 1 - sm((u - 0.82) / 0.18)); flapU = Math.min(sm((u - 0.26) / 0.14), 1 - sm((u - 0.72) / 0.12));
       itemU = u < 0.42 ? 0 : sm((u - 0.45) / 0.25) * 0.98 + 0.02;
-      wShoulder = Math.sin(Math.PI * Math.min(1, u / 0.32)) ** 2;   // eased at both ends: his arm set off for the strap with a jerk wPocket = Math.min(sm((u - 0.3) / 0.12), 1 - sm((u - 0.5) / 0.2)); wHold = sm((u - 0.55) / 0.2); wPack = swingU;
+      wShoulder = Math.sin(Math.PI * Math.min(1, u / 0.32)) ** 2;   // eased at both ends: his arm set off for the strap with a jerk. The hand to the pocket and to the bag is not driven here: with it on (96e962e) putting back looked worse; the rebuild (bbca462, reach()) does it properly
       if (job.u >= 1) { const j = job; job = null; holding = j.kind === 'take' ? j.item : null; j.res({ ok: true, item: holding, why: j.kind === 'take' ? 'taken' : 'stowed' }); }
     }
     // arms: right reaches to the left strap, the left holds the swung pack, the right goes into the pocket, then holds the item
