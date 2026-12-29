@@ -1,5 +1,17 @@
 tier,score,company,title,location,pay,posted,min_years,url,source,first_seen
-0,14,meow,Software Engineer - December 2026 Graduates,New York City,,2026-12-28,0,https://jobs.ashbyhq.com/meow/277055dc-d55f-4afd-93df-ac2b659fcec8,ashby,2026-12-28
-0,13,langchain,Deployed Engineer (Early Career- SF),"San Francisco, CA",$160K – $185K • Offers Equity • Offers Commission,2026-12-28,3,https://jobs.ashbyhq.com/langchain/0f35c8e1-9318-411d-929b-04c60e6d8522,ashby,2026-12-28
-0,4,andurilindustries,NPI Quality Engineer,"Fort Collins, Colorado, United States",,2026-12-28,3,https://boards.greenhouse.io/andurilindustries/jobs/5338515007?gh_jid=5338515007,greenhouse,2026-12-28
-1,3,spacex,Integration & Test Specialist (Starlink Enterprise Products),"Redmond, WA",,2026-12-28,2,https://boards.greenhouse.io/spacex/jobs/8968067002?gh_jid=8968067002,greenhouse,2026-12-28
+0,11,andurilindustries,"Production Software Engineer, Radar Systems","Fort Collins, Colorado, United States",,2026-12-28,3,https://boards.greenhouse.io/andurilindustries/jobs/5338885007?gh_jid=5338885007,greenhouse,2026-12-29
+0,11,andurilindustries,"Software Production Engineer, Radar Systems","Fort Collins, Colorado, United States",,2026-12-28,3,https://boards.greenhouse.io/andurilindustries/jobs/5338887007?gh_jid=5338887007,greenhouse,2026-12-29
+0,10,verkada,Backend Engineer - Intercom ,"San Mateo, CA United States",,2026-12-28,1,https://job-boards.greenhouse.io/verkada/jobs/5328023007,greenhouse,2026-12-29
+0,10,andurilindustries,"Quality Engineer, Radar Systems","Fort Collins, Colorado, United States",,2026-12-28,3,https://boards.greenhouse.io/andurilindustries/jobs/5338890007?gh_jid=5338890007,greenhouse,2026-12-29
+0,2,andurilindustries,Failure Analysis & Supplier Quality Engineer (Electronics/PCBA),"Fort Collins, Colorado, United States",,2026-12-28,3,https://boards.greenhouse.io/andurilindustries/jobs/5338907007?gh_jid=5338907007,greenhouse,2026-12-29
+1,15,spacex,DFT Engineer (Silicon Engineering),"Austin, TX",,2026-12-28,1,https://boards.greenhouse.io/spacex/jobs/9000974002?gh_jid=9000974002,greenhouse,2026-12-29
+1,15,spacex,"Launch Engineer, Control & Flight Operations (Falcon Launch Ops)","Cape Canaveral, FL",,2026-12-28,1,https://boards.greenhouse.io/spacex/jobs/9001131002?gh_jid=9001131002,greenhouse,2026-12-29
+1,13,spacex,"Equipment Reliability Engineer, Solar Cells (Starlink)","Bastrop, TX",,2026-12-28,1,https://boards.greenhouse.io/spacex/jobs/8993319002?gh_jid=8993319002,greenhouse,2026-12-29
+1,10,spacex,Automation & Controls Engineer (Facilities),"Hawthorne, CA",,2026-12-28,1,https://boards.greenhouse.io/spacex/jobs/8997867002?gh_jid=8997867002,greenhouse,2026-12-29
+1,10,spacex,Construction Engineer,"Hawthorne, CA",,2026-12-28,1,https://boards.greenhouse.io/spacex/jobs/8997881002?gh_jid=8997881002,greenhouse,2026-12-29
+1,10,spacex,Security Engineer (Blue Team),"Redmond, WA",,2026-12-28,2,https://boards.greenhouse.io/spacex/jobs/9000399002?gh_jid=9000399002,greenhouse,2026-12-29
+1,8,spacex,Fire Protection Engineer,"Hawthorne, CA",,2026-12-28,1,https://boards.greenhouse.io/spacex/jobs/8998020002?gh_jid=8998020002,greenhouse,2026-12-29
+1,7,spacex,Data Center Facilities Technician,"Hawthorne, CA",,2026-12-28,1,https://boards.greenhouse.io/spacex/jobs/8998001002?gh_jid=8998001002,greenhouse,2026-12-29
+1,7,spacex,"Embedded Software Engineer, Wireless (Starlink)","Redmond, WA",,2026-12-28,2,https://boards.greenhouse.io/spacex/jobs/9001002002?gh_jid=9001002002,greenhouse,2026-12-29
+1,7,spacex,"Embedded Software Engineer, Wireless (Starlink) ","Palo Alto, CA",,2026-12-28,2,https://boards.greenhouse.io/spacex/jobs/9001001002?gh_jid=9001001002,greenhouse,2026-12-29
+1,0,spacex,Materials Engineer (Starlink),"Redmond, WA",,2026-12-28,1,https://boards.greenhouse.io/spacex/jobs/8998172002?gh_jid=8998172002,greenhouse,2026-12-29
